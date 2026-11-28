@@ -73,10 +73,15 @@ refused. Keep its partial output after native failure. The duplicate ad-hoc
 packaging entrypoint is removed after migrating its live references. Native
 disposable tests cover paths, aliases, failure status and output retention; the
 existing `ci:safari` job must establish actual macOS generation/build separately.
+The first opted-in run at `bd3bd5a1` passed nine jobs but its Mac job selected
+Xcode 16.4 and could not find the packager. The runner repair selects `xcode-27`
+and Xcode 27.1 explicitly, with native version/path diagnostics before generation.
+Its actual new-head Mac result remains pending; Linux fixtures and source review
+do not establish it. Keep this tool-selection failure in the action list.
 
 ## What has been reviewed and what remains open
 
-The current reconciliation records 112 explicit full reads among 9,949 source,
+The current reconciliation records 113 explicit full reads among 9,950 source,
 test, asset and guidance paths. That count includes original guidance reads and
 files with open findings; it is not a completed semantic audit. Earlier reads
 without a reconciled file record are not converted into completion claims.

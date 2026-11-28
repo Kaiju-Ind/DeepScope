@@ -1,0 +1,6 @@
+# actionlint 1.7.12 predates this GitHub-hosted label. Its documented label
+# extension uses this key; the workflow still selects GitHub's hosted image.
+# https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/
+self-hosted-runner:
+  labels:
+    - xcode-27

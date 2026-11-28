@@ -51,7 +51,11 @@ Always read [.agents/guides/software-quality.md](.agents/guides/software-quality
 
 ## Repository facts
 
-Tools are pinned in `mise.toml` (pnpm 12, Node 26). Commands are thin Mise tasks under `.mise/tasks/`:
+Tools are pinned in `mise.toml` (pnpm 12, Node 26). The optional Safari Xcode job
+selects the `xcode-27` image and Xcode 27.1 through `DEVELOPER_DIR`, then prints the
+version and resolves the packager before generation. Local Apple builds must
+provide `safari-web-extension-packager` through `xcrun`; see the [CI runner contract](docs/ci.md#runners).
+Commands are thin Mise tasks under `.mise/tasks/`:
 
 | Command                                          | What it does                                                                     |
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |

@@ -5,8 +5,8 @@
 The user authorized the complete repository review, guidance adoption and
 refactors, with changes saved to `integrate/cross-browser-runtime` in
 [PR #7](https://github.com/Kaiju-Ind/DeepScope/pull/7). The published starting
-point for this action list is `bd4cde53a5d8af9973ffab15737e3613df4a12de`, tree
-`a541ab07a5072bb9c3ada5a63fe93d7a32c16971`. `main` remains
+point for this action list is `bd3bd5a1e21bb7471845f8239538e02832ca5f98`, tree
+`9f99adf7222f7a81911a42a51914544f85487154`. `main` remains
 `b3f4467ac13542dfba447499a92089a77a05c2bc`. The separate `fix/stress-green`
 branch at `a5d97fba98566b7fd7e38dad8658c3be4b4b69e1` is unmerged; this record
 does not declare either line canonical or authorize a merge, tag or store release.
@@ -31,7 +31,7 @@ original sources.
 
 ## Published work and its evidence
 
-Eighteen coherent commits follow the original PR head `1f439b9c`. The recovered
+Nineteen coherent commits follow the original PR head `1f439b9c`. The recovered
 workspace migration and each focused repair were saved as native binary patches
 and exact bundles. The connected writer produced separate commit identities
 with matching trees; its exact objects and patches were also preserved and read
@@ -51,10 +51,11 @@ earlier plan, original native identities, failed probes and recovered batch5 wor
 | Build imports and local fixtures | Explicit local imports replace automatic local export discovery while WXT presets remain. Pre-install tabs use the existing local fixture; real-site scenarios remain separate. |
 | Release preparation | Collection protects resolved source/input owners, checks existing output ownership and stages replacements. Notes match complete literal versions; Firefox temporary extraction survives until the command settles, then is removed. |
 | WebDriver verification | Native driver/log, complete protocol response and validated session owners protect partial acquisition and remote teardown. Both callers report after cleanup; cancellation does not skip known-session DELETE. |
+| Safari project output | Fresh generation rejects existing destinations and input overlap, preserves native failure status/partial output and removes the redundant packaging entrypoint. |
 
 [Hosted run 46149706037](https://github.com/Kaiju-Ind/DeepScope/actions/runs/46149706037)
 checked out merge `f4849cde1cb3565b39cbfcca1b053cbe29bf77ce`, whose tree exactly
-matches the published `bd4cde53` tree above. Nine executed jobs passed: dependency
+matches the preceding published `bd4cde53` tree `a541ab07`. Nine executed jobs passed: dependency
 setup, workflow lint, types, tests, all three browser builds, Firefox add-on lint
 and Chrome artifact smoke. Tests passed in 257 files with 1,867 cases and four
 skips. Optional Safari Xcode generation was skipped.
@@ -253,10 +254,29 @@ native workflow, outside this fresh-generation command.
    Bash/Node processes and inert Apple tools, with unchanged input assertions.
 4. Reconcile project guidance, structure and this complete action list. Review
    the frozen source independently, preserve exact recovery and read it back,
-   then update existing PR #7 with the actual expected-parent guard.
+   then update existing PR #7 with the actual expected-parent guard. This is
+   complete at `bd3bd5a1`, with native commit `8bf458e2` retained separately.
+   Both have exact tree `9f99adf7`; the complete 9,949-file source, evolving
+   research/plans, patches, bundles and writer mapping were independently saved
+   and fully read back before the guarded non-force update from `bd4cde53`.
 5. Use the existing `ci:safari` opt-in for the actual macOS generation/build job.
    Its unsigned Xcode check is separate from a Safari browser session, signing
-   or publication. The new-head hosted suite and Mac result remain pending.
+   or publication. [Run 46154111668](https://github.com/Kaiju-Ind/DeepScope/actions/runs/46154111668)
+   checked merge `5fee062c566ffa45c78da980191ca09f54984397` with the exact
+   `9f99adf7` tree. Nine jobs passed, including types, 258 test files with 1,883
+   passing cases/four skips, all three builds and Chrome artifact smoke. The
+   Mac job downloaded and extracted the Safari artifact but exited 72 before
+   generation: its default Xcode 16.4 could not find the current packager.
+6. Use the supported `xcode-27` image and select installed Xcode 27.1 explicitly
+   through `DEVELOPER_DIR`. Print its native version and resolve the packager
+   before generation; retain the same unsigned build, label trigger and read
+   permissions. The [runner contract](../ci.md#runners) links the pinned image
+   inventory and official generally-available image announcement. Workflow
+   lint initially rejected this newly supported hosted label because the latest
+   released actionlint 1.7.12 predates it. Declare only that exact official label
+   in its documented configuration; all other label checks remain active.
+   Independent review, recovery and the actual repaired-head Mac result must
+   still establish this follow-up. No Safari browser result is implied.
 
 The browser control-page, worker, storage and shared panel repairs are a separate
 unpublished next capability. Preserve the accepted remote command budgets and

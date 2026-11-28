@@ -48,6 +48,14 @@ packager, then builds the generated Release project with signing disabled.
 `--no-build` stops after generation; `--bundle-id` supplies the app identifier.
 Store signing and submission remain separate owner actions.
 
+The selected Xcode installation must provide the current command. Check it with
+`xcodebuild -version` and `xcrun --find safari-web-extension-packager`. CI selects
+Xcode 27.1 on GitHub's `xcode-27` image through `DEVELOPER_DIR`; the
+[runner contract](../../docs/ci.md#runners) records the exact path and provenance.
+The observed default Xcode 16.4 on `macos-15` lacks this tool. A missing tool or
+failed generation is reported directly, with no forced overwrite or alternate
+command retry.
+
 The default destination is `.output/safari-xcode`. It must be absent and its
 parent must exist. `--out /path/to/new-project` selects another destination.
 The command resolves parent aliases and refuses an output inside the unpacked
