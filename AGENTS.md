@@ -114,6 +114,13 @@ use and the limits of the directory-renaming protocol. Store tasks own temporary
 extractions until their external command settles; testing those tasks must use
 inert adapters unless store submission has been authorized.
 
+Safari project generation belongs to `tools/release/safari.mjs`, called by
+`mise run safari-project`. Require an absent output with an existing resolved
+parent and keep it outside the copied extension input. Never remove an existing
+Xcode project or pass `--force`; it may contain manual changes. Retain partial
+native output on failure. The task builds unsigned; signing, store publication
+and actual Safari browser behavior require their separate evidence.
+
 ## Repository rules
 
 - Names are short. A dash in a file or folder name usually means a missing subfolder (`detection-snapshots.ts` becomes

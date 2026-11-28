@@ -28,7 +28,7 @@ adapters and UI; native tools use package discovery and pnpm selectors.
 | `tools/verify/stress/` | Model, schedule, pages, actions, observations, final checks, report and orchestration. |
 | `tools/verify/chrome/` | Browser process/profile/HTTP, CDP request lifetime and generated-page reporting. |
 | `tools/verify/webdriver/` | Native driver/log lifetime, complete HTTP exchanges, validated browser sessions and command budgets. Firefox/Safari callers retain remote cleanup before native disposal. |
-| `tools/release/` | Native version/notes commands, archive collection and preparation regressions. |
+| `tools/release/` | Native version/notes commands, archive collection, fresh Safari project generation and preparation regressions. |
 
 The original 14 oversized application/package exceptions and two thick-entrypoint
 exceptions were retired. The panel provider remains within its 150-line target.
@@ -36,7 +36,7 @@ Those ratchets do not establish that all remaining modules, tests or tools are
 small or understood. In particular, the background API test remains 2,043 lines
 and still needs an ownership split.
 
-The published baseline's hosted types, 253 test files, Chrome/Firefox/Safari
+The published baseline's hosted types, 257 test files, Chrome/Firefox/Safari
 builds, Firefox lint, workflow lint and Chrome artifact startup pass. The exact
 source, counts and limits are in the active task record. Real Safari execution
 and complete stress/manual journeys are not covered by those passes.
@@ -45,8 +45,10 @@ and complete stress/manual journeys are not covered by those passes.
 
 1. Finish the remaining Safari owners after the shared WebDriver repair.
    Release diagnostic workers and storage-probe keys on every terminal path;
-   repair the manual base-URL/control-page flow and protect packaging output
-   before deletion. Preserve setup, primary and cleanup failures separately.
+   repair the control-page flow and shared panel close target. The packaging
+   owner now refuses existing/overlapping output and invokes native generation
+   without deletion or forced replacement; finish its independent review and
+   actual macOS gate. Preserve setup, primary and cleanup failures separately.
    Actual Safari acceptance requires a suitable macOS host.
 2. Split background API tests into a shared harness and behavior owners only
    after tracing module mocks, captured state, deferred replies and cleanup.

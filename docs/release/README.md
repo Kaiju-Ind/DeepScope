@@ -143,6 +143,15 @@ the secrets. Values come from the store consoles; nothing here supplies them.
   `ASC_PRIVATE_KEY`); it is not implemented. `SAFARI_BUNDLE_ID` must end in
   `.DeepScope` because the packager derives the extension's id from it.
 
+For local unsigned preparation, run `mise run safari-project` after the Safari
+build. Its default `.output/safari-xcode` destination must be absent; select
+another `--out` with an existing parent to retain a previous project. Generation
+uses copied resources and never forces an overwrite. The native command retains
+partial output and the child failure status for diagnosis. The
+[Safari project guide](../../tools/release/README.md#safari-xcode-projects) describes
+that ownership; this unsigned check does not establish store signing or Safari
+runtime acceptance.
+
 ## Reproducibility
 
 Compare rebuilds for each exact source and target before claiming reproducibility.

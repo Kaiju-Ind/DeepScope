@@ -8,6 +8,10 @@ implemented; the owner archives, signs and uploads from Xcode.
 **Procedure.** `mise run build safari`, then `mise run safari-project` on macOS wraps `.output/safari-mv3` in an Xcode
 project with `xcrun safari-web-extension-packager` and builds it unsigned. The Release workflow's `app-store-connect` job
 produces the same project as a workflow artifact.
+The destination must be absent and its parent must exist. Use another `--out`
+to retain an existing project; generation never removes it or forces an overwrite.
+Partial native output remains available after a failure. See the
+[project owner](../../../tools/release/README.md#safari-xcode-projects).
 
 **Local verification needs one-time settings** on the Mac that runs it: Safari > Settings > Advanced > "Show features for
 web developers", then Settings > Developer > "Allow remote automation" (or `safaridriver --enable`, which asks for an

@@ -290,7 +290,7 @@ try {
 	extensionId = install.id;
 	record('webdriver-install-extension', Boolean(install.id), install);
 	if (!extensionBase && extensionId) extensionBase = await probeExtensionBase() ?? (/^safari-web-extension:/.test(extensionId) ? extensionId.replace(/\/$/, '') : `safari-web-extension://${extensionId}`);
-	if (!extensionBase) throw new Error('No extension base URL: WebDriver did not install the build. Install the packaged app (safari-package.sh), enable it, and pass --base-url safari-web-extension://<uuid> from its options page.');
+	if (!extensionBase) throw new Error('WebDriver did not install the extension; inspect the recorded installation errors and use a Safari version that supports the classic extension commands.');
 	await delay(1500);
 	await openControlWindow();
 

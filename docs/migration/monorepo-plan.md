@@ -5,8 +5,8 @@
 The user authorized the complete repository review, guidance adoption and
 refactors, with changes saved to `integrate/cross-browser-runtime` in
 [PR #7](https://github.com/Kaiju-Ind/DeepScope/pull/7). The published starting
-point for this action list is `6fa311d76e3285e54eee895504fc3567275cc7ec`, tree
-`e4adadd949d486ab31ce98209fe14823855555e5`. `main` remains
+point for this action list is `bd4cde53a5d8af9973ffab15737e3613df4a12de`, tree
+`a541ab07a5072bb9c3ada5a63fe93d7a32c16971`. `main` remains
 `b3f4467ac13542dfba447499a92089a77a05c2bc`. The separate `fix/stress-green`
 branch at `a5d97fba98566b7fd7e38dad8658c3be4b4b69e1` is unmerged; this record
 does not declare either line canonical or authorize a merge, tag or store release.
@@ -31,7 +31,7 @@ original sources.
 
 ## Published work and its evidence
 
-Seventeen coherent commits follow the original PR head `1f439b9c`. The recovered
+Eighteen coherent commits follow the original PR head `1f439b9c`. The recovered
 workspace migration and each focused repair were saved as native binary patches
 and exact bundles. The connected writer produced separate commit identities
 with matching trees; its exact objects and patches were also preserved and read
@@ -50,17 +50,18 @@ earlier plan, original native identities, failed probes and recovered batch5 wor
 | Hosted browser setup | The clean extraction directory is explicit. Chromium uses an executable-specific AppArmor user-namespace profile after protected-path checks, with its own sandbox and the host's global restriction retained. |
 | Build imports and local fixtures | Explicit local imports replace automatic local export discovery while WXT presets remain. Pre-install tabs use the existing local fixture; real-site scenarios remain separate. |
 | Release preparation | Collection protects resolved source/input owners, checks existing output ownership and stages replacements. Notes match complete literal versions; Firefox temporary extraction survives until the command settles, then is removed. |
+| WebDriver verification | Native driver/log, complete protocol response and validated session owners protect partial acquisition and remote teardown. Both callers report after cleanup; cancellation does not skip known-session DELETE. |
 
-[Hosted run 46142000497](https://github.com/Kaiju-Ind/DeepScope/actions/runs/46142000497)
-checked out merge `ed596ee4b028a5c090c0cef7b50b878a8df2de7a`, whose tree exactly
-matches the published `6fa311d7` tree above. Nine executed jobs passed: dependency
+[Hosted run 46149706037](https://github.com/Kaiju-Ind/DeepScope/actions/runs/46149706037)
+checked out merge `f4849cde1cb3565b39cbfcca1b053cbe29bf77ce`, whose tree exactly
+matches the published `bd4cde53` tree above. Nine executed jobs passed: dependency
 setup, workflow lint, types, tests, all three browser builds, Firefox add-on lint
-and Chrome artifact smoke. Tests passed in 253 files with 1,822 cases and four
+and Chrome artifact smoke. Tests passed in 257 files with 1,867 cases and four
 skips. Optional Safari Xcode generation was skipped.
 
-Those nine jobs totalled 406 seconds of execution time. The interval from the
-first job's start to the last job's completion was 157 seconds (11:53:38 to
-11:56:15 UTC). These are actual job timestamps, not queue-inclusive wall time,
+Those nine jobs totalled 458 seconds of execution time. The interval from the
+first job's start to the last job's completion was 163 seconds (13:27:32 to
+13:30:15 UTC). These are actual job timestamps, not queue-inclusive wall time,
 billing-rounded minutes or a measured improvement over another source state.
 
 Chromium 158.0.8127.0 loaded the scoped profile, started DevTools and passed all
@@ -204,31 +205,83 @@ cleanup ownership. No runtime dependency or browser scenario marker changes.
    scenarios, stress or Safari on macOS.
 7. Reconcile the guidance and source archive, preserve native and writer
    recovery with full read-back, then guard the existing PR update against
-   `6fa311d7`. Verify the actual new-head hosted suite, types and builds. These
-   publication/acceptance actions remain pending in this source record.
+   `6fa311d7`. These actions are complete: published head `bd4cde53` has the
+   exact candidate tree and the hosted suite, types and builds recorded above.
+   All 78 verification cases passed in that actual hosted checkout. The full
+   native checkpoint, writer objects and current-head logs were independently
+   saved and read back before continuing.
 
 The Safari diagnostic worker, storage-probe keys and manual base-URL/control-page
-flow remain open. A source read also found unrestricted removal of caller-selected
-output in `.mise/tasks/safari-project`; reproduce that separately in disposable
-input before repairing its output ownership. A native driver fixture does not
+flow remain open. The next bounded probes now reproduce an early probe-page race,
+failed manual base selection, leaked diagnostic workers/storage and the panel
+scenario closing its control page. A late probe page is the positive control;
+all three actual CLI fixtures still clean up their known remote/native resources.
+These are Linux process and controlled browser-adapter observations. A native driver fixture does not
 prove that a real Safari browser or extension outside its process group was
 removed. Keep those next owners and macOS acceptance separate from this repair.
+
+## Safari project output action list
+
+The native Bash task deleted disposable input, an input ancestor, an unrelated
+existing output and input reached through a parent alias before the inert
+packager failed. The literal `.` argument was refused by GNU `rm` before deletion;
+that closed Linux observation does not establish BSD `rm` behavior on macOS.
+The redundant `tools/verify/safari-package.sh` also passed forced overwrite to
+the packager. It still existed at this starting snapshot, despite an earlier
+recovery-note assumption that it had been removed.
+
+The selected contract creates a new project. An Xcode project may contain
+manual edits, so its name or generated structure cannot prove replacement
+ownership. `tools/release/safari.mjs` requires an absent destination and an
+existing parent, resolves parent aliases, and refuses overlap with the unpacked
+input. The thin existing Mise task preserves its default paths, bundle identifier,
+copying, Release configuration and unsigned-build arguments. It passes neither
+recursive removal nor `--force`. Native failure status and partial output remain
+available for inspection. Apple's [packager contract](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari)
+defines `--force` as overwrite; existing-project changes belong to its explicit
+native workflow, outside this fresh-generation command.
+
+1. Preserve the unchanged-source observations, full plan, source identities and
+   independent Safari source review. The baseline checkpoint was independently
+   saved and fully read back before the implementation.
+2. Add actual-task regressions before changing behavior. Fourteen of the new
+   16 cases fail against the original task; the two existing native failure
+   status cases already pass. Preserve both the failed baseline and its source.
+3. Delegate to the new owner, remove the duplicate ad-hoc script and migrate its
+   live error/docs references. The source then passes strict release types and
+   syntax, all 16 new cases and all 52 discovered release cases. Tests use real
+   Bash/Node processes and inert Apple tools, with unchanged input assertions.
+4. Reconcile project guidance, structure and this complete action list. Review
+   the frozen source independently, preserve exact recovery and read it back,
+   then update existing PR #7 with the actual expected-parent guard.
+5. Use the existing `ci:safari` opt-in for the actual macOS generation/build job.
+   Its unsigned Xcode check is separate from a Safari browser session, signing
+   or publication. The new-head hosted suite and Mac result remain pending.
+
+The browser control-page, worker, storage and shared panel repairs are a separate
+unpublished next capability. Preserve the accepted remote command budgets and
+known-resource teardown while repairing those owners.
 
 ## Remaining semantic review and continuation
 
 The earlier published ledger inventoried all 9,930 paths and reconciled 61
 explicit full reads. The release reconciliation covered 9,940 paths and 89 full
-reads. The current WebDriver reconciliation covers 9,948 paths and 104 explicit
+reads. The published WebDriver reconciliation covers 9,948 paths and 104 explicit
 full reads, including native process/protocol/session owners, all new fixtures,
 both migrated callers and the original verification guidance. It records catalog parity, 380 application
 syntax/local-binding checks and handbook hashes separately. Unreconciled reads are neither
 credited as completed nor silently described as never read. Each new owner
 needs a source/caller/error/lifetime/test/doc disposition before completion.
+The Safari project continuation reconciles 112 full reads among 9,949 paths,
+including the new native owner/tests, full current cross-browser plan, actual
+verification workflow and applicable extension/project guidance. It preserves
+the same separate catalog, application-syntax and handbook coverage categories.
 
-After publishing the WebDriver batch, continue in this order:
+After the published WebDriver batch, continue in this order:
 
 1. Finish Safari diagnostic-worker and storage-probe cleanup, the manual
-   base-URL/control-page flow and the packaging task's output ownership. Preserve
+   base-URL/control-page flow. Finish the packaging owner's independent review,
+   guarded publication and actual macOS acceptance. Preserve
    actual remote budgets, known extension/session cleanup and primary errors.
    Run the affected native regressions and a real Safari selection on macOS.
 2. Remove obsolete registry-limit mocks and the dead URL helper, then split the

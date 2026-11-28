@@ -6,7 +6,7 @@ connects the shared guidance to the current project owners. The original handboo
 remains authoritative; the [DeepScope profile](../docs/kaiju/profiles/deepscope.md)
 selects the extension's actual runtime and public-source-build contract.
 
-The WebDriver ownership batch starts from `6fa311d76e3285e54eee895504fc3567275cc7ec`
+The Safari project output batch starts from `bd4cde53a5d8af9973ffab15737e3613df4a12de`
 on `integrate/cross-browser-runtime`, existing [PR #7](https://github.com/Kaiju-Ind/DeepScope/pull/7).
 Check the actual head, index, worktree and hosted run before continuing. The
 separate `fix/stress-green` branch remains unmerged. A source review, a saved
@@ -50,7 +50,8 @@ needed to validate these preparation changes.
 | --- | --- |
 | `tools/release/archives.mjs` | Read the app version; check the requested tag; select the complete literal changelog version; delegate archive collection. |
 | `tools/release/collection.mjs` | Resolve destination ancestry, protect source and input owners, verify ownership of a prior collection, prepare complete copies and checksums, then replace or restore. |
-| `tools/release/fixture.ts` and the three release test files | Invoke the real CLI and Bash task in disposable trees. Replace only store adapters or the specific filesystem refusal needed to exercise failure. |
+| `tools/release/safari.mjs` and `.mise/tasks/safari-project` | Require a new destination with an existing resolved parent; reject input overlap; generate copied resources and build unsigned without deletion or forced replacement. |
+| `tools/release/fixture.ts` and the release test files | Invoke the real CLI and Bash tasks in disposable trees. Replace only Apple/store adapters or the specific filesystem refusal needed to exercise failure. |
 | `tools/release/tsconfig.json`, `package.json` and `vitest.config.ts` | Own strict JavaScript/type checks, syntax checks and the discovered `release` test project. |
 | `.mise/tasks/release/archives` | Run native browser zip tasks, then collect the selected archives into an owned destination. |
 | `.mise/tasks/release/store-upload` | Keep the Firefox shell alive until unzip or submission settles, then remove its private extraction while retaining the command's status. |
@@ -66,9 +67,16 @@ and [maintainer instructions](../docs/release/README.md) give the commands and
 recovery steps. Temporary cleanup after a settled Firefox command does not
 promise a deadline for a hung external store client.
 
+Safari project output has a different contract from replaceable archive
+collections: an existing Xcode directory may contain manual changes and is always
+refused. Keep its partial output after native failure. The duplicate ad-hoc
+packaging entrypoint is removed after migrating its live references. Native
+disposable tests cover paths, aliases, failure status and output retention; the
+existing `ci:safari` job must establish actual macOS generation/build separately.
+
 ## What has been reviewed and what remains open
 
-The current reconciliation records 104 explicit full reads among 9,948 source,
+The current reconciliation records 112 explicit full reads among 9,949 source,
 test, asset and guidance paths. That count includes original guidance reads and
 files with open findings; it is not a completed semantic audit. Earlier reads
 without a reconciled file record are not converted into completion claims.
@@ -99,7 +107,8 @@ session and caller source received independent review; these results do not
 establish real Safari behavior or the complete extension journeys.
 
 Continue with Safari diagnostic-worker and storage-probe cleanup, its manual
-base-URL/control-page flow and packaging output ownership, the 2,043-line
+base-URL/control-page flow and shared panel close target, the packaging owner's
+independent review and macOS acceptance, the 2,043-line
 background API test and its obsolete mocks, large application owners, and the
 exact historical Utils closure.
 Full browser journeys, stress and Safari on macOS remain acceptance work.

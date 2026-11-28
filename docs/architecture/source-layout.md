@@ -17,7 +17,7 @@ Moving an owner does not change a storage key, registry identifier or RPC name.
 | `tools/lint/` | Repository guidance checks and their tests | Node built-ins; TypeScript and Vitest for checks |
 | `tools/utils/` | Generate the recorded vendored closure from exact upstream revisions | Node built-ins and Git; TypeScript for checks |
 | `tools/registry/` | Catalog audits and Intelligence import/diff tools | `rolldown` and Node built-ins |
-| `tools/release/` | Verify versions and collect built archives and checksums | Node built-ins |
+| `tools/release/` | Verify versions, collect built archives/checksums and generate a fresh Safari Xcode project | Node built-ins; Apple packager and Xcode for Safari generation/build |
 | `tools/verify/` | Inspect built output and drive installed browsers; `chrome/` owns process, debugger and page-report lifetimes, while `stress/` separates activity, observations, settled checks and reporting | Node built-ins; TypeScript and Vitest for checks; browser and driver executables are external prerequisites |
 | `patches/` | Frozen dependency repairs with their rationale and regression coverage | pnpm applies the recorded patch hashes during installation |
 
@@ -150,6 +150,13 @@ attempt remote teardown before stopping the driver. `interrupts.mjs` cancels
 ordinary work without canceling that teardown. `fixtures.mjs` owns delayed
 responses and joined server closure. Final reporting follows cleanup, so a
 failed report path cannot skip disposal.
+
+Safari project generation belongs to `tools/release/safari.mjs`, called by the
+thin `safari-project` Mise task. It resolves the unpacked input and existing
+destination parent, refuses existing or overlapping output, and invokes the
+native packager without forced replacement. A failed native command leaves its
+output for inspection. The release tests exercise this contract with disposable
+trees and inert Apple adapters; actual Xcode acceptance remains a macOS check.
 
 Type checking and unit tests cannot prove the generated extension lifecycle.
 Build and inspect Chrome, Firefox and Safari output, rebuild the Firefox source

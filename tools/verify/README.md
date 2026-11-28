@@ -288,6 +288,11 @@ Linux driver fixtures do not establish real Safari execution.
 **Manual packaging.** `mise run safari-project` wraps the existing build in a
 macOS app through `safari-web-extension-packager`, then runs `xcodebuild` with
 code signing disabled. It uses the generated `.output/safari-xcode` directory.
+That destination must be new, with an existing parent. Keep an existing project
+and select another `--out` when it contains work you need. The task copies input
+resources and preserves partial output on failure; it does not force an overwrite.
+See the [release tool guide](../release/README.md#safari-xcode-projects) for the
+generation and build contract.
 Then load it one of two ways:
 
 - Open the app once and turn on Develop > "Allow Unsigned Extensions". The
