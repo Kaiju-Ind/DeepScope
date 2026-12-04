@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -11,13 +11,26 @@ const task = fileURLToPath(new URL('../../.mise/tasks/safari-project', import.me
 const owner = fileURLToPath(new URL('./safari.mjs', import.meta.url));
 
 /** Retain native argument order and create only the output the adapter was explicitly given. */
-function project() {
+function project(format: 'xcproj' | 'pbxproj' | 'unsupported' = 'xcproj') {
 	const fixture = workspace();
 	const adapters = join(fixture.root, 'adapters');
 	const trace = join(fixture.root, 'native.jsonl');
 	const source = join(fixture.checkout, '.output/safari-mv3');
 	const out = join(fixture.checkout, '.output/safari-xcode');
+	const projectSource = format === 'unsupported'
+		? 'unsupported fixture'
+		: readFileSync(new URL(`./fixtures/safari-project.${format}`, import.meta.url), 'utf8');
+	const generatedProject = 'DeepScope/DeepScope.xcodeproj/project.' + format;
 	mkdirSync(adapters);
+	// Unavailable on standard Linux runners. The portable tests use strict JSON;
+	// the macOS tests exercise Apple's decoder for both generated formats.
+	if (process.platform !== 'darwin') {
+		const plutil = join(adapters, 'plutil');
+		writeFileSync(plutil, `#!${process.execPath}
+process.stdout.write(JSON.stringify(JSON.parse(require('node:fs').readFileSync(0, 'utf8'))));
+`);
+		chmodSync(plutil, 0o755);
+	}
 	mkdirSync(join(fixture.checkout, 'tools/release'), { recursive: true });
 	symlinkSync(owner, join(fixture.checkout, 'tools/release/safari.mjs'));
 	for (const tool of ['xcrun', 'xcodebuild']) {
@@ -30,14 +43,15 @@ appendFileSync(process.env.SAFARI_TRACE, JSON.stringify({ tool: ${JSON.stringify
 if (${JSON.stringify(tool)} === 'xcrun') {
   const out = args[args.indexOf('--project-location') + 1];
   mkdirSync(join(out, 'DeepScope/DeepScope.xcodeproj'), { recursive: true });
-  writeFileSync(join(out, 'DeepScope/DeepScope.xcodeproj/project.pbxproj'), 'generated fixture project');
+  writeFileSync(join(out, ${JSON.stringify(generatedProject)}), ${JSON.stringify(projectSource)});
 }
 process.exit(Number(process.env[${JSON.stringify(tool === 'xcrun' ? 'SAFARI_PACKAGE_STATUS' : 'SAFARI_BUILD_STATUS')}] || 0));
 `);
 		chmodSync(path, 0o755);
 	}
 	return {
-		...fixture, source, out,
+		...fixture, source, out, projectSource,
+		projectContents() { return readFileSync(join(out, generatedProject), 'utf8'); },
 		/** Invoke Bash exactly as Mise does after resolving the usage flags. */
 		command(output = out, options: { source?: string; noBuild?: boolean; packageStatus?: number; buildStatus?: number } = {}) {
 			return spawnSync('bash', [task], {
@@ -127,12 +141,12 @@ describe('Safari project native commands', () => {
 		mkdirSync(parent);
 		const alias = join(fixture.root, 'parent-alias');
 		symlinkSync(parent, alias);
-		const out = join(parent, 'project with spaces');
+		const out = join(realpathSync(parent), 'project with spaces');
 		const input = contents(fixture.source);
 		const result = fixture.command(join(alias, 'project with spaces'));
 		expect(result.status, result.stderr).toBe(0);
 		expect(fixture.calls()).toEqual([
-			{ tool: 'xcrun', args: ['safari-web-extension-packager', fixture.source, '--project-location', out,
+			{ tool: 'xcrun', args: ['safari-web-extension-packager', realpathSync(fixture.source), '--project-location', out,
 				'--app-name', 'DeepScope', '--bundle-identifier', 'local.deepscope.DeepScope',
 				'--macos-only', '--swift', '--copy-resources', '--no-open', '--no-prompt'] },
 			{ tool: 'xcodebuild', args: ['-project', join(out, 'DeepScope/DeepScope.xcodeproj'), '-scheme', 'DeepScope',
@@ -147,6 +161,24 @@ describe('Safari project native commands', () => {
 		expect(result.status, result.stderr).toBe(0);
 		expect(fixture.calls().map(({ tool }) => tool)).toEqual(['xcrun']);
 		expect(fixture.calls()[0]!.args).not.toContain('--force');
+		expect(fixture.projectContents()).toBe(fixture.projectSource.replace(/"(?:12\.0|27\.2)"/g, '"13.0"'));
+	});
+
+	it.skipIf(process.platform !== 'darwin')('persists the macOS floor in an OpenStep project without replacing other bytes', () => {
+		const fixture = project('pbxproj');
+		const result = fixture.command(fixture.out, { noBuild: true });
+		expect(result.status, result.stderr).toBe(0);
+		expect(fixture.calls().map(({ tool }) => tool)).toEqual(['xcrun']);
+		expect(fixture.projectContents()).toBe(fixture.projectSource.replace(/(MACOSX_DEPLOYMENT_TARGET = "?)(?:12\.0|27\.1)/g, (_, prefix: string) => prefix + '13.0'));
+	});
+
+	it('rejects an unsupported generated format before Xcode builds it', () => {
+		const fixture = project('unsupported');
+		const result = fixture.command();
+		expect(result.status, result.stderr).toBe(1);
+		expect(result.stderr).toContain('expected exactly one generated project.xcproj or project.pbxproj');
+		expect(fixture.calls().map(({ tool }) => tool)).toEqual(['xcrun']);
+		expect(fixture.projectContents()).toBe(fixture.projectSource);
 	});
 
 	it.each(['package', 'build'] as const)('retains generated evidence and the native %s failure status', (stage) => {
@@ -155,7 +187,8 @@ describe('Safari project native commands', () => {
 		const result = fixture.command(fixture.out, stage === 'package' ? { packageStatus: 23 } : { buildStatus: 42 });
 		expect(result.status, result.stderr).toBe(stage === 'package' ? 23 : 42);
 		expect(fixture.calls().map(({ tool }) => tool)).toEqual(stage === 'package' ? ['xcrun'] : ['xcrun', 'xcodebuild']);
-		expect(readFileSync(join(fixture.out, 'DeepScope/DeepScope.xcodeproj/project.pbxproj'), 'utf8')).toBe('generated fixture project');
+		const expected = stage === 'package' ? fixture.projectSource : fixture.projectSource.replace(/"(?:12\.0|27\.2)"/g, '"13.0"');
+		expect(fixture.projectContents()).toBe(expected);
 		expect(contents(fixture.source)).toEqual(before);
 	});
 });

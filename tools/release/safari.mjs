@@ -5,6 +5,8 @@ import { lstatSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { setSafariDeploymentTarget } from './safari-deployment-target.mjs';
+
 /**
  * Resolve input and destination parents before native tools acquire the output.
  * Existing projects may contain manual Xcode changes, so this command never
@@ -49,14 +51,16 @@ try {
 		'--app-name', 'DeepScope', '--bundle-identifier', values['bundle-id'],
 		'--macos-only', '--swift', '--copy-resources', '--no-open', '--no-prompt',
 	], { stdio: 'inherit' });
+	const project = join(out, 'DeepScope/DeepScope.xcodeproj');
+	setSafariDeploymentTarget(project);
 	if (!values['no-build']) {
 		execFileSync('xcodebuild', [
-			'-project', join(out, 'DeepScope/DeepScope.xcodeproj'), '-scheme', 'DeepScope',
+			'-project', project, '-scheme', 'DeepScope',
 			'-configuration', 'Release', '-derivedDataPath', join(out, 'DerivedData'),
 			'CODE_SIGNING_ALLOWED=NO', 'build',
 		], { stdio: 'inherit' });
 	}
-	console.log(`Safari project: ${join(out, 'DeepScope/DeepScope.xcodeproj')}`);
+	console.log(`Safari project: ${project}`);
 } catch (error) {
 	// Keep partial native output for inspection and retain a child's failure code.
 	console.error(`safari-project: ${error instanceof Error ? error.message : String(error)}`);

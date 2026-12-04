@@ -44,9 +44,14 @@ success or failure while retaining the command's exit status.
 
 After `mise run build safari`, run `mise run safari-project` on macOS. The
 native owner, `safari.mjs`, passes the copied extension resources to Apple's
-packager, then builds the generated Release project with signing disabled.
-`--no-build` stops after generation; `--bundle-id` supplies the app identifier.
-Store signing and submission remain separate owner actions.
+packager and sets the generated project's macOS deployment target to 13.0 for
+the app and extension. Safari 18.4, the minimum supported browser version,
+shipped for macOS Ventura. The deployment setting is saved in the project
+that the release owner opens for signing.
+
+The command then builds Release with signing disabled. `--no-build` keeps the
+configured project without compiling it. `--bundle-id` supplies the app
+identifier. Store signing and submission remain separate owner actions.
 
 The selected Xcode installation must provide the current command. Check it with
 `xcodebuild -version` and `xcrun --find safari-web-extension-packager`. CI selects
