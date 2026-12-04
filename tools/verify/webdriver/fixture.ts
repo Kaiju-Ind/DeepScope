@@ -20,6 +20,7 @@ export class DriverFixture {
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 const mode = ${JSON.stringify(mode)};
 const directory = ${JSON.stringify(directory)};
 const port = Number(process.argv[process.argv.indexOf('--port') + 1]);
@@ -115,7 +116,36 @@ else createServer(async (request, response) => {
     else if (body.script.includes('browser.tabs.query')) {
       appendFileSync(directory + '/requests', 'FIXTURE TAB QUERY ' + scriptTimeout + '\\n');
       if (mode === 'safari-discovery-timeout') send({ error: 'script timeout', message: 'fixture tab query reached the remote deadline' }, 500);
-      else send({ ok: true, v: [...urls.values()].map((url, id) => ({ url, id, windowId: 1 })) });
+      else {
+        const wpUrl = urls.get('main');
+        const foreign = new URL(wpUrl);
+        foreign.port = foreign.port === '65535' ? '65534' : String(Number(foreign.port) + 1);
+        const tabs = [
+          { url: foreign.href, id: 701, windowId: 7 },
+          { url: wpUrl + '#other', id: 702, windowId: 7 },
+          ...[...urls.values()].map((url, id) => ({ url, id, windowId: 1 })).filter(({ url }) =>
+            !(mode === 'safari-discovery-missing-wp' && url === wpUrl) &&
+            !(mode === 'safari-discovery-missing-spa' && url.endsWith('/spa.html'))),
+          ...(mode === 'safari-discovery-missing-wp' ? [] : [{ url: wpUrl, id: 703, windowId: 7 }]),
+        ];
+        const patterns = [];
+        const browser = { tabs: { async query({ url: pattern }) {
+          patterns.push(pattern);
+          if (!pattern) return tabs;
+          const target = new URL(pattern);
+          return tabs.filter((tab) => {
+            const url = new URL(tab.url);
+            return url.protocol === target.protocol && url.hostname === target.hostname &&
+              url.pathname === target.pathname && url.search === target.search;
+          });
+        } } };
+        const value = await new Promise((done) => {
+          runInNewContext('(function () {' + body.script + '\\n})(...args, done)', { args: body.args, browser, done, URL });
+        });
+        appendFileSync(directory + '/requests', 'FIXTURE URL QUERIES ' + JSON.stringify(patterns) + '\\n');
+        appendFileSync(directory + '/requests', 'FIXTURE TAB RECEIPT ' + JSON.stringify(value.v) + '\\n');
+        send(value);
+      }
     } else send({ ok: true, v: {} });
   } else if (request.url.endsWith('/window') && mode.startsWith('scenario-')) {
     send({ error: 'no such window', message: 'fixture scenario rejected' }, 404);

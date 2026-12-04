@@ -290,9 +290,11 @@ mise run verify safari -- --only preinstall,active-load,panel-page,reinstall
 ```
 
 The runner prints the paths to its JSON report and Safari driver log. A
-`fixture-discovery` failure means Safari did not return the local test tabs
-before scenarios could start. Tab lookup has a 12-second Safari script
-deadline, after which the verifier attempts installation and session cleanup.
+`fixture-discovery` failure means Safari could not return the run's exact local
+test tabs. The verifier looks for the WordPress tab and also looks for the SPA
+tab when `preinstall` is selected. The lookup has a 12-second Safari script
+deadline. On failure the verifier skips scenarios and attempts installation
+and session cleanup.
 The `restricted` scenario uses an App Store page and a PDF. Safari reports no
 process memory, so reports omit that measurement.
 

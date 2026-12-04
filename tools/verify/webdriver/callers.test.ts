@@ -147,6 +147,23 @@ describe.skipIf(process.platform === 'win32')('Safari control page in the verifi
 		expect(result.requests).toContain('POST /session/fixture/webextension');
 		expect(result.requests).toContain('DELETE /session/fixture/webextension/fixture-extension');
 		expect(result.requests.match(/SCRIPT TIMEOUT \d+/g)).toEqual(['SCRIPT TIMEOUT 180000', 'SCRIPT TIMEOUT 12000', 'SCRIPT TIMEOUT 180000']);
+		expect(result.requests).toContain('FIXTURE URL QUERIES ["http://127.0.0.1/wp.html"]');
+		expect(result.requests).toContain('FIXTURE TAB RECEIPT {"wpTab":{"id":0,"windowId":1}}');
+	});
+
+	it.each([
+		['wp', '', '["http://127.0.0.1/wp.html"]', '{}'],
+		['spa', 'preinstall', '["http://127.0.0.1/wp.html","http://127.0.0.1/spa.html"]', '{"wpTab":{"id":0,"windowId":1}}'],
+	])('reports a missing required %s fixture without adopting a similar tab', async (page, only, patterns, receipt) => {
+		const result = await caller('safari', `safari-discovery-missing-${page}`, { args: ['--only', only] });
+		expect(result.exitCode).toBe(1);
+		expect(result.results).toContainEqual(expect.objectContaining({
+			scenario: 'fixture-discovery', pass: false, error: expect.stringContaining('required local fixture tabs'),
+		}));
+		expect(result.requests).toContain(`FIXTURE URL QUERIES ${patterns}`);
+		expect(result.requests).toContain(`FIXTURE TAB RECEIPT ${receipt}`);
+		expect(result.requests).toContain('DELETE /session/fixture/webextension/fixture-extension');
+		expect(result.requests).toContain('DELETE /session/fixture\n');
 	});
 
 	it('uses the remote fixture deadline and skips scenarios and journal reads before ordered cleanup', async () => {
