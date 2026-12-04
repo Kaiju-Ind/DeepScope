@@ -79,7 +79,6 @@ export interface Options {
 
 /** Build a runtime with mocked edges and return the mocks in call order. */
 export async function load(options: Options = {}) {
-	vi.doMock('@deepscope/registry', () => ({ SOURCE_LIMITS: new Proxy({}, { get: () => 1_000 }), technologies: [] }));
 	vi.doMock('wxt/browser', () => ({ browser: { runtime: { sendMessage: vi.fn() }, tabs: { get: vi.fn() } } }));
 	vi.doMock('../../lib/diagnostics/logging.ts', () => ({ get: () => ({ debug: vi.fn() }) }));
 
@@ -195,7 +194,6 @@ export async function load(options: Options = {}) {
 
 /** Undo the module mocks `load` installs. */
 export function unload(): void {
-	vi.doUnmock('@deepscope/registry');
 	vi.doUnmock('wxt/browser');
 	vi.doUnmock('../../lib/diagnostics/logging.ts');
 	vi.resetModules();

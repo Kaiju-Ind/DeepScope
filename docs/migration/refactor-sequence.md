@@ -47,6 +47,24 @@ it with an adjacent slice would mix different owners. Keep the reviewed
 commit, tool versions, benchmark inputs, feature switches and artifact hash
 with each result.
 
+## Level 2 · Background request tests
+
+The [background API tests](../../apps/extension/src/tests/messaging/background-api)
+cover four owners. Start with `visible-tab.test.ts` for visible and pinned tab
+identity, `analysis-requests.test.ts` for request results and cache hits,
+`matcher-publication.test.ts` for ownership of queued work and durable
+revisions, and `observation-session.test.ts` for recovery and targeted stop.
+
+### Level 3 · Maintain a background API case
+
+1. Recheck the affected runtime entry point and the [project test skill](../../.agents/skills/test-code/SKILL.md).
+2. Put the case beside its observable response. The shared harness installs
+   the browser and logging mocks, loads the real runtime, and restores the
+   test environment after each case. Local deferred operations belong to the
+   case that controls when work completes.
+3. Run the four suites with
+   `pnpm --filter @deepscope/extension test:run src/tests/messaging/background-api`.
+
 ## Level 2 · Safari verification lifecycle
 
 Recheck the rules in [AGENTS.md](../../AGENTS.md), the [browser verification
