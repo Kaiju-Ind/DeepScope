@@ -968,6 +968,20 @@ describe('background analyzeVisibleTab messaging hardening', { concurrent: false
 		expect(harness.mocks.getCachedReplayTrace).toHaveBeenCalledWith(HTTP_TAB.url);
 	});
 
+	it('recollects an exact-URL snapshot retired by navigation instead of accepting it as current', async () => {
+		const harness = await loadBackgroundApiHarness({ tab: HTTP_TAB });
+		const snapshot = {
+			...makeDetectionSnapshotFromAnalysis({ ...makeAnalysis(), source: 'cache' }),
+			status: 'stale' as const,
+		};
+		harness.mocks.getBestVisibleDetectionSessionSnapshot.mockResolvedValueOnce(snapshot);
+
+		await expect(harness.api.analyzeVisibleTab({ target: VISIBLE_TAB_TARGET, mode: 'snapshot-first', observe: 'none' }))
+			.resolves.toMatchObject({ ok: true, value: { analysis: { source: 'fresh' }, snapshot: { status: 'miss' } } });
+		expect(harness.contentApi.collectObservationBatch).toHaveBeenCalledOnce();
+		expect(harness.mocks.getCachedReplayTrace).not.toHaveBeenCalled();
+	});
+
 	it('returns stored snapshot analysis without reopening observation when observation is disabled', async () => {
 		const cachedAnalysis = { ...makeAnalysis(), source: 'cache' as const };
 		const harness = await loadBackgroundApiHarness({

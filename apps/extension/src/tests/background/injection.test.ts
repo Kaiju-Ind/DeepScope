@@ -59,4 +59,55 @@ describe('content runtime injection', () => {
 		await expect(ready).resolves.toMatchObject({ ok: false, failure: { code: 'CONTENT_SCRIPT_UNAVAILABLE' } });
 		expect(executeContentScript).toHaveBeenCalledOnce();
 	});
+
+	it.each([false, true])('recovers one transient execution error, when the first call started content: %s', async (started) => {
+		vi.useFakeTimers();
+		let ready = false;
+		const executeContentScript = vi.fn(async () => { ready = true; }).mockImplementationOnce(async () => {
+			ready = started;
+			throw new Error('An unexpected error occurred');
+		});
+		const contentApi = {
+			getObservationSessionState: async () => {
+				if (!ready) throw new Error('No content receiver');
+				return ok({ status: 'idle' });
+			},
+		} as unknown as ContentApi;
+		const injector = injection.create({ executeContentScript, createContentApiClient: () => contentApi, log: vi.fn() });
+
+		const attempts = Promise.all([injector.ensure(TAB), injector.ensure(TAB)]);
+		await vi.runAllTimersAsync();
+		await expect(attempts).resolves.toEqual([{ ok: true, value: undefined }, { ok: true, value: undefined }]);
+		expect(executeContentScript).toHaveBeenCalledTimes(started ? 1 : 2);
+	});
+
+	it.each([
+		{ message: 'An unexpected error occurred: missing host permission', code: 'PERMISSION_DENIED' },
+		{ message: 'An unexpected error occurred', code: 'CONTENT_SCRIPT_UNAVAILABLE' },
+	])('stops after a terminal execution error: $code', async ({ message, code }) => {
+		vi.useFakeTimers();
+		const executeContentScript = vi.fn(async () => { throw new Error(message); });
+		const contentApi = { getObservationSessionState: async () => { throw new Error('No content receiver'); } } as unknown as ContentApi;
+		const injector = injection.create({ executeContentScript, createContentApiClient: () => contentApi, log: vi.fn() });
+
+		const result = injector.ensure(TAB);
+		await vi.runAllTimersAsync();
+		await expect(result).resolves.toMatchObject({ ok: false, failure: { code } });
+		expect(executeContentScript).toHaveBeenCalledTimes(code === 'PERMISSION_DENIED' ? 1 : 2);
+	});
+
+	it('does not retry execution after the owning navigation aborts', async () => {
+		vi.useFakeTimers();
+		const navigation = new AbortController();
+		const executeContentScript = vi.fn(async () => { throw new Error('An unexpected error occurred'); });
+		const contentApi = { getObservationSessionState: async () => { throw new Error('No content receiver'); } } as unknown as ContentApi;
+		const injector = injection.create({ executeContentScript, createContentApiClient: () => contentApi, log: vi.fn() });
+
+		const result = injector.ensure(TAB, navigation.signal);
+		await vi.advanceTimersByTimeAsync(0);
+		navigation.abort();
+		await vi.runAllTimersAsync();
+		await expect(result).resolves.toMatchObject({ ok: false });
+		expect(executeContentScript).toHaveBeenCalledOnce();
+	});
 });

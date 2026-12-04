@@ -39,7 +39,7 @@ export function create(dependencies: Dependencies): Type {
 	/** Background snapshot writes are serialized per exact visible session. */
 	const snapshotWrites = fence.create<string>();
 
-	/** Read the best cached visible result and restore its badge only when its URL exactly matches the target. */
+	/** Restore a badge only from a current cached result for the exact URL. */
 	async function getLatestVisibleDetectionSnapshot(
 		target: VisibleTabIdentity,
 		timingContext: TimingContext,
@@ -58,10 +58,8 @@ export function create(dependencies: Dependencies): Type {
 				reason: 'no-exact-session-or-matching-origin-snapshot',
 				targetUrlHash: target.urlHash,
 			});
-		} else if (snapshot.urlHash === target.urlHash) {
-			// A stored result for this exact URL restores the badge after navigation
-			// cleared it. A same-site fallback snapshot describes another page, so its
-			// count would be wrong here.
+		} else if (snapshot.urlHash === target.urlHash && snapshot.status !== 'stale') {
+			// A same-site fallback or retired document cannot restore the current tab's badge.
 			void dependencies.setBadge(target.tabId, snapshot.analysis.results.length, getFinding(snapshot.analysis));
 		}
 
