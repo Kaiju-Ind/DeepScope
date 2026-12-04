@@ -8,6 +8,7 @@ import type { ContentApi } from '../../../lib/messaging/index.ts';
 import { OBSERVATION_DIRTY_NOTIFICATION_TYPE } from '../../../lib/messaging/observation-notifications.ts';
 import { CONTENT_SCRIPT_BUSY_LIMIT_MS, CONTENT_SCRIPT_TIMEOUT_MS } from '../../../lib/messaging/rpc.ts';
 import { ok, type ExtensionResult } from '../../../lib/messaging/result.ts';
+import { createDetectionStorageHash } from '../../../lib/storage/contracts.ts';
 import {
 	HTTP_TAB,
 	VISIBLE_TAB_TARGET,
@@ -297,6 +298,22 @@ describe('background analysis requests', { concurrent: false }, () => {
 		expect(harness.contentApi.getObservationSessionState).not.toHaveBeenCalled();
 		expect(harness.contentApi.beginObservationSession).not.toHaveBeenCalled();
 		expect(harness.mocks.getCachedReplayTrace).toHaveBeenCalledWith(HTTP_TAB.url);
+		expect(harness.mocks.setBadge).toHaveBeenCalledExactlyOnceWith(VISIBLE_TAB_TARGET.tabId, 0, undefined);
+	});
+
+	it('returns a same-origin fallback without restoring its badge on another page', async () => {
+		const url = 'https://example.com/another-page';
+		const analysis = { ...makeAnalysis(makeSignals({ url })), source: 'cache' as const };
+		const harness = await loadBackgroundApiHarness({ tab: HTTP_TAB });
+		harness.mocks.getBestVisibleDetectionSessionSnapshot.mockResolvedValueOnce({
+			...makeDetectionSnapshotFromAnalysis(analysis),
+			urlHash: createDetectionStorageHash(url),
+		});
+
+		await expect(harness.api.analyzeVisibleTab({ target: VISIBLE_TAB_TARGET, mode: 'snapshot-first', observe: 'none' }))
+			.resolves.toMatchObject({ ok: true, value: { analysis, snapshot: { status: 'hit' } } });
+		expect(harness.mocks.setBadge).not.toHaveBeenCalled();
+		expect(harness.contentApi.collectObservationBatch).not.toHaveBeenCalled();
 	});
 
 	it('recollects an exact-URL snapshot retired by navigation instead of accepting it as current', async () => {

@@ -9,7 +9,7 @@ import { errorResponse, ok, type ExtensionResult } from "../../../messaging/resu
 import type { BackgroundRuntimeDependencies, InspectableTab, CompiledRegistry } from '../types.ts';
 import { summarizeTab, createVisibleTabIdentity, summarizeCompiledRegistryArtifact, createAnalysisOutput, createObservationSessionTarget, createDetectionEvidenceState, getEvidencePassIds, getReplayTraceForAnalysis, getReplayHistoryForAnalysis } from '../output.ts';
 import { mergeObservationBatches, isSameObservationTarget } from "@deepscope/detection/observations/merge";
-import type { Type as Publish } from '../publish.ts';
+import type { Type as SnapshotReader } from '../snapshot-reader.ts';
 import type { Type as Analysis } from '../analysis.ts';
 import type { Type as RefreshBaseline } from './baseline.ts';
 import type { Type as Work } from '../work.ts';
@@ -25,7 +25,7 @@ export interface Dependencies {
 	readonly registryProvider: Pick<BackgroundRuntimeDependencies['registryProvider'], 'getRuntimeRegistry'>;
 	readonly matcher: Pick<BackgroundRuntimeDependencies['matcher'], 'releaseLifecycle'>;
 	readonly persistence: Pick<BackgroundRuntimeDependencies['persistence'], 'getReplayTrace' | 'getReplayHistory'>;
-	readonly getLatestVisibleDetectionSnapshot: Publish['getLatestVisibleDetectionSnapshot'];
+	readonly getLatestVisibleDetectionSnapshot: SnapshotReader['getLatestVisibleDetectionSnapshot'];
 	readonly analyzeFreshVisibleTab: Analysis['analyzeFreshVisibleTab'];
 	readonly getObservationRefreshBaseline: RefreshBaseline['getObservationRefreshBaseline'];
 	readonly getDocumentWork: Work['getDocumentWork'];
@@ -33,7 +33,7 @@ export interface Dependencies {
 	readonly stopFailedFreshObservation: Sessions['stopFailedFreshObservation'];
 	readonly retainObservationRefreshBaseline: RefreshBaseline['retainObservationRefreshBaseline'];
 	readonly queueAnalysis: JobsIndex['queueAnalysis'];
-	readonly createQueuedAnalysisOutput: Publish['createQueuedAnalysisOutput'];
+	readonly createQueuedAnalysisOutput: SnapshotReader['createQueuedAnalysisOutput'];
 	readonly runIncrementalEvidencePasses: Evidence['runIncrementalEvidencePasses'];
 	readonly collectObservationBatchFromTab: Content['collectObservationBatchFromTab'];
 }

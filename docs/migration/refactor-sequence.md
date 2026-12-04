@@ -65,6 +65,27 @@ revisions, and `observation-session.test.ts` for recovery and targeted stop.
 3. Run the four suites with
    `pnpm --filter @deepscope/extension test:run src/tests/messaging/background-api`.
 
+## Level 2 · Background snapshot reads and writes
+
+The panel can show stored results while a fresh analysis runs. The
+[snapshot reader](../../apps/extension/src/lib/background/runtime/snapshot-reader.ts)
+looks up saved results and replay, builds the response for queued scans, and
+restores the badge only from a current snapshot for that exact URL. The
+[publication owner](../../apps/extension/src/lib/background/runtime/publish.ts)
+serializes each session's writes and rechecks ownership after reading the
+previous revision. A private result reaches the badge through this owner
+without entering durable storage.
+
+### Level 3 · Maintain the snapshot path
+
+1. Recheck the snapshot read and write ports and the background runtime
+   composition before moving any behavior between owners.
+2. Trace snapshot-first analysis and observation refresh through the reader.
+   Trace matcher progress and completion through the same write fence.
+3. Run the background request suites. Check badge restoration, the same-origin
+   fallback, navigation or replacement during a deferred write, and the
+   private-tab path.
+
 ## Level 2 · Safari verification lifecycle
 
 Recheck the rules in [AGENTS.md](../../AGENTS.md), the [browser verification
