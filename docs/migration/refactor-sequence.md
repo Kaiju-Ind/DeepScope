@@ -86,6 +86,25 @@ without entering durable storage.
    fallback, navigation or replacement during a deferred write, and the
    private-tab path.
 
+## Level 2 · Panel snapshot subscription
+
+The panel listens at the origin until it knows the exact document session.
+The [subscription owner](../../apps/extension/src/app/panel/snapshot-subscription.ts)
+revokes the outgoing listener before removing it. A callback from that
+listener cannot update the panel after narrowing, a tab reset or disposal.
+The [snapshot projection](../../apps/extension/src/app/panel/snapshots.ts)
+continues to select and apply stored revisions for the current tab.
+
+### Level 3 · Maintain the panel listener
+
+1. Recheck the panel ownership guide, the targeting owner and the browser
+   storage event adapter.
+2. Keep one listener for the mounted panel. Test delivery through the current
+   listener and an older callback after tab replacement, exact-session
+   narrowing and panel close.
+3. Run the panel reset, storage snapshot, privacy and targeting cases. In
+   the browser, verify a page's live results and their change after navigation.
+
 ## Level 2 · Safari verification lifecycle
 
 Recheck the rules in [AGENTS.md](../../AGENTS.md), the [browser verification

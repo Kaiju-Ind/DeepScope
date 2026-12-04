@@ -103,7 +103,8 @@ changes. It does not recreate detection work when a page component changes.
 | `apps/extension/src/app/panel/targeting.ts` | Window/tab lookup, replacement races, mount and disposal |
 | `apps/extension/src/app/panel/analysis.ts` | Queued panel analysis and stale-response checks |
 | `apps/extension/src/app/panel/revisions.ts` | Apply accepted responses and replay revisions |
-| `apps/extension/src/app/panel/snapshots.ts` | Snapshot subscriptions and stored projection |
+| `apps/extension/src/app/panel/snapshots.ts` | Stored hydration and live revision projection |
+| `apps/extension/src/app/panel/snapshot-subscription.ts` | Origin or exact-session listener and callback lifetime |
 | `apps/extension/src/app/panel/observation.ts` | Exact-target observation refresh/stop/release |
 | `apps/extension/src/app/panel/settings.ts` | Automatic-scan preference and clear-data operation |
 | `apps/extension/src/app/panel/routes.ts` | Per-live-tab transient route/search/scroll state |

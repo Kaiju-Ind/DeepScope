@@ -14,6 +14,8 @@ import type { AnalyzeVisibleTabOutput, VisibleTabIdentity } from "../../lib/mess
 import { usePanel, type PanelContextType } from "../../app/panel/context.ts";
 import { PanelProvider } from "../../app/panel/provider.tsx";
 import { makeAnalysis, makeDetection, makeDetectionReplayTrace } from "@deepscope/detection/testing/fixtures";
+import type { DetectionSessionSnapshot } from '../../lib/storage/session.ts';
+import { makeDetectionSessionSnapshot } from '../support/factories.ts';
 
 const calls = vi.hoisted(() => ({
 	log: vi.fn(), identity: vi.fn(), analyze: vi.fn(), history: vi.fn(), stop: vi.fn(), stored: vi.fn(),
@@ -30,7 +32,11 @@ vi.mock("../../app/browser/tabs.ts", () => ({
 	getWindowId: async () => 1, getTabTarget: calls.target, subscribeTabTargetChanges: calls.listen,
 }));
 vi.mock('../../lib/autostart/settings.ts', () => ({ DEFAULT_AUTO_SCAN_ENABLED: false, getAutoScanEnabled: async () => false }));
-vi.mock("../../app/browser/stored.ts", () => ({ getStoredAnalysis: calls.stored, subscribeToSnapshotRevisions: calls.subscribe }));
+vi.mock('../../app/browser/stored.ts', async (importOriginal) => ({
+	...await importOriginal<typeof import('../../app/browser/stored.ts')>(),
+	getStoredAnalysis: calls.stored,
+	subscribeToSnapshotRevisions: calls.subscribe,
+}));
 vi.mock('../../lib/persistence/index.ts', () => ({ browserDetectionPersistence: { clearStoredData: calls.clear } }));
 
 function identity(tabId: number, url = `https://example.invalid/page-${tabId}`): VisibleTabIdentity {
@@ -44,6 +50,21 @@ function command(target: VisibleTabIdentity): AnalyzeVisibleTabOutput {
 	return { analysis, snapshot: { status: 'miss', key: 'test' }, replayTrace, replayHistory: [replayTrace] };
 }
 
+/** Build a detector revision for the exact fixture tab and document. */
+function detectorSnapshot(target: VisibleTabIdentity, technologyId: string, revision: number): DetectionSessionSnapshot {
+	return makeDetectionSessionSnapshot({
+		key: { tabId: target.tabId, frameId: target.frameId, documentId: 'document-1', originHash: target.originHash },
+		urlHash: target.urlHash,
+		analysis: makeAnalysis([makeDetection(technologyId)], { url: target.url, hostname: target.hostname, analyzedAt: revision }),
+		source: 'background',
+		status: 'complete',
+		revision,
+		updatedAt: revision,
+	});
+}
+
+type SnapshotCallback = (snapshot: DetectionSessionSnapshot) => void;
+
 type TabListener = { sync: (target: { tabId: number; windowId: number }) => void };
 let dispose: (() => void) | undefined;
 
@@ -54,7 +75,7 @@ async function mount(first: VisibleTabIdentity) {
 	let panel!: PanelContextType;
 	calls.listen.mockImplementation((value: TabListener) => { listener = value; return () => {}; });
 	calls.target.mockImplementation(async () => ({ tabId: current.tabId, windowId: current.windowId }));
-	calls.subscribe.mockReturnValue(() => {});
+	calls.subscribe.mockImplementation(() => vi.fn());
 	calls.stored.mockResolvedValue(null);
 	calls.history.mockResolvedValue({ ok: true, value: [] });
 	calls.identity.mockImplementation(async () => ({ ok: true, value: current }));
@@ -151,5 +172,61 @@ describe('panel reset paths', () => {
 		expect(app.panel.errorMessage()).toBe('');
 		expect(app.panel.notice()).toEqual({ variant: 'success', text: 'Cleared 3 stored detector records.' });
 		expect(app.panel.clearStoredDataInFlight()).toBe(false);
+	});
+});
+
+describe('panel snapshot subscription ownership', () => {
+	it('drops a retired origin callback after narrowing to an exact session', async () => {
+		const first = identity(7);
+		const app = await mount(first);
+		expect(calls.subscribe).toHaveBeenCalledTimes(1);
+		const [target, key, originRevision] = calls.subscribe.mock.calls[0]!;
+		expect(target).toEqual(first);
+		expect(key).toBeNull();
+		const releaseOrigin = calls.subscribe.mock.results[0]!.value;
+		const exactSnapshot = detectorSnapshot(first, 'solidjs', 200);
+
+		(originRevision as SnapshotCallback)(exactSnapshot);
+		expect(releaseOrigin).toHaveBeenCalledOnce();
+		expect(calls.subscribe).toHaveBeenLastCalledWith(first, exactSnapshot.key, expect.any(Function));
+		expect(app.panel.analysis()?.results[0]?.technologyId).toBe('solidjs');
+
+		(originRevision as SnapshotCallback)(detectorSnapshot(first, 'retired-origin', 201));
+		expect(app.panel.analysis()?.results[0]?.technologyId).toBe('solidjs');
+
+		const exactRevision = calls.subscribe.mock.lastCall![2] as SnapshotCallback;
+		exactRevision(detectorSnapshot(first, 'current-session', 202));
+		expect(app.panel.analysis()?.results[0]?.technologyId).toBe('current-session');
+	});
+
+	it('revokes callbacks on tab reset and releases the active listener on disposal', async () => {
+		const first = identity(7);
+		const app = await mount(first);
+		const firstRevision = calls.subscribe.mock.lastCall![2] as SnapshotCallback;
+		const releaseFirst = calls.subscribe.mock.results.at(-1)!.value;
+
+		const next = identity(8);
+		app.switchTo(next);
+		await vi.waitFor(() => expect(app.panel.visibleTabIdentity()).toEqual(next));
+		expect(releaseFirst).toHaveBeenCalledOnce();
+		const releaseNext = calls.subscribe.mock.results.at(-1)!.value;
+
+		app.switchTo(first);
+		await vi.waitFor(() => expect(app.panel.visibleTabIdentity()).toEqual(first));
+		expect(releaseNext).toHaveBeenCalledOnce();
+		expect(app.panel.analysis()).toBeNull();
+
+		firstRevision(detectorSnapshot(first, 'retired-activation', 203));
+		expect(app.panel.analysis()).toBeNull();
+
+		const currentRevision = calls.subscribe.mock.lastCall![2] as SnapshotCallback;
+		currentRevision(detectorSnapshot(first, 'current-activation', 204));
+		expect(app.panel.analysis()?.results[0]?.technologyId).toBe('current-activation');
+		const releaseCurrent = calls.subscribe.mock.results.at(-1)!.value;
+		dispose?.();
+		dispose = undefined;
+		expect(releaseCurrent).toHaveBeenCalledOnce();
+		currentRevision(detectorSnapshot(first, 'retired-panel', 205));
+		expect(app.panel.analysis()?.results[0]?.technologyId).toBe('current-activation');
 	});
 });

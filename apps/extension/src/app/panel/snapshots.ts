@@ -12,6 +12,7 @@ import { getObservationModeFromSnapshot } from "../model/observation.ts";
 import { createStoredVisibleRevision, isNewerSnapshotRevision } from "../browser/stored.ts";
 
 import { normalizeError, type Log } from './logging.ts';
+import { create as createSnapshotSubscription } from './snapshot-subscription.ts';
 import type { Type as State } from './state.ts';
 import type { Type as Browser } from '../browser/panel.ts';
 import type { Type as Settings } from './settings.ts';
@@ -45,55 +46,15 @@ export function create(dependencies: Dependencies): Type {
   /** Latest content-owned lifecycle revision. It is not reactive because no UI renders the revision itself. */
   let visibleLifecycleSnapshotRevision: DetectionSessionSnapshot | null = null;
 
-  let unsubscribeSnapshotRevisions: (() => void) | undefined;
-
-  let subscribedSnapshotSessionKey: DetectionSessionKey | null = null;
+  const { subscribeSnapshots, clearSnapshotSubscription } = createSnapshotSubscription(
+    subscribeToSnapshotRevisions,
+    applySnapshot,
+  );
 
   /** Project persisted matcher progress into the compact panel status. */
   function updateMatcherStatus(snapshot: DetectionSessionSnapshot): void {
     const status = getMatcherStatusFromSnapshot(snapshot);
     if (status) setMatcherStatus(status);
-  }
-
-  /** Compare a snapshot key with the exact visible document session. */
-  function sameSession(
-    left: DetectionSessionKey | null,
-    right: DetectionSessionKey | null,
-  ): boolean {
-    return Boolean(
-      left &&
-        right &&
-        left.tabId === right.tabId &&
-        left.frameId === right.frameId &&
-        left.documentId === right.documentId &&
-        left.originHash === right.originHash,
-    );
-  }
-
-  /**
-   * Keep the live storage listener on the origin until the first detector snapshot
-   * reveals the exact document session, then narrow it to that detector/lifecycle pair.
-   */
-  function subscribeSnapshots(
-    identity: VisibleTabIdentity,
-    exactSessionKey: DetectionSessionKey | null,
-  ): void {
-    if (identity.incognito) return;
-    if (
-      unsubscribeSnapshotRevisions &&
-      ((exactSessionKey === null && subscribedSnapshotSessionKey === null) ||
-        sameSession(subscribedSnapshotSessionKey, exactSessionKey))
-    ) {
-      return;
-    }
-
-    unsubscribeSnapshotRevisions?.();
-    subscribedSnapshotSessionKey = exactSessionKey ? { ...exactSessionKey } : null;
-    unsubscribeSnapshotRevisions = subscribeToSnapshotRevisions(
-      identity,
-      exactSessionKey,
-      (snapshot) => applySnapshot(identity, snapshot),
-    );
   }
 
   /** Apply one accepted storage revision without replacing state from another tab. */
@@ -222,13 +183,6 @@ export function create(dependencies: Dependencies): Type {
     } finally {
       if (!isDisposed() && sameTab(visibleTabIdentity(), identity)) setWorkflow({ kind: "idle" });
     }
-  }
-
-  /** Remove the current storage listener before changing its exact document target. */
-  function clearSnapshotSubscription(): void {
-    unsubscribeSnapshotRevisions?.();
-    unsubscribeSnapshotRevisions = undefined;
-    subscribedSnapshotSessionKey = null;
   }
 
   /** Forget the content-owned revision when detector data or the visible document resets. */
