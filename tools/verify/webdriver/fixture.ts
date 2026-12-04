@@ -29,6 +29,7 @@ const safariPages = mode.startsWith('safari-');
 const urls = new Map([['main', 'about:blank']]);
 let selected = 'main';
 let nextHandle = 0;
+let scriptTimeout = 30000;
 if (mode === 'safari-manual-visible') urls.set('control', 'safari-web-extension://FIXTURE/options.html');
 let child;
 if (mode === 'child') {
@@ -84,6 +85,10 @@ else createServer(async (request, response) => {
     rmSync(directory + '/extension', { recursive: true, force: true }); send(null);
   } else if (request.url.endsWith('/timeouts') && mode === 'timeout-stall') {
     response.writeHead(200); response.write('{');
+  } else if (safariPages && request.url.endsWith('/timeouts')) {
+    scriptTimeout = body.script ?? scriptTimeout;
+    appendFileSync(directory + '/requests', 'SCRIPT TIMEOUT ' + scriptTimeout + '\\n');
+    send(null);
   } else if (safariPages && request.url.endsWith('/webextension') && request.method === 'POST') {
     if (mode === 'safari-install-ambiguous') {
       send({ error: 'unknown error', message: 'fixture install receipt lost' }, 500);
@@ -108,7 +113,9 @@ else createServer(async (request, response) => {
   } else if (safariPages && request.url.endsWith('/execute/async')) {
     if (selected !== 'control') send({ ok: false, e: 'wrong control handle' });
     else if (body.script.includes('browser.tabs.query')) {
-      send({ ok: true, v: [...urls.values()].map((url, id) => ({ url, id, windowId: 1 })) });
+      appendFileSync(directory + '/requests', 'FIXTURE TAB QUERY ' + scriptTimeout + '\\n');
+      if (mode === 'safari-discovery-timeout') send({ error: 'script timeout', message: 'fixture tab query reached the remote deadline' }, 500);
+      else send({ ok: true, v: [...urls.values()].map((url, id) => ({ url, id, windowId: 1 })) });
     } else send({ ok: true, v: {} });
   } else if (request.url.endsWith('/window') && mode.startsWith('scenario-')) {
     send({ error: 'no such window', message: 'fixture scenario rejected' }, 404);

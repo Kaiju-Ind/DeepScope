@@ -287,8 +287,11 @@ mise run build safari
 mise run verify safari -- --only preinstall,active-load,panel-page,reinstall
 ```
 
-The runner prints the paths to its JSON report and Safari driver log. The
-`restricted` scenario uses an App Store page and a PDF. Safari reports no
+The runner prints the paths to its JSON report and Safari driver log. A
+`fixture-discovery` failure means Safari did not return the local test tabs
+before scenarios could start. Tab lookup has a 12-second Safari script
+deadline, after which the verifier attempts installation and session cleanup.
+The `restricted` scenario uses an App Store page and a PDF. Safari reports no
 process memory, so reports omit that measurement.
 
 Use `--base-url` only when an exact `options.html` page for that installation

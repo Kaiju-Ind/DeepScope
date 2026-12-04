@@ -109,7 +109,9 @@ The test source of truth is the native WebDriver fixture and its caller suite.
   control page. Both worker variants fetched the registry shard over its
   extension URL. The script that lists fixture tabs reached the 180-second
   deadline, followed by the bounded extension/session cleanup attempts.
-  Diagnose fixture discovery before qualifying Safari panel or reinstall.
+  The verifier now reports fixture discovery separately and gives the tab
+  query a 12-second Safari script deadline. Its caller fixture exercises the
+  timeout and teardown sequence. Real Safari panel and reinstall are pending.
   Stable Safari reported the owner must enable Allow Remote Automation.
 - Check real Chrome, Firefox and Safari for navigation, observation,
   private tabs, popup/panel, permission failure and cleanup. Record the
