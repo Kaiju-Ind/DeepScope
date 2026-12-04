@@ -65,6 +65,7 @@ export async function launch({
 			'--disable-background-networking',
 			'--disable-component-update',
 			'--disable-sync',
+			...(process.platform === 'darwin' ? ['--password-store=basic', '--use-mock-keychain'] : []),
 			'--disable-gpu',
 			'--headless=new',
 			'about:blank',

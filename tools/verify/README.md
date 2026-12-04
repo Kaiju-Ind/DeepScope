@@ -11,6 +11,8 @@ version. The Ubuntu image's default `CHROME_BIN` selects branded Chrome, whose
 [`--load-extension` flag was removed in Chrome 137](https://groups.google.com/a/chromium.org/g/chromium-extensions/c/1-g8EFx2BBY).
 For local automation, select Chromium or Chrome for Testing. See
 [CI browser ownership](../../docs/ci.md#runners) for the hosted source and version policy.
+On macOS the verifier launches Chrome with a temporary profile, the basic
+password store and a mock Keychain to keep the run separate from your login Keychain.
 The hosted job calls `mise run prepare:chromium` to grant user-namespace access
 to the image's exact Chromium executable through AppArmor. The task requires a
 root-owned executable and parents that the runner cannot modify. The job runs
