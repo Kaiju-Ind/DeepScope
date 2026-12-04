@@ -7,6 +7,31 @@ import { isDeepStrictEqual } from 'node:util';
 const minimumMacOS = '13.0';
 const settingName = 'MACOSX_DEPLOYMENT_TARGET';
 
+/**
+ * Only the Apple configuration fields read by this task are typed here.
+ * @typedef {'xcproj' | 'pbxproj'} ProjectFormat
+ * @typedef {Record<string, unknown>} BuildSettings
+ * @typedef {{ name: string, 'product-type': string, 'build-settings': BuildSettings }} JsonTarget
+ * @typedef {{ targets: JsonTarget[], 'build-settings': BuildSettings }} JsonProject
+ * @typedef {{ buildConfigurationList: string }} ConfigurationOwner
+ * @typedef {{
+ *   PBXProject: ConfigurationOwner & { isa: 'PBXProject', targets: string[] },
+ *   PBXNativeTarget: ConfigurationOwner & { isa: 'PBXNativeTarget', name: string, productType: string },
+ *   XCConfigurationList: { isa: 'XCConfigurationList', buildConfigurations: string[] },
+ *   XCBuildConfiguration: {
+ *     isa: 'XCBuildConfiguration',
+ *     buildSettings: BuildSettings,
+ *     baseConfigurationReference?: string,
+ *     baseConfigurationReferenceAnchor?: string,
+ *   },
+ * }} LegacyObjectByKind
+ * @typedef {{ rootObject: string, objects: Record<string, LegacyObjectByKind[keyof LegacyObjectByKind]> }} LegacyProject
+ */
+
+/**
+ * @param {string} source
+ * @returns {unknown}
+ */
 function decode(source) {
 	// The current .xcproj permits trailing commas and older .pbxproj is OpenStep.
 	// Apple parses both. The normalized JSON here is only for validation.
@@ -14,29 +39,42 @@ function decode(source) {
 	return JSON.parse(execFileSync(plutil, ['-convert', 'json', '-o', '-', '-'], { input: source, encoding: 'utf8' }));
 }
 
+/**
+ * @param {unknown} project Apple's output normalized through plutil.
+ * @param {ProjectFormat} format The generated format selects its configuration layout.
+ * @returns {{ project: BuildSettings[], targets: BuildSettings[] }}
+ */
 function projectSettings(project, format) {
 	if (format === 'xcproj') {
+		const document = /** @type {JsonProject} */ (project);
 		const nativeTargets = [
 			['DeepScope', 'application'],
 			['DeepScope Extension', 'app-extension'],
 		];
 		const targets = nativeTargets.map(([name, type]) =>
-			project.targets.find((target) => target.name === name && target['product-type'] === type));
-		if (project.targets.length !== targets.length || targets.some((target) => !target)) {
+			document.targets.find((target) => target.name === name && target['product-type'] === type));
+		if (document.targets.length !== targets.length || targets.some((target) => !target)) {
 			throw new Error('expected the generated macOS app and app-extension targets');
 		}
 		return {
-			project: [project['build-settings']],
-			targets: targets.map((target) => target['build-settings']),
+			project: [document['build-settings']],
+			targets: targets.map((target) => (/** @type {JsonTarget} */ (target))['build-settings']),
 		};
 	}
 
-	const { objects } = project;
+	const { objects, rootObject } = /** @type {LegacyProject} */ (project);
+	/**
+	 * @template {keyof LegacyObjectByKind} Kind
+	 * @param {string} id
+	 * @param {Kind} type
+	 * @returns {LegacyObjectByKind[Kind]}
+	 */
 	function object(id, type) {
 		const entry = objects[id];
 		if (entry?.isa !== type) throw new Error(`expected ${type} for ${id}`);
-		return entry;
+		return /** @type {LegacyObjectByKind[Kind]} */ (entry);
 	}
+	/** @param {ConfigurationOwner} owner */
 	function settings(owner) {
 		const list = object(owner.buildConfigurationList, 'XCConfigurationList');
 		if (!list.buildConfigurations.length) throw new Error('empty build configuration list');
@@ -49,7 +87,7 @@ function projectSettings(project, format) {
 		});
 	}
 
-	const root = object(project.rootObject, 'PBXProject');
+	const root = object(rootObject, 'PBXProject');
 	const targets = root.targets.map((id) => object(id, 'PBXNativeTarget'));
 	if (targets.length !== 2
 		|| !targets.some((target) => target.name === 'DeepScope' && target.productType === 'com.apple.product-type.application')
@@ -59,12 +97,15 @@ function projectSettings(project, format) {
 	return { project: settings(root), targets: targets.flatMap(settings) };
 }
 
-/** Set the generated macOS floor before the project is built or handed off for signing. */
+/**
+ * Set the generated macOS floor before the project is built or handed off for signing.
+ * @param {string} projectDirectory
+ */
 export function setSafariDeploymentTarget(projectDirectory) {
-	const formats = ['xcproj', 'pbxproj'].filter((format) =>
+	const formats = (/** @type {const} */ (['xcproj', 'pbxproj'])).filter((format) =>
 		lstatSync(join(projectDirectory, `project.${format}`), { throwIfNoEntry: false }) !== undefined);
 	if (formats.length !== 1) throw new Error('expected exactly one generated project.xcproj or project.pbxproj');
-	const [format] = formats;
+	const format = /** @type {ProjectFormat} */ (formats[0]);
 	const path = join(projectDirectory, `project.${format}`);
 	try {
 		if (!lstatSync(path).isFile()) throw new Error('project configuration is not a regular file');
