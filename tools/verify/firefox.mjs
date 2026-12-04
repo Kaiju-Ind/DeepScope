@@ -36,6 +36,7 @@ const { values: options } = parseArgs({
 	},
 });
 
+const FIREFOX_SESSION_CLOSE_TIMEOUT_MS = 10_000;
 const ADDON_ID = 'deepscope@openarsenal.github.io';
 const UUID = 'd5e3b0c0-0000-4000-8000-00000000d5e3';
 const EXT = `moz-extension://${UUID}`;
@@ -252,7 +253,7 @@ try {
 	}
 	// A failed DELETE or diagnostic must not prevent later native owners from closing.
 	for (const [name, dispose] of [
-		['session', session && (() => session.quit())],
+		['session', session && (() => session.quit({ timeoutMs: FIREFOX_SESSION_CLOSE_TIMEOUT_MS }))],
 		['driver', driver && (() => driver.close())],
 		['fixtures', fixtures && (() => fixtures.close())],
 	]) {

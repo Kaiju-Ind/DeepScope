@@ -11,7 +11,7 @@ import { DriverFixture } from './fixture.ts';
 const verifyDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 
 /** Run one failing acquisition/report path and observe disposal before test cleanup intervenes. */
-async function caller(browser: 'firefox' | 'safari', mode: string, options: { reportDirectory?: boolean; archiveFailure?: boolean; interrupt?: boolean; interruptAt?: 'session' | 'timeouts'; args?: string[]; verbose?: boolean } = {}) {
+async function caller(browser: 'firefox' | 'safari', mode: string, options: { reportDirectory?: boolean; archiveFailure?: boolean; interrupt?: boolean; interruptAt?: 'session' | 'timeouts'; args?: string[]; verbose?: boolean; outerTimeoutMs?: number } = {}) {
 	const fixture = await DriverFixture.create(mode);
 	let child: ReturnType<typeof spawn> | undefined;
 	let closed: Promise<unknown> | undefined;
@@ -45,7 +45,7 @@ async function caller(browser: 'firefox' | 'safari', mode: string, options: { re
 			await vi.waitFor(async () => expect(await readFile(join(fixture.directory, 'requests'), 'utf8')).toContain(options.interruptAt === 'timeouts' ? 'POST /session/fixture/timeouts' : 'POST /session'));
 			child.kill('SIGTERM');
 		}
-		await Promise.race([closed, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`CLI fixture did not close: ${stdout}\n${stderr}`)), 9_000); })]);
+		await Promise.race([closed, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`CLI fixture did not close: ${stdout}\n${stderr}`)), options.outerTimeoutMs ?? 9_000); })]);
 		clearTimeout(timer);
 		pid = Number(await readFile(join(fixture.directory, 'pid'), 'utf8'));
 		// This assertion precedes the outer test's fallback termination.
@@ -117,11 +117,12 @@ describe.skipIf(process.platform === 'win32')('real verification CLI cleanup', (
 		]));
 	});
 
-	it('reaches process cleanup after a DELETE response body never finishes', async () => {
-		const result = await caller('firefox', 'scenario-quit-stall');
+	it('stops Firefox after the ten-second DELETE deadline if the response body stalls', async () => {
+		const result = await caller('firefox', 'scenario-quit-stall', { outerTimeoutMs: 14_000 });
 		expect(result.exitCode).toBe(1);
-		expect(result.results).toContainEqual(expect.objectContaining({ scenario: 'session-cleanup', pass: false, error: expect.stringContaining('within 5000ms') }));
-	}, 12_000);
+		expect(result.results).toContainEqual(expect.objectContaining({ scenario: 'session-cleanup', pass: false, error: expect.stringContaining('within 10000ms') }));
+		expect(result.requests).toMatch(/DELETE \/session\/fixture[\s\S]*SIGNAL SIGTERM/);
+	}, 16_000);
 
 	it.each(['firefox', 'safari'] as const)('%s cancels a partial session and joins cleanup on SIGTERM', async (browser) => {
 		const result = await caller(browser, 'session-stall', { interrupt: true });

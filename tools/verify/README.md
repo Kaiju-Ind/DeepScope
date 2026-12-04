@@ -56,7 +56,8 @@ retains the accepted remote timeout policy.
 | Execute a script after either caller sets its policy | 180 seconds remotely, plus 5 seconds for the response |
 | Firefox navigation | 300 seconds remotely, plus 5 seconds for the response |
 | Safari navigation | 30 seconds remotely, plus 5 seconds for the response |
-| Delete a known session or installed Safari extension | 5 seconds per exchange |
+| Firefox session close | 10 seconds |
+| Shared session close default and Safari extension removal | 5 seconds per exchange |
 | Stop the owned native driver | SIGTERM and a 2-second join, then SIGKILL and a 2-second join if needed |
 
 These are exchange and process budgets, not one deadline for a scenario that
@@ -66,7 +67,9 @@ that browser-side work stopped. The harness requires finite script and
 navigation policies so a failed exchange can reach cleanup. The
 [WebDriver Working Draft](https://www.w3.org/TR/2026/WD-webdriver2-20261126/)
 defines the protocol values and timeout defaults; the table records this
-package's additional transport policy.
+package's additional transport policy. Firefox can take longer than five
+seconds to finish a normal headless shutdown. Its verifier uses the longer
+close deadline before reporting a timeout and proceeding to driver cleanup.
 
 `interrupts.mjs` turns SIGINT or SIGTERM into cancellation of ordinary work.
 The callers retain the live driver long enough to attempt bounded remote
