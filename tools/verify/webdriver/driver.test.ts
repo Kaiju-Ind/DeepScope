@@ -106,6 +106,34 @@ describe.skipIf(process.platform === 'win32')('WebDriver native process ownershi
 		stopped(driver.diagnostics().pid);
 	});
 
+	it('joins native close without signaling again once the owned group is gone', async () => {
+		const driver = await (await fixture()).start({ shutdownTimeoutMs: 500 });
+		const pid = driver.diagnostics().pid!;
+		const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+		const nativeKill = process.kill.bind(process);
+		const groupSignals: Parameters<typeof process.kill>[1][] = [];
+		Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' });
+		const kill = vi.spyOn(process, 'kill').mockImplementation((target, signal) => {
+			if (target !== -pid) return nativeKill(target, signal);
+			groupSignals.push(signal);
+			if (signal === 'SIGTERM') {
+				nativeKill(pid, 'SIGTERM');
+				throw Object.assign(new Error('departing group denied signal'), { code: 'EPERM' });
+			}
+			if (signal === 0) throw Object.assign(new Error('owned group is gone'), { code: 'ESRCH' });
+			throw new Error('Sent another terminating signal after the group disappeared');
+		});
+		try {
+			await driver.close();
+			expect(groupSignals).toEqual(['SIGTERM', 0]);
+			expect(driver.diagnostics().signal).toBe('SIGTERM');
+			stopped(pid);
+		} finally {
+			kill.mockRestore();
+			Object.defineProperty(process, 'platform', platform);
+		}
+	});
+
 	it('disposes the native group when its caller cancels startup', async () => {
 		const startup = new AbortController();
 		const value = await fixture('not-ready');

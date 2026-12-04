@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
+import { signalProcessGroup } from '../process-group.mjs';
 import { request } from './protocol.mjs';
 
 /** The report retains only the final 16 KiB; the complete native log stays on disk. */
@@ -107,28 +108,34 @@ function own(child) {
 	child.once('exit', (code, signal) => lifetime.abort(new Error(`WebDriver exited (code ${code}, signal ${signal}).`)));
 	child.once('close', () => { finished = true; child.off('error', failed); closed.resolve(); });
 
-	/** @param {NodeJS.Signals} signal Signal only the group established by this spawn. */
-	function terminate(signal) {
-		if (!child.pid) return;
+	/** @param {NodeJS.Signals} signal @param {number} deadline */
+	async function terminate(signal, deadline) {
+		if (!child.pid) return false;
+		if (process.platform !== 'win32') return signalProcessGroup(child.pid, signal, deadline);
 		try {
-			if (process.platform !== 'win32') process.kill(-child.pid, signal);
-			else if (!finished) child.kill(signal);
+			if (!finished) child.kill(signal);
 		} catch (error) {
 			if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error;
 		}
+		return false;
 	}
 	return {
 		child, signal: lifetime.signal, error: () => processError,
 		/** @param {number} timeoutMs Grace for each joined shutdown step. */
 		async stop(timeoutMs) {
 			lifetime.abort(new Error('WebDriver is closing.'));
-			terminate('SIGTERM');
-			if (!await within(closed.promise, timeoutMs)) {
-				terminate('SIGKILL');
-				if (!await within(closed.promise, timeoutMs)) throw new Error('WebDriver did not close after SIGKILL.');
+			let deadline = performance.now() + timeoutMs;
+			let groupGone = await terminate('SIGTERM', deadline);
+			if (!await within(closed.promise, groupGone ? Math.max(0, deadline - performance.now()) : timeoutMs)) {
+				if (groupGone) throw new Error('WebDriver process group exited but its native close did not finish.');
+				deadline = performance.now() + timeoutMs;
+				groupGone = await terminate('SIGKILL', deadline);
+				if (!await within(closed.promise, groupGone ? Math.max(0, deadline - performance.now()) : timeoutMs)) {
+					throw new Error('WebDriver did not close after SIGKILL.');
+				}
 			}
 			// A child may outlive the driver; terminate remaining members of this group.
-			if (process.platform !== 'win32') terminate('SIGKILL');
+			if (process.platform !== 'win32' && !groupGone) await terminate('SIGKILL', deadline);
 		},
 	};
 }

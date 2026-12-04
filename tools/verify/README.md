@@ -83,6 +83,11 @@ diagnosis. On POSIX, the driver owns its new process group and can terminate
 children in that group. On Windows, cleanup owns the direct child. Neither
 contract proves that an independently running Safari process was stopped.
 
+On macOS, Chrome and WebDriver teardown can encounter a process group still
+exiting. If a signal receives `EPERM`, cleanup uses the current shutdown
+deadline to verify that the group disappears. The original failure remains
+if the group is still present or permission remains unknown at the deadline.
+
 `fixtures.mjs` rejects listen failures, cancels delayed responses and joins
 server closure. Native process, HTTP and actual CLI fixtures exercise these
 failure paths through the discovered `verify` test project. They establish
