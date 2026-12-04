@@ -1,4 +1,4 @@
-import { browser } from 'wxt/browser';
+import { browser, type Browser } from 'wxt/browser';
 import { registerBackgroundLifecycleListeners } from "./lifecycle.ts";
 
 import { openPanelFromToolbar } from "./toolbar.ts";
@@ -50,6 +50,13 @@ function notifySidePanelTab(
 /** Register every browser listener synchronously, invalidating old documents before new scans. */
 export function register(dependencies: Dependencies): void {
 	const { backgroundRuntime, autoScanController, badges, tabWrites, analysisQueue, matcherQueue, matcherRecoveryTabs, logBackgroundEvent } = dependencies;
+
+	function scanCompletedActiveTab(tab: Browser.tabs.Tab, tabId: number, windowId: number, reason: 'tab-activated' | 'background-startup') {
+		// Recovery already owns a recollection for this tab.
+		if (tab.status !== 'complete' || tab.active !== true || tab.windowId !== windowId || matcherRecoveryTabs.has(tabId)) return;
+		return autoScanController.scanVisibleTab(tabId, windowId, 'snapshot-first', reason);
+	}
+
 	// Firefox opens its sidebar only during this click, so the handler stays synchronous.
 	browser.action.onClicked.addListener((tab) => openPanelFromToolbar(tab, logBackgroundEvent));
 	// One update can carry both a replacement URL and a completed load. Invalidate
@@ -98,15 +105,7 @@ export function register(dependencies: Dependencies): void {
 		void analysisQueue.activateTab(tabId, windowId);
 		void matcherQueue.activateTab(tabId, windowId);
 		notifySidePanelTab(tabId, windowId, 'activated');
-		void browser.tabs.get(tabId).then((tab) => {
-			// A recovery recollection for this tab is already queued; activation only
-			// raises its priority (above) instead of starting a second scan.
-			if (tab.status !== 'complete' || tab.active !== true || tab.windowId !== windowId || matcherRecoveryTabs.has(tabId)) {
-				return;
-			}
-
-			return autoScanController.scanVisibleTab(tabId, windowId, 'snapshot-first', 'tab-activated');
-		}).catch((error) => {
+		void browser.tabs.get(tabId).then((tab) => scanCompletedActiveTab(tab, tabId, windowId, 'tab-activated')).catch((error) => {
 			logBackgroundEvent('auto-scan-activation-read-failed', {
 				tabId,
 				errorType: diagnosticErrorType(error),
@@ -119,5 +118,13 @@ export function register(dependencies: Dependencies): void {
 			return;
 		}
 		backgroundRuntime.handleRuntimeMessage(message, sender);
+	});
+
+	// The active page can finish before a cold background registers its update listener.
+	void browser.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => {
+		if (typeof tab?.id !== 'number' || typeof tab.windowId !== 'number') return;
+		return scanCompletedActiveTab(tab, tab.id, tab.windowId, 'background-startup');
+	}).catch((error) => {
+		logBackgroundEvent('auto-scan-startup-read-failed', { errorType: diagnosticErrorType(error) });
 	});
 }
