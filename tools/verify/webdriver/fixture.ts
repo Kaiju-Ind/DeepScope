@@ -19,12 +19,17 @@ export class DriverFixture {
 			await writeFile(command, `#!${process.execPath}
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { appendFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 const mode = ${JSON.stringify(mode)};
 const directory = ${JSON.stringify(directory)};
 const port = Number(process.argv[process.argv.indexOf('--port') + 1]);
 writeFileSync(directory + '/pid', String(process.pid));
 let statusCount = 0;
+const safariPages = mode.startsWith('safari-');
+const urls = new Map([['main', 'about:blank']]);
+let selected = 'main';
+let nextHandle = 0;
+if (mode === 'safari-manual-visible') urls.set('control', 'safari-web-extension://FIXTURE/options.html');
 let child;
 if (mode === 'child') {
   child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
@@ -79,6 +84,32 @@ else createServer(async (request, response) => {
     rmSync(directory + '/extension', { recursive: true, force: true }); send(null);
   } else if (request.url.endsWith('/timeouts') && mode === 'timeout-stall') {
     response.writeHead(200); response.write('{');
+  } else if (safariPages && request.url.endsWith('/webextension') && request.method === 'POST') {
+    if (mode === 'safari-install-ambiguous') {
+      send({ error: 'unknown error', message: 'fixture install receipt lost' }, 500);
+    } else {
+      const probe = readFileSync(body.path + '/verify-probe-bg.js', 'utf8').match(/verify-probe=([a-f0-9-]+)/)[1];
+      urls.set('decoy', 'safari-web-extension://OTHER/options.html?verify-probe=old-install');
+      urls.set('control', 'safari-web-extension://FIXTURE/options.html?verify-probe=' + probe);
+      send({ id: 'fixture-extension' });
+    }
+  } else if (safariPages && request.url.endsWith('/window/handles')) {
+    send([...urls.keys()]);
+  } else if (safariPages && request.url.endsWith('/window/new')) {
+    const handle = 'new-' + ++nextHandle;
+    urls.set(handle, 'about:blank');
+    send({ handle, type: body.type });
+  } else if (safariPages && request.url.endsWith('/window')) {
+    if (request.method === 'POST') { selected = body.handle; send(null); }
+    else send(selected);
+  } else if (safariPages && request.url.endsWith('/url')) {
+    if (request.method === 'POST') { urls.set(selected, body.url); send(null); }
+    else send(urls.get(selected));
+  } else if (safariPages && request.url.endsWith('/execute/async')) {
+    if (selected !== 'control') send({ ok: false, e: 'wrong control handle' });
+    else if (body.script.includes('browser.tabs.query')) {
+      send({ ok: true, v: [...urls.values()].map((url, id) => ({ url, id, windowId: 1 })) });
+    } else send({ ok: true, v: {} });
   } else if (request.url.endsWith('/window') && mode.startsWith('scenario-')) {
     send({ error: 'no such window', message: 'fixture scenario rejected' }, 404);
   } else if (request.method === 'DELETE' && request.url === '/session/fixture') {

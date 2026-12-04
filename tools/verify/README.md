@@ -254,10 +254,12 @@ Once the settings are on, the driver:
 
 1. Installs a copy of `.output/safari-mv3` through WebDriver. The copy adds
    one background script, `verify-probe-bg.js`, that opens
-   `options.html?verify-probe=1` once per session. WebDriver returns Safari's
+   `options.html?verify-probe=<id>` once per session. Every installation
+   uses a new probe ID so another extension page cannot match. WebDriver returns Safari's
    composed identifier, not the UUID in `safari-web-extension://` URLs, and
    refuses to navigate to those URLs (WebKit bug 252112), so that tab is how
-   the driver finds the UUID and its control page.
+   the driver finds the UUID and its control page. It looks for a new tab
+   with the exact probe URL, including tabs opened before installation replies.
 2. Records `safari-worker-fetch`: whether a worker can fetch the packaged
    registry shards. Safari lowercases the host in `location.origin`, and a
    fetch under that host fails, so workers must resolve against
@@ -274,16 +276,34 @@ Options:
 | `--stp` | use Safari Technology Preview and its own driver |
 | `--driver path` | use a different safaridriver binary |
 | `--extension dir` | build to install |
-| `--base-url safari-web-extension://<uuid>` | provide a known base URL; the manual control-page flow remains incomplete, as described below |
+| `--base-url safari-web-extension://<uuid>` | use an existing DeepScope options page visible to the same WebDriver session |
 | `--diagnose` | write safaridriver logs to `~/Library/Logs/com.apple.WebDriver/` |
-| `--only`, `--idle-timeout`, `--stress-rounds`, `--out` | same as for Firefox |
+| `--only`, `--idle-timeout`, `--stress-rounds`, `--out` | same as for Firefox. Add `--only storage-limit` for the disposable-install storage probe |
 
-The `restricted` scenario uses an App Store page and a PDF. Safari reports no
-process memory, so there is no `memory` hook. The current `--base-url` path still
-attempts installation and does not reliably acquire an existing control page.
-It is not a verified fallback. Diagnostic worker disposal and storage-probe
-cleanup also remain open in the [active action list](../../docs/migration/monorepo-plan.md).
-Linux driver fixtures do not establish real Safari execution.
+For a local run that exercises panel close and reinstall:
+
+```sh
+mise run build safari
+mise run verify safari -- --only preinstall,active-load,panel-page,reinstall
+```
+
+The runner prints the paths to its JSON report and Safari driver log. The
+`restricted` scenario uses an App Store page and a PDF. Safari reports no
+process memory, so reports omit that measurement.
+
+Use `--base-url` only when an exact `options.html` page for that installation
+is already visible inside the WebDriver session. Safari isolates automation
+windows from normal browsing windows. Use the default automatic path if the
+options page cannot be found. Existing-install mode leaves the installation
+in place and omits preinstall, reinstall, permission removal and storage
+pressure. It also omits the worker diagnostics, which require the probe
+script in the verifier's disposable copy.
+
+The storage probe is opt-in. It attempts up to 64 MiB of writes using keys
+unique to the run, removes its attempted keys even when a command fails,
+and reports cleanup errors. Fixture tests verify sequencing and failure
+handling. Run against Safari or Safari Technology Preview to qualify an
+actual browser and installation.
 
 **Manual packaging.** `mise run safari-project` wraps the existing build in a
 macOS app through `safari-web-extension-packager`, then runs `xcodebuild` with

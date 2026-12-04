@@ -11,7 +11,7 @@ import { DriverFixture } from './fixture.ts';
 const verifyDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 
 /** Run one failing acquisition/report path and observe disposal before test cleanup intervenes. */
-async function caller(browser: 'firefox' | 'safari', mode: string, options: { reportDirectory?: boolean; archiveFailure?: boolean; interrupt?: boolean; interruptAt?: 'session' | 'timeouts' } = {}) {
+async function caller(browser: 'firefox' | 'safari', mode: string, options: { reportDirectory?: boolean; archiveFailure?: boolean; interrupt?: boolean; interruptAt?: 'session' | 'timeouts'; args?: string[] } = {}) {
 	const fixture = await DriverFixture.create(mode);
 	let child: ReturnType<typeof spawn> | undefined;
 	let closed: Promise<unknown> | undefined;
@@ -33,7 +33,7 @@ async function caller(browser: 'firefox' | 'safari', mode: string, options: { re
 		const report = options.reportDirectory ? fixture.directory : join(fixture.directory, 'results.json');
 		child = spawn(process.execPath, [join(verifyDirectory, `${browser}.mjs`),
 			'--extension', extension, '--port', String(fixture.port), '--out', report,
-			browser === 'firefox' ? '--geckodriver' : '--driver', fixture.command], {
+			browser === 'firefox' ? '--geckodriver' : '--driver', fixture.command, ...(options.args ?? [])], {
 			env: { ...process.env, TMPDIR: fixture.directory, PATH: `${bin}:${process.env.PATH}` },
 			stdio: ['ignore', 'pipe', 'pipe'], detached: true,
 		});
@@ -135,5 +135,39 @@ describe.skipIf(process.platform === 'win32')('real verification CLI cleanup', (
 		expect(result.requests).toContain('DELETE /session/fixture');
 		expect(result.requests.indexOf('DELETE /session/fixture')).toBeLessThan(result.requests.indexOf('SIGNAL SIGTERM'));
 		expect(result.results).not.toContainEqual(expect.objectContaining({ scenario: 'session-cleanup' }));
+	});
+});
+
+describe.skipIf(process.platform === 'win32')('Safari control page in the verification CLI', () => {
+	it('uses the probe that opens during install and releases the installation it owns', async () => {
+		const result = await caller('safari', 'safari-control-early', { args: ['--only', ''] });
+		expect(result.exitCode).toBe(0);
+		expect(result.results).toContainEqual(expect.objectContaining({ scenario: 'webdriver-install-extension', pass: true }));
+		expect(result.results).toContainEqual(expect.objectContaining({ scenario: 'safari-worker-fetch', pass: true }));
+		expect(result.requests).toContain('POST /session/fixture/webextension');
+		expect(result.requests).toContain('DELETE /session/fixture/webextension/fixture-extension');
+	});
+
+	it('ends the session instead of retrying an install with an unknown outcome', async () => {
+		const result = await caller('safari', 'safari-install-ambiguous', { args: ['--only', ''] });
+		expect(result.exitCode).toBe(1);
+		expect(result.stdout).toContain('fixture install receipt lost');
+		expect(result.requests.match(/POST \/session\/fixture\/webextension/g)).toHaveLength(1);
+		expect(result.requests).toContain('DELETE /session/fixture');
+	});
+
+	it.each(['visible', 'missing'] as const)('keeps an external installation untouched when its control page is %s', async (page) => {
+		const result = await caller('safari', `safari-manual-${page}`, {
+			args: ['--only', '', '--base-url', 'safari-web-extension://FIXTURE'],
+			archiveFailure: true,
+		});
+		expect(result.exitCode).toBe(page === 'visible' ? 0 : 1);
+		expect(result.requests).not.toContain('/webextension');
+		expect(result.stdout).not.toContain('fixture archive rejected');
+		if (page === 'visible') {
+			expect(result.results).toContainEqual(expect.objectContaining({ scenario: 'webdriver-control-page', pass: true }));
+		} else {
+			expect(result.stdout).toContain('Safari keeps normal browsing windows separate from automation');
+		}
 	});
 });
