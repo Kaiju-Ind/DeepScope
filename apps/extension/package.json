@@ -14,7 +14,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "compile": "tsc --noEmit",
-    "bench": "vitest bench --run bench/*.bench.ts",
+    "bench": "vitest bench --run",
     "postinstall": "wxt prepare",
     "bench:rules": "vitest bench --run bench/rule-detection-profile.bench.ts",
     "bench:rules:wide": "KAIJU_DEEPSCOPE_RULE_BENCH_REGISTRY_SCAN=1 vitest bench --run bench/rule-detection-profile.bench.ts",

@@ -31,6 +31,7 @@ export default defineConfig({
 				resolve,
 				test: {
 					name: 'runtime',
+					benchmark: { include: ['bench/**/*.bench.ts'] },
 					environment: 'node',
 					globals: true,
 					include: ['src/tests/**/*.test.{ts,tsx}'],
@@ -44,7 +45,7 @@ export default defineConfig({
 			{
 				plugins: [solid()],
 				resolve,
-				test: { name: 'ui', environment: 'node', globals: true, include: [UI_TESTS] },
+				test: { name: 'ui', environment: 'node', globals: true, include: [UI_TESTS], benchmark: { include: [] } },
 			},
 		],
 	},

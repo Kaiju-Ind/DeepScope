@@ -1,6 +1,8 @@
-import { describe, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createEvidenceCandidateBatch, refineEvidenceCandidateBatch } from "@deepscope/detection/candidates";
+import { emitSiteAnalysisFromRefinedCandidates } from "@deepscope/detection/emission";
+import type { SiteAnalysis } from "@deepscope/detection/types";
 import { matchIndexedObservationBatch } from "@deepscope/detection/matcher";
 import { createCompiledDetectionRegistry } from "@deepscope/detection/registry/graph";
 import type { DetectionRule } from "@deepscope/registry/rules";
@@ -77,12 +79,12 @@ const job = {
 	expectedUrl: batch.target.url,
 } as const;
 
-/** Run today's indexed matcher path as the baseline. */
-function runWholeIndexedMatcher(): number {
+/** Match the complete batch and emit the same public results as the partitioned paths. */
+function matchWholeBatch(): SiteAnalysis {
 	const matches = matchIndexedObservationBatch({ registry, batch, index: matcherIndex });
 	const candidates = createEvidenceCandidateBatch({ registry, evidence: matches.evidenceBatch });
 	const refined = refineEvidenceCandidateBatch({ batch: candidates, compiledRegistry: relationshipGraph });
-	return refined.candidates.length;
+	return emitSiteAnalysisFromRefinedCandidates({ batch: refined, analyzedAt: batch.observedAt }).analysis;
 }
 
 /** Cache each observation-kind registry and index outside repeated benchmark execution. */
@@ -101,8 +103,8 @@ function getShardArtifact(kind: NormalizedObservationKind) {
 	return artifact;
 }
 
-/** Run the partitioned merge path without worker overhead to isolate scheduler cost. */
-function runPartitionedMatcherMerge(): number {
+/** Match partitions and merge their evidence on the current thread. */
+function matchPartitionedBatch(): SiteAnalysis {
 	const partitions = createMatcherPartitionTasks({ job, batch }).map((task) => {
 		const indexed = matchIndexedObservationBatch({ registry, batch: task.batch, index: matcherIndex });
 		const observationIndexes = new Map(task.batch.observations.map((observation, index) => [
@@ -131,11 +133,11 @@ function runPartitionedMatcherMerge(): number {
 		relationshipGraph,
 		partitions,
 	});
-	return result.analysis.results.length;
+	return result.analysis;
 }
 
 /** Run the partitioned path with the same kind-sharded registries workers load. */
-function runKindShardedPartitionedMatcher(): number {
+function matchShardedBatch(): SiteAnalysis {
 	const partitions = createMatcherPartitionTasks({ job, batch }).map((task) => {
 		const shard = getShardArtifact(task.kind);
 		const indexed = matchIndexedObservationBatch({ registry: shard.registry, batch: task.batch, index: shard.index });
@@ -165,7 +167,7 @@ function runKindShardedPartitionedMatcher(): number {
 		relationshipGraph,
 		partitions,
 	});
-	return result.analysis.results.length;
+	return result.analysis;
 }
 
 /**
@@ -173,25 +175,31 @@ function runKindShardedPartitionedMatcher(): number {
  *
  * Worker parallelism is intentionally not included here because Vitest runs in a
  * Node process, while the extension pool runs in Chrome. The benchmark protects
- * the deterministic partition and merge overhead so future worker-pool tuning
- * can compare browser timings against a stable in-process baseline.
+ * the cost of the in-process paths through emission. Partitioned arms include
+ * merging and recording pipeline events. They do not measure the worker pool.
  */
 describe('partitioned matcher', () => {
+	beforeAll(() => {
+		const whole = matchWholeBatch();
+		expect(whole.results.map(({ technologyId }) => technologyId)).toContain('tech-10');
+		expect(matchPartitionedBatch()).toEqual(whole);
+		expect(matchShardedBatch()).toEqual(whole);
+	});
 	test('whole indexed matcher baseline', async ({ bench }) => {
 		await bench('whole indexed matcher baseline', () => {
-			consumeResultCount(runWholeIndexedMatcher());
+			consumeResultCount(matchWholeBatch().results.length);
 		}).run(BENCHMARK_OPTIONS);
 	});
 
 	test('partitioned matcher merge', async ({ bench }) => {
 		await bench('partitioned matcher merge', () => {
-			consumeResultCount(runPartitionedMatcherMerge());
+			consumeResultCount(matchPartitionedBatch().results.length);
 		}).run(BENCHMARK_OPTIONS);
 	});
 
 	test('kind-sharded partitioned matcher merge', async ({ bench }) => {
 		await bench('kind-sharded partitioned matcher merge', () => {
-			consumeResultCount(runKindShardedPartitionedMatcher());
+			consumeResultCount(matchShardedBatch().results.length);
 		}).run(BENCHMARK_OPTIONS);
 	});
 });

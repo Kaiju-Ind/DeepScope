@@ -50,8 +50,10 @@ export interface RuleTimingRecord {
 	readonly kind: NormalizedObservationKind;
 	/** Expected semantic outcome for the case. */
 	readonly expected: RuleProfileExpectedOutcome;
-	/** Actual semantic outcome from the matcher. */
+	/** Matcher outcome in the final measured sample. */
 	readonly matched: boolean;
+	/** Number of measured samples whose matcher result disagreed with the case. */
+	readonly mismatchedSamples: number;
 	/** Median matcher duration used for stable budget decisions. */
 	readonly durationMs: number;
 	/** Slowest warmed sample retained for diagnostics only. */

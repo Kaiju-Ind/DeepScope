@@ -1,7 +1,7 @@
 import { afterAll, describe, test } from 'vitest';
 
 import { createCuratedRuleProfileCases, createGeneratedRuleMissCases, createGeneratedRulePassCases, createPayloadScanCases } from "@deepscope/detection/profile/cases";
-import { findRuleProfileBudgetViolations, findRuleProfileExpectationMismatches, formatRuleTimingRecord, getRuleProfileBudgets, recordSlowRule } from "@deepscope/detection/profile/report";
+import { findRuleProfileBudgetViolations, formatRuleTimingRecord, getRuleProfileBudgets, recordRuleProfile } from "@deepscope/detection/profile/report";
 import { makeNextHydrationPayload, makeReactRouterHydrationPayload } from "@deepscope/detection/profile/observations";
 import { profileRuleCase } from "@deepscope/detection/profile";
 import { summarizeRuleProfileCoverage } from "@deepscope/detection/profile/catalog";
@@ -34,7 +34,10 @@ const coverage = summarizeRuleProfileCoverage({
 });
 
 let consumedMatchState = 0;
-const slowestByKey = new Map<string, RuleTimingRecord>();
+const report = {
+	slowestByKey: new Map<string, RuleTimingRecord>(),
+	mismatchesByKey: new Map<string, RuleTimingRecord>(),
+};
 
 describe('rule detection profile', () => {
 	describe('curated passing and failing samples', () => {
@@ -94,14 +97,12 @@ describe('rule detection profile', () => {
 });
 
 afterAll(() => {
-	const slowest = [...slowestByKey.values()]
+	const slowest = [...report.slowestByKey.values()]
 		.sort((left, right) => right.durationMs - left.durationMs)
 		.slice(0, budgets.reportLimit);
-	const records = [...slowestByKey.values()];
-	const expectationMismatches = findRuleProfileExpectationMismatches(records)
-		.slice(0, budgets.reportLimit);
-	const budgetViolations = findRuleProfileBudgetViolations(records, budgets)
-		.slice(0, budgets.reportLimit);
+	const records = [...report.slowestByKey.values()];
+	const expectationMismatches = [...report.mismatchesByKey.values()];
+	const budgetViolations = findRuleProfileBudgetViolations(records, budgets);
 
 	console.log('\n[kaiju-deepscope][rule-profile] coverage');
 	console.log([
@@ -126,7 +127,7 @@ afterAll(() => {
 
 	if (expectationMismatches.length > 0) {
 		console.log('\n[kaiju-deepscope][rule-profile] expectation mismatches');
-		for (const record of expectationMismatches) {
+		for (const record of expectationMismatches.slice(0, budgets.reportLimit)) {
 			console.log(formatRuleTimingRecord(record));
 		}
 		throw new Error(`Rule profile expectations failed for ${expectationMismatches.length} evaluated rules.`);
@@ -137,7 +138,7 @@ afterAll(() => {
 	}
 
 	console.log('\n[kaiju-deepscope][rule-profile] budget violations');
-	for (const record of budgetViolations) {
+	for (const record of budgetViolations.slice(0, budgets.reportLimit)) {
 		console.log(formatRuleTimingRecord(record));
 	}
 
@@ -151,7 +152,7 @@ function consumeProfiledCases(cases: readonly RuleProfileCase[]): void {
 	let matchCount = 0;
 	for (const profileCase of cases) {
 		const record = profileRuleCase(profileCase, { samples: 5, warmup: 1 });
-		recordSlowRule(slowestByKey, record);
+		recordRuleProfile(report, record);
 		if (record.matched) {
 			matchCount += 1;
 		}
@@ -162,7 +163,7 @@ function consumeProfiledCases(cases: readonly RuleProfileCase[]): void {
 /** Profile one rule case with the same sampling policy as batch cases and retain its observable match result. */
 function consumeProfiledCase(profileCase: RuleProfileCase): void {
 	const record = profileRuleCase(profileCase, { samples: 5, warmup: 1 });
-	recordSlowRule(slowestByKey, record);
+	recordRuleProfile(report, record);
 	consumeMatchState(record.matched ? 1 : 0);
 }
 
