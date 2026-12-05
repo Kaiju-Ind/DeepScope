@@ -108,7 +108,7 @@ export function createHarness(ext) {
 				.filter(([k, v]) => k.startsWith('diagnostics:record:') && v.timestamp >= since && (v.properties?.tabId === tabId || v.surface === 'content' || v.level === 'error' || v.level === 'warning'))
 				.map(([, v]) => v)
 				.sort((a, b) => a.timestamp - b.timestamp)
-				.map((v) => ({ t: v.timestamp, surface: v.surface, level: v.level, event: v.properties?.event ?? v.message?.slice(0, 120), code: v.properties?.code, message: v.properties?.message ?? v.properties?.errorMessage, ...(v.properties?.event === 'dom-scan' ? { stats: ['elementCount', 'selectorCheckCount', 'routeCheckCount', 'matchCount', 'yieldCount', 'durationMs', 'scope'].map((k) => k + '=' + v.properties[k]).join(' ') } : {}) }));
+				.map((v) => ({ t: v.timestamp, tabId: v.properties?.tabId, surface: v.surface, level: v.level, event: v.properties?.event ?? v.message?.slice(0, 120), code: v.properties?.code, message: v.properties?.message ?? v.properties?.errorMessage, ...(v.properties?.event === 'dom-scan' ? { stats: ['elementCount', 'selectorCheckCount', 'routeCheckCount', 'matchCount', 'yieldCount', 'durationMs', 'scope'].map((k) => k + '=' + v.properties[k]).join(' ') } : {}) }));
 			let tab;
 			try { tab = await browser.tabs.get(tabId); } catch { tab = undefined; }
 			const badge = tab ? await browser.action.getBadgeText({ tabId }) : undefined;
@@ -404,13 +404,33 @@ export async function runScenarios(session, harness, context) {
 	}
 
 	if (want('permission-revoked')) {
-		// Runs last: the permission cannot be granted back without a user gesture.
-		// What a user gets after turning off "access your data for all websites".
+		// Runs last: restoring access requires a user gesture.
+		const allowedUrl = `${origin}/wp.html?perm=1`;
+		const deniedUrl = `${origin}/wp.html?perm=0`;
+		const before = Date.now();
+		await go(wpTab.id, allowedUrl);
+		const allowed = await waitForResults(wpTab.id, before, { url: allowedUrl, expect: ['WordPress'] });
+		if (allowed.timedOut) {
+			record('host-permission-revoked', false, { phase: 'confirm-access', ...summarize(allowed.state, true) });
+			return;
+		}
+
 		const removed = await ext(`async () => browser.permissions.remove({ origins: ['http://*/*', 'https://*/*'] })`);
+		const contains = await ext(`async () => browser.permissions.contains({ origins: ['http://127.0.0.1/*'] })`);
+		if (removed !== true || contains !== false) {
+			record('host-permission-revoked', false, { phase: 'remove-access', removed, contains });
+			return;
+		}
+
 		const since = Date.now();
-		await go(wpTab.id, `${origin}/wp.html?perm=0`);
-		await delay(8000);
-		const state = await tabState(wpTab.id, since);
-		record('host-permission-revoked', true, { note: 'informational', removed, contains: await ext(`async () => browser.permissions.contains({ origins: ['http://127.0.0.1/*'] })`), ...summarize(state, true) });
+		await go(wpTab.id, deniedUrl);
+		const outcome = await waitFor(async () => {
+			const state = await tabState(wpTab.id, since);
+			const denied = state.events.some((event) => event.tabId === wpTab.id && event.surface === 'background' && event.code === 'PERMISSION_DENIED');
+			return { done: denied && state.badge === '' && state.snapshotUrl !== deniedUrl, state, denied };
+		}, 10_000);
+		record('host-permission-revoked', !outcome.timedOut, {
+			phase: 'scan-without-access', removed, contains, denied: outcome.denied, ...summarize(outcome.state, outcome.timedOut),
+		});
 	}
 }
