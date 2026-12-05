@@ -1,7 +1,7 @@
 import { normalizeError } from './logging.ts';
 import type { Type as State } from './state.ts';
 import type { Type as Browser } from '../browser/panel.ts';
-import type { Type as Snapshots } from './snapshots.ts';
+import type { Type as Snapshots } from './snapshots/index.ts';
 
 /** Explicit state accessors, browser capabilities and peer operations used by this owner. */
 export interface Dependencies {

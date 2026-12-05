@@ -8,7 +8,7 @@ import { create as createBrowser } from '../browser/panel.ts';
 import { create as createLog } from './logging.ts';
 import { create as createAnalysis } from './analysis.ts';
 import { create as createRevisions } from './revisions.ts';
-import { create as createSnapshots } from './snapshots.ts';
+import { create as createSnapshots } from './snapshots/index.ts';
 import { create as createObservation } from './observation.ts';
 import { create as createSettings } from './settings.ts';
 import { create as createTargeting } from './targeting.ts';

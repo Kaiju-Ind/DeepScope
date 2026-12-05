@@ -1,7 +1,7 @@
-import { same as sameTab } from '../../lib/messaging/identity.ts';
-import type { VisibleTabIdentity } from '../../lib/messaging/index.ts';
-import type { DetectionSessionKey, DetectionSessionSnapshot } from '../../lib/storage/session.ts';
-import type { Type as Browser } from '../browser/panel.ts';
+import { same as sameTab } from '../../../lib/messaging/identity.ts';
+import type { VisibleTabIdentity } from '../../../lib/messaging/index.ts';
+import type { DetectionSessionKey, DetectionSessionSnapshot } from '../../../lib/storage/session.ts';
+import type { Type as Browser } from '../../browser/panel.ts';
 
 interface Subscription {
 	readonly identity: VisibleTabIdentity;
