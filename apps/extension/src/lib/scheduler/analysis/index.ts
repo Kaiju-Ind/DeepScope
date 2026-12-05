@@ -1,5 +1,5 @@
 import type { AnalyzeVisibleTabInput, AnalyzeVisibleTabOutput, VisibleTabIdentity } from "../../messaging/analysis.ts";
-import { errorResponse, type ExtensionResult } from "../../messaging/result.ts";
+import { errorResponse, ok, type ExtensionResult } from "../../messaging/result.ts";
 
 import * as background from './background.ts';
 import * as database from '../database.ts';
@@ -47,8 +47,7 @@ export interface AnalysisScheduler {
 }
 
 interface Completion extends PromiseWithResolvers<ExtensionResult<AnalyzeVisibleTabOutput>> {
-	admissionsInFlight: number;
-	hasAcceptedAdmission: boolean;
+	readonly tabGeneration: number;
 }
 
 type ClaimCleanupResult =
@@ -89,7 +88,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 	const completions = new Map<string, Completion>();
 	const generations = generation.create<number>();
 	const activeTabByWindow = new Map<number, number>();
-	const tabCleanup = fence.create<number>();
+	const tabTransitions = fence.create<number>();
 	let foregroundDispatches = 0;
 	let backgroundRefreshDispatches = 0;
 	let draining: Promise<void> | undefined;
@@ -202,12 +201,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 					options.log?.('scheduler-analysis-timeout', { workId: work.id, tabId: work.tabId });
 				})
 				: target;
-			const cleanup = await removeClaim(work.id, claimToken);
-			if (!canPublish(work, executionGeneration, cleanup, 'completion')) {
-				releaseSuperseded(work, cleanup);
-				return;
-			}
-			resolveCompletion(work.id, result);
+			if (!await finishExecution(work, claimToken, executionGeneration, result, 'completion')) return;
 			options.log?.('scheduler-analysis-complete', {
 				workId: work.id,
 				tabId: work.tabId,
@@ -220,18 +214,34 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 				error instanceof Error ? error.message : 'Scheduled analysis failed.',
 				error instanceof Error ? error.stack : undefined,
 			);
-			const cleanup = await removeClaim(work.id, claimToken);
-			if (!canPublish(work, executionGeneration, cleanup, 'failure')) {
-				releaseSuperseded(work, cleanup);
-				return;
-			}
-			resolveCompletion(work.id, result);
+			if (!await finishExecution(work, claimToken, executionGeneration, result, 'failure')) return;
 			options.log?.('scheduler-analysis-failed', {
 				workId: work.id,
 				tabId: work.tabId,
 				message: error instanceof Error ? error.message : String(error),
 			});
 		}
+	}
+
+	/** Retire the exact claim and settle its cohort before the same ID can be admitted again. */
+	function finishExecution(
+		work: AnalysisWorkType,
+		claimToken: string,
+		executionGeneration: number,
+		result: ExtensionResult<AnalyzeVisibleTabOutput>,
+		phase: 'completion' | 'failure',
+	): Promise<boolean> {
+		return tabTransitions.run(work.tabId, async () => {
+			const cleanup = await removeClaim(work.id, claimToken);
+			if (!canPublish(work, executionGeneration, cleanup, phase)) {
+				if (cleanup.kind !== 'stale') {
+					resolveCompletion(work.id, canceled('Analysis canceled because its tab changed while it ran.'), executionGeneration);
+				}
+				return false;
+			}
+			resolveCompletion(work.id, result, executionGeneration);
+			return true;
+		});
 	}
 
 	/** Decide whether one completed execution still owns its local result publication. */
@@ -255,136 +265,115 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 		return true;
 	}
 
-	/**
-	 * Settle the callers of an execution whose tab changed while it ran.
-	 *
-	 * Its result must not be published, but its callers still have to settle.
-	 * When this execution removed its own record, `cancelTab` can no longer find
-	 * it, so nothing else would ever resolve the completion and every caller
-	 * (including the automatic-scan controller, which runs one scan per tab at a
-	 * time) would wait forever. A `stale` cleanup means a newer admission owns the
-	 * id and will resolve the shared completion itself.
-	 */
-	function releaseSuperseded(work: AnalysisWorkType, cleanup: ClaimCleanupResult): void {
-		if (cleanup.kind === 'stale') return;
-		resolveCompletion(work.id, canceled('Analysis canceled because its tab changed while it ran.'));
-	}
-
 	/** Retire the work ID before settling its callers so a later admission can register its own completion. */
-	function resolveCompletion(id: string, result: ExtensionResult<AnalyzeVisibleTabOutput>): void {
+	function resolveCompletion(id: string, result: ExtensionResult<AnalyzeVisibleTabOutput>, tabGeneration?: number): void {
 		const completion = completions.get(id);
-		if (!completion) return;
+		if (!completion || (tabGeneration !== undefined && completion.tabGeneration !== tabGeneration)) return;
 		completions.delete(id);
 		completion.resolve(result);
 	}
 
-	/** Register or reuse the local completion before durable admission makes the work visible to another drain. */
-	function getCompletion(id: string): Completion {
-		const existing = completions.get(id);
-		if (existing) return existing;
-		const completion: Completion = {
-			...Promise.withResolvers<ExtensionResult<AnalyzeVisibleTabOutput>>(),
-			admissionsInFlight: 0,
-			hasAcceptedAdmission: false,
-		};
-		completions.set(id, completion);
-		return completion;
+	/** Represent canceled admission through the existing validation-failure envelope used by scheduled analysis callers. */
+	const canceled = (message: string) => errorResponse('VALIDATION_ERROR', message);
+
+	/** Register and commit one admission while the tab's durable transitions are serialized. */
+	async function admit(
+		input: AnalyzeVisibleTabInput,
+		source: AnalysisSourceType,
+		browserSessionId: string,
+		tabGeneration: number,
+	) {
+		if (!generations.isCurrent(input.target.tabId, tabGeneration)) {
+			return canceled('Analysis canceled before it entered the durable queue.');
+		}
+		const workId = getWorkId(browserSessionId, input);
+		const now = Date.now();
+		const activeTabId = activeTabByWindow.get(input.target.windowId);
+		const workPriority = priority.analysis(source, activeTabId === undefined || activeTabId === input.target.tabId);
+		const work = AnalysisWorkSchema.parse({
+			schemaVersion: EXECUTION_SCHEMA_VERSION,
+			id: workId,
+			kind: 'analysis',
+			browserSessionId,
+			windowId: input.target.windowId,
+			tabId: input.target.tabId,
+			priority: workPriority,
+			priorityRank: priority.rank(workPriority),
+			state: 'queued',
+			createdAt: now,
+			updatedAt: now,
+			attempt: 0,
+			frameId: input.target.frameId,
+			originHash: input.target.originHash,
+			urlHash: input.target.urlHash,
+			mode: input.mode,
+			observe: input.observe,
+			source,
+		});
+		if (!generations.isCurrent(input.target.tabId, tabGeneration)) {
+			return canceled('Analysis canceled before it entered the durable queue.');
+		}
+
+		// A successful admission can become claimable before the transaction returns.
+		const existing = completions.get(work.id);
+		const completion = existing ?? { ...Promise.withResolvers<ExtensionResult<AnalyzeVisibleTabOutput>>(), tabGeneration };
+		if (!existing) completions.set(work.id, completion);
+
+		let admitted: database.AnalysisAdmissionType | undefined;
+		try {
+			admitted = await database.admitAnalysis(work, MAX_PENDING_ANALYSES);
+			if (!admitted.accepted) {
+				return errorResponse('VALIDATION_ERROR', 'DeepScope analysis queue reached its bounded work limit.');
+			}
+		} catch (error) {
+			return errorResponse(
+				'UNKNOWN',
+				error instanceof Error ? error.message : 'Failed to persist scheduled analysis.',
+				error instanceof Error ? error.stack : undefined,
+			);
+		} finally {
+			// A failed peer does not retire a completion already owned by admitted work.
+			if (!existing && !admitted?.accepted) completions.delete(work.id);
+		}
+		if (!generations.isCurrent(input.target.tabId, tabGeneration)) {
+			// Retirement queued behind this admission owns removing the old row.
+			return canceled('Analysis canceled while it entered the durable queue.');
+		}
+
+		// Activation can race the admission transaction. Reconcile against the
+		// admitted priority so an automatic caller can never downgrade existing
+		// interactive work while correcting stale foreground/background state.
+		const currentActiveTabId = activeTabByWindow.get(input.target.windowId);
+		const currentPriority = priority.tab(
+			admitted.work.priority,
+			currentActiveTabId === undefined || currentActiveTabId === input.target.tabId,
+		);
+		if (currentPriority !== admitted.work.priority) {
+			// Priority is an ordering hint. If the write fails the admitted record
+			// still runs at its stored priority, so log instead of abandoning a
+			// completion that drain() will resolve.
+			await database.setPriority(work.id, currentPriority).catch((error: unknown) => {
+				options.log?.('scheduler-analysis-priority-update-failed', {
+					workId: work.id,
+					errorType: error instanceof Error ? error.name : typeof error,
+				});
+			});
+		}
+		return ok({ completion: completion.promise });
 	}
 
-	/** Represent canceled admission through the existing validation-failure envelope used by scheduled analysis callers. */
-	const canceled = (message: string): ExtensionResult<AnalyzeVisibleTabOutput> => errorResponse('VALIDATION_ERROR', message);
-
 	return {
-		/** Admit normal-tab analysis with a generation and cleanup fence; private targets bypass durable storage entirely. */
+		/** Admit normal-tab analysis through the tab fence; private targets bypass durable storage entirely. */
 		async analyze(input, source = 'interactive') {
 			if (input.target.incognito) return await options.analyze(input);
 
 			const tabGeneration = generations.capture(input.target.tabId);
 			const browserSessionId = await session.get();
-			await tabCleanup.wait(input.target.tabId);
-			if (!generations.isCurrent(input.target.tabId, tabGeneration)) {
-				return canceled('Analysis canceled before it entered the durable queue.');
-			}
-			const workId = getWorkId(browserSessionId, input);
-			const now = Date.now();
-			const activeTabId = activeTabByWindow.get(input.target.windowId);
-			const workPriority = priority.analysis(source, activeTabId === undefined || activeTabId === input.target.tabId);
-			const work = AnalysisWorkSchema.parse({
-				schemaVersion: EXECUTION_SCHEMA_VERSION,
-				id: workId,
-				kind: 'analysis',
-				browserSessionId,
-				windowId: input.target.windowId,
-				tabId: input.target.tabId,
-				priority: workPriority,
-				priorityRank: priority.rank(workPriority),
-				state: 'queued',
-				createdAt: now,
-				updatedAt: now,
-				attempt: 0,
-				frameId: input.target.frameId,
-				originHash: input.target.originHash,
-				urlHash: input.target.urlHash,
-				mode: input.mode,
-				observe: input.observe,
-				source,
-			});
-			if (!generations.isCurrent(input.target.tabId, tabGeneration)) {
-				return canceled('Analysis canceled before it entered the durable queue.');
-			}
-
-			// Register the local completion before the durable record becomes claimable.
-			// Another tab activation can start `drain()` immediately after the IDB
-			// commit, so publishing the record first can otherwise lose completion.
-			const completion = getCompletion(work.id);
-			completion.admissionsInFlight += 1;
-			let admitted: database.AnalysisAdmissionType;
-			try {
-				admitted = await database.admitAnalysis(work, MAX_PENDING_ANALYSES);
-				if (!admitted.accepted) {
-					return errorResponse('VALIDATION_ERROR', 'DeepScope analysis queue reached its bounded work limit.');
-				}
-				completion.hasAcceptedAdmission = true;
-			} catch (error) {
-				return errorResponse(
-					'UNKNOWN',
-					error instanceof Error ? error.message : 'Failed to persist scheduled analysis.',
-					error instanceof Error ? error.stack : undefined,
-				);
-			} finally {
-				completion.admissionsInFlight -= 1;
-				// This caller's failure cannot settle another caller's admitted work.
-				if (completion.admissionsInFlight === 0 && !completion.hasAcceptedAdmission && completions.get(work.id) === completion) {
-					completions.delete(work.id);
-				}
-			}
-			if (!generations.isCurrent(input.target.tabId, tabGeneration)) {
-				await database.remove(work.id).catch(() => undefined);
-				resolveCompletion(work.id, canceled('Analysis canceled while it entered the durable queue.'));
-				return await completion.promise;
-			}
-
-			// Activation can race the admission transaction. Reconcile against the
-			// admitted priority so an automatic caller can never downgrade existing
-			// interactive work while correcting stale foreground/background state.
-			const currentActiveTabId = activeTabByWindow.get(input.target.windowId);
-			const currentPriority = priority.tab(
-				admitted.work.priority,
-				currentActiveTabId === undefined || currentActiveTabId === input.target.tabId,
-			);
-			if (currentPriority !== admitted.work.priority) {
-				// Priority is an ordering hint. If the write fails the admitted record
-				// still runs at its stored priority, so log instead of abandoning a
-				// completion that drain() will resolve.
-				await database.setPriority(work.id, currentPriority).catch((error: unknown) => {
-					options.log?.('scheduler-analysis-priority-update-failed', {
-						workId: work.id,
-						errorType: error instanceof Error ? error.name : typeof error,
-					});
-				});
-			}
+			const admission = await tabTransitions.run(input.target.tabId, () =>
+				admit(input, source, browserSessionId, tabGeneration));
+			if (!admission.ok) return admission;
 			void drain();
-			return await completion.promise;
+			return await admission.value.completion;
 		},
 
 		/** Update the active tab, persist the window's revised work priorities and request another scheduler drain. */
@@ -405,7 +394,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 			}
 			generations.invalidate(tabId);
 			backgroundTasks.cancelTab(tabId);
-			await tabCleanup.run(tabId, async () => {
+			await tabTransitions.run(tabId, async () => {
 				const browserSessionId = await session.get();
 				const removed = await database.removeTabKind(browserSessionId, tabId, 'analysis');
 				for (const work of removed) {
