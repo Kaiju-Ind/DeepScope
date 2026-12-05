@@ -39,7 +39,6 @@ validation evidence. The shared WebDriver process, response, session and caller
 cleanup paths now have explicit owners and native regression evidence. Remaining
 work includes Safari diagnostic workers, storage-probe cleanup and the manual
 base-URL flow, actual macOS acceptance of the new-destination packaging owner,
-the large background API test harness,
 large detection/storage/observation/UI owners, exact Utils provenance and the full
 browser journeys. Keep those changes behind exact
 session snapshots, session-keyed matcher jobs and explicit visible-tab commands.

@@ -306,9 +306,11 @@ record how the work follows the published WebDriver batch.
    guarded publication and actual macOS acceptance. Preserve
    actual remote budgets, known extension/session cleanup and primary errors.
    Run the affected native regressions and a real Safari selection on macOS.
-2. Remove obsolete registry-limit mocks and the dead URL helper, then split the
-   2,043-line background API test by harness and behavior owners. Retain every
-   assertion, deferred lifetime and module-mock boundary through AST and tests.
+2. The [background request tests](refactor-sequence.md#level-2--background-request-tests)
+   now separate visible-tab identity, analysis requests, matcher publication
+   and observation sessions. They share one runtime harness and teardown. Both
+   test harnesses dropped the obsolete Registry limit mocks. The moved test
+   declarations and deferred fixtures match the original source.
 3. Review the remaining large detection, snapshot, observation, matcher, panel
    and test owners. Split by state and consumer responsibility, migrate every
    caller/export/comment and delete obsolete paths rather than add aliases.

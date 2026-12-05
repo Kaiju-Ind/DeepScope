@@ -32,9 +32,10 @@ adapters and UI; native tools use package discovery and pnpm selectors.
 
 The original 14 oversized application/package exceptions and two thick-entrypoint
 exceptions were retired. The panel provider remains within its 150-line target.
-Those ratchets do not establish that all remaining modules, tests or tools are
-small or understood. In particular, the background API test remains 2,043 lines
-and still needs an ownership split.
+Remaining large runtime modules still need ownership review. The
+[background request tests](refactor-sequence.md#level-2--background-request-tests)
+have separate suites for target identity, request results, matcher publication
+and observation sessions, with shared setup and teardown.
 
 The published baseline's hosted types, 257 test files, Chrome/Firefox/Safari
 builds, Firefox lint, workflow lint and Chrome artifact startup pass. The exact
@@ -50,10 +51,9 @@ and complete stress/manual journeys are not covered by those passes.
    without deletion or forced replacement; finish its independent review and
    actual macOS gate. Preserve setup, primary and cleanup failures separately.
    Actual Safari acceptance requires a suitable macOS host.
-2. Split background API tests into a shared harness and behavior owners only
-   after tracing module mocks, captured state, deferred replies and cleanup.
-   Remove obsolete registry `SOURCE_LIMITS` mocks from both test harnesses and
-   the unused URL predicate after migrating their complete consumer closure.
+2. Keep the shared background request harness responsible for module mocks
+   and teardown. Retain the visible case-level ordering of deferred work when
+   changing the request, matcher or observation contracts.
 3. Review large source owners by behavior rather than line count. Detection,
    snapshot storage, page signals, matcher and UI files need their state,
    cancellation, persistence and error contracts understood before extraction.
