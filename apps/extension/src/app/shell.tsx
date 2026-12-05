@@ -58,8 +58,8 @@ export function PanelShell(props: PanelShellPropsType) {
 			<header class="k-panel-header">
 				<div class="k-panel-brand">
 					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-3">
-							<p class="inline-flex min-w-0 items-center gap-3 text-2xl text-white">
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+							<p class="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-2xl text-white">
 								<span class="rounded font-display leading-none font-bold tracking-tight text-white">Kaiju</span>
 								<span class="rounded bg-kaiju-cyan/10 px-2 font-display text-lg font-semibold tracking-tight text-kaiju-cyan">DeepScope</span>
 							</p>

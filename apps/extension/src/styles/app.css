@@ -51,8 +51,13 @@
 		box-sizing: border-box;
 	}
 
-	html {
+	/* An embedded panel must fit the width assigned by the browser. */
+	html:not(.panel-viewport),
+	html:not(.panel-viewport) body {
 		min-width: 18rem;
+	}
+
+	html {
 		font-family: var(--font-sans);
 		font-weight: var(--font-weight-light);
 		letter-spacing: var(--tracking-normal);
@@ -62,7 +67,6 @@
 	}
 
 	body {
-		min-width: 18rem;
 		min-height: 100dvh;
 		margin: 0;
 		background: var(--color-kaiju-navy-deep);
