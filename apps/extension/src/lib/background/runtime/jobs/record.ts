@@ -5,7 +5,8 @@ import { timeAsyncSpan, timeSyncSpan } from "../../../diagnostics/timing.ts";
 import type { AnalyzeVisibleTabOutput, ObservationSessionTarget } from "../../../messaging/index.ts";
 
 import type { BackgroundRuntimeDependencies, MatcherSaveType } from '../types.ts';
-import { summarizeTab, createAnalysisOutput, createObservationSessionTarget, getReplayTraceForAnalysis, getReplayHistoryForAnalysis, shouldStoreReplay } from '../output.ts';
+import { summarizeTab, createAnalysisOutput, getReplayTraceForAnalysis, getReplayHistoryForAnalysis, shouldStoreReplay } from '../output.ts';
+import { createObservationSessionTarget } from '../target.ts';
 
 import type { Type as Publish } from '../publish.ts';
 

@@ -13,7 +13,8 @@ import { EXTENSION_OBSERVATION_POLICY } from "../../lifecycle/observation.ts";
 import type { ExtensionResult } from "../../messaging/result.ts";
 
 import type { BackgroundRuntimeDependencies, InspectableTab, CompiledRegistry } from './types.ts';
-import { summarizeTab, summarizeSession, createContentPageSessionSnapshotTarget } from './output.ts';
+import { summarizeTab, summarizeSession } from './output.ts';
+import { createContentPageSessionSnapshotTarget } from './target.ts';
 
 /** Only adapters and peer operations needed by this owner. Constructors perform no browser work. */
 export interface Dependencies {

@@ -7,7 +7,8 @@ import type { ObservationBatch } from "@deepscope/detection/observations";
 import { errorResponse, ok, type ExtensionResult } from "../../../messaging/result.ts";
 
 import type { BackgroundRuntimeDependencies, InspectableTab, CompiledRegistry } from '../types.ts';
-import { summarizeTab, createVisibleTabIdentity, summarizeCompiledRegistryArtifact, createAnalysisOutput, createObservationSessionTarget, createDetectionEvidenceState, getEvidencePassIds, getReplayTraceForAnalysis, getReplayHistoryForAnalysis } from '../output.ts';
+import { summarizeTab, summarizeCompiledRegistryArtifact, createAnalysisOutput, createDetectionEvidenceState, getEvidencePassIds, getReplayTraceForAnalysis, getReplayHistoryForAnalysis } from '../output.ts';
+import { createVisibleTabIdentity, createObservationSessionTarget } from '../target.ts';
 import { mergeObservationBatches, isSameObservationTarget } from "@deepscope/detection/observations/merge";
 import type { Type as SnapshotReader } from '../snapshot-reader.ts';
 import type { Type as Analysis } from '../analysis.ts';

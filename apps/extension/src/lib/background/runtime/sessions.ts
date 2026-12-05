@@ -8,7 +8,8 @@ import { getObservationRefreshBlockReason } from "../../lifecycle/observation.ts
 import { errorResponse, ok, type ExtensionResult } from "../../messaging/result.ts";
 
 import type { BackgroundRuntimeDependencies, InspectableTab } from './types.ts';
-import { summarizeTab, summarizeSession, createObservationSessionTarget, validateObservationSessionTarget } from './output.ts';
+import { summarizeTab, summarizeSession } from './output.ts';
+import { createObservationSessionTarget, validateObservationSessionTarget } from './target.ts';
 
 import type { Type as Tabs } from './tabs.ts';
 import type { Type as Work } from './work.ts';
