@@ -70,7 +70,7 @@ workers. Firefox and Safari can unload the background mid-scan, so a scan
 must survive losing its workers (re-collect from the live page rather than
 resume a lost batch, as the perf branch already does). Firefox needs
 `browser_specific_settings.gecko.id`, `data_collection_permissions`, and
-`strict_min_version` 128 or later. Safari needs `strict_min_version` 18.4 if
+`strict_min_version` 140 (the first release that understands `data_collection_permissions`, which AMO requires; Android 142). Safari needs `strict_min_version` 18.4 if
 `documentId` is relied on; otherwise identify documents by tab, frame and a
 navigation counter.
 
@@ -154,13 +154,13 @@ All runtime string-keyed maps use `src/utils/dictionary.ts`. See
 | --- | --- | --- |
 | 0 | Merge `main` into the PR #5 stack; split Vitest into runtime and UI projects | done |
 | 1 | Prototype-safe page keys and regression guard | done |
-| 2 | Port the perf scheduler, worker pool and build-routed shards; fix review findings | next |
-| 3 | Local executor, per-browser background and manifests (Firefox, Safari) | planned |
-| 4 | Panel surfaces: side panel, sidebar, popup, full page | planned |
+| 2 | Port the perf scheduler, worker pool and build-routed shards; fix review findings | in progress (branch `port/perf-scheduler`) |
+| 3 | Local executor, per-browser background and manifests (Firefox, Safari) | manifests done; executor after milestone 2 |
+| 4 | Panel surfaces: side panel, sidebar, popup, full page | UI done; toolbar wiring and pinned-tab background support after milestone 2 |
 | 5 | Scan-job lifecycle, badge owner, scheduling settings | planned |
 | 6 | Vendor utilities from okikio/utils (MIT) with attribution | planned |
 | 7 | Simplify the registry build pipeline; deterministic output | planned |
-| 8 | CI and release workflows; archives, `SHA256SUMS`, attestations, ghcr | planned |
+| 8 | CI and release workflows; archives, `SHA256SUMS`, attestations, ghcr | merged locally; not yet run on GitHub. Rebuilds differ only by registry `generatedAt` (milestone 7). |
 | 9 | Real-browser verification and memory measurements | planned |
 
 ### Milestone 2 review findings to fix while porting
@@ -180,6 +180,53 @@ All runtime string-keyed maps use `src/utils/dictionary.ts`. See
 - Keep the rule-performance budget gate or record why it was removed.
 - Benchmarks stay on Vitest 5 `bench` with native file discovery.
 - Drop `docs/implementation/deepscope-ui-diagnostics-changes.txt`.
+
+### Milestone 7 registry design
+
+Today the build validates and compiles 8,102 catalog files, emits 30
+products, and ships 25. Five products (bootstrap, enrichment, metadata,
+relationships, manifest) have no reader. Each product embeds `generatedAt`,
+so the Chrome and Firefox packages of one commit differ. A validation
+failure returns an empty registry and the build continues, while the
+shards are still built from unvalidated data. The build reports 186
+diagnostics, some with `error` severity, without failing. `wxt dev` never
+regenerates after a catalog edit.
+
+Target: catalog -> validate -> compile -> emit `registry.runtime.json` and
+one `registry.kind.<kind>.json` per observation kind, nothing else.
+
+```text
+src/registry/catalog/<category>/<id>.ts   one technology per file
+src/registry/index.ts                     exports `technologies`
+src/lib/registry/format.ts                schema version, paths, kinds, RegExp codec
+src/lib/registry/runtime-artifact.ts      runtime payload shape
+src/lib/registry/matcher-artifact.ts      shard payload shape and hydration
+src/lib/registry/load-runtime.ts          background loader
+src/lib/registry/load-matcher.ts          worker loader
+src/lib/registry/build/{validate,compile,emit}.ts   Node-only, relative imports
+modules/registry.ts                       thin WXT module (build:publicAssets)
+src/tests/support/registry.ts             in-memory provider for tests and benchmarks
+```
+
+Steps, each green: fail the build on error diagnostics and build shards from
+validated data; drop `generatedAt` and add a byte-identical rebuild test;
+delete dead modules (`precompiled-*`, bootstrap helpers, no-op normaliser);
+stop emitting cache-only products and remove `build-provider.ts`; emit
+through `build:publicAssets` and fix dev regeneration; split
+`packaged-artifacts.ts` and move the compiler into `build/`; report or remove
+about 59 duplicate-id definitions; replace the two registry architecture
+documents with one `docs/architecture/registry.md` and a CONTRIBUTING
+section on adding a technology.
+
+### Catalog provenance (blocks public promotion)
+
+The catalog appears to be derived from Wappalyzer data: 7,624 definitions
+carry Wappalyzer icon filenames, 716 carry `cpe`, rule ids are index-numbered,
+and descriptions match upstream text. The repository has no attribution or
+license. Before promoting the repository, confirm which upstream the data
+came from (the original MIT-era Wappalyzer data and the GPL-3.0
+`enthec/webappanalyzer` fork have different terms), then add a compatible
+license and NOTICE, or rewrite the copied text.
 
 ## Dependency status
 
