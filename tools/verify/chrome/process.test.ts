@@ -42,14 +42,21 @@ if (mode === 'exit') {
       else child.once('close', () => process.exit(0));
     });
   }
+  let versionRequests = 0;
   const server = createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'application/json' });
-    if (request.url === '/json/version' && mode !== 'stall-startup') {
-      const reportedTarget = mode === 'different-target' ? '/devtools/browser/different' : target;
-      response.end(JSON.stringify({ webSocketDebuggerUrl: 'ws://127.0.0.1:' + server.address().port + reportedTarget }));
-    } else if (request.url === '/hang' || mode === 'stall-startup') {
+    const versionRequest = request.url === '/json/version';
+    if (versionRequest) versionRequests++;
+    if (request.url === '/hang' || (versionRequest &&
+        (mode === 'stall-startup' || (mode === 'different-target' && versionRequests > 1)))) {
       process.stderr.write('response body left open\\n');
       response.write('{');
+    } else if (versionRequest) {
+      const reportedTarget = mode === 'different-target' ? '/devtools/browser/different' : target;
+      const version = mode === 'incomplete-version' && versionRequests === 1 ? {} : {
+        webSocketDebuggerUrl: 'ws://127.0.0.1:' + server.address().port + reportedTarget,
+      };
+      response.end(JSON.stringify(version));
     } else if (request.url === '/die') {
       response.write('{');
       setTimeout(() => process.exit(9), 25);
@@ -99,12 +106,18 @@ describe.skipIf(process.platform === 'win32')('Chrome process ownership', () => 
 		await expect(access(before.profileDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
 	});
 
-	it('rejects a DevTools browser target that differs from the profile record', async () => {
-		const error = await open('different-target', { startupTimeoutMs: 600 }).catch((failure) => failure);
+	it('rejects a DevTools browser target that differs from the profile record without retrying', async () => {
+		const error = await open('different-target').catch((failure) => failure);
 		expect(error).toBeInstanceOf(StartupError);
-		expect(error.message).toContain('DevTools browser target does not match its profile');
+		expect(error.cause).toMatchObject({ message: 'Chrome DevTools browser target does not match its profile.' });
+		expect(error.diagnostics.stderr).not.toContain('response body left open');
 		expectStopped(error.diagnostics.pid);
 		await expect(access(error.diagnostics.profileDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
+	});
+
+	it('retries an incomplete DevTools version response until the valid target appears', async () => {
+		const browser = await open('incomplete-version');
+		expect(browser.version.webSocketDebuggerUrl).toBe('ws://127.0.0.1:' + browser.port + '/devtools/browser/fixture');
 	});
 
 	it('preserves failed-launch exit status and a bounded final stderr tail', async () => {
