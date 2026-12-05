@@ -129,7 +129,8 @@ async function withPassiveFetch<T>(
 		PASSIVE_FETCH_TIMEOUT_MS,
 	);
 	try {
-		const response = await globalThis.fetch(value, { ...init, signal: controller.signal });
+		// Reject redirects before Fetch can contact the next origin or expose its evidence.
+		const response = await globalThis.fetch(value, { ...init, redirect: 'error', signal: controller.signal });
 		return await consume(response);
 	} finally {
 		globalThis.clearTimeout(timeoutId);

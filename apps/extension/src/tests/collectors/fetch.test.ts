@@ -4,7 +4,7 @@ import { setImmediate, setTimeout } from 'node:timers/promises';
 
 import { expect, it, vi } from 'vitest';
 
-import { fetchBoundedTextSignals } from '../../lib/collectors/background/fetch.ts';
+import { collectResponseHeaders, fetchBoundedTextSignals } from '../../lib/collectors/background/fetch.ts';
 
 async function withServer(handler: RequestListener, test: (origin: string) => Promise<void>): Promise<void> {
 	const server = createServer(handler);
@@ -107,5 +107,49 @@ it('stops launching asset windows after the distinct text fills the shared budge
 		const signals = await fetchBoundedTextSignals(urls, origin, urls.length, 3, 19);
 		expect(signals).toEqual(['abc', 'def', 'ghi', 'jkl', 'mno', 'pqr', 's']);
 		expect(requested.toSorted(), 'only the first two request windows were needed').toEqual(paths.slice(0, 8).toSorted());
+	});
+});
+
+it('collects direct same-origin text and headers without contacting a redirect destination', async () => {
+	const destinationRequests: string[] = [];
+	await withServer((request, response) => {
+		destinationRequests.push(request.method ?? '');
+		response.setHeader('x-fixture-evidence', 'other origin');
+		response.end('other origin');
+	}, async (destination) => {
+		await withServer((request, response) => {
+			if (request.url === '/redirect') {
+				response.writeHead(302, { Location: destination + '/evidence' }).end();
+				return;
+			}
+			response.setHeader('x-fixture-evidence', 'direct');
+			response.end('direct');
+		}, async (origin) => {
+			const text = await fetchBoundedTextSignals([`${origin}/redirect`, `${origin}/direct`], origin, 2, 100, 200);
+			const redirectedHeaders = await collectResponseHeaders(`${origin}/redirect`);
+			const directHeaders = await collectResponseHeaders(`${origin}/direct`);
+
+			expect({ destinationRequests, text, redirectedHeaders }).toEqual({
+				destinationRequests: [],
+				text: ['direct'],
+				redirectedHeaders: {},
+			});
+			expect(directHeaders['x-fixture-evidence']).toBe('direct');
+		});
+	});
+});
+
+it('omits same-origin redirects without requesting their next hop', async () => {
+	const visited: string[] = [];
+	await withServer((request, response) => {
+		visited.push(request.url ?? '');
+		if (request.url === '/redirect') {
+			response.writeHead(302, { Location: '/next' }).end();
+			return;
+		}
+		response.end('redirected text');
+	}, async (origin) => {
+		const text = await fetchBoundedTextSignals([`${origin}/redirect`], origin, 1, 100, 100);
+		expect({ visited, text }).toEqual({ visited: ['/redirect'], text: [] });
 	});
 });
