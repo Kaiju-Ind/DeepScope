@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 
@@ -26,7 +27,7 @@ import type { TechnologyDefinition } from '../src/lib/detection/types';
 const REGISTRY_CACHE_DIR = 'kaiju-deepscope-registry';
 const PUBLIC_ASSET_ROOT = 'kaiju-deepscope-public';
 
-interface RegistryAssetPayload {
+export interface RegistryAssetPayload {
 	readonly path: string;
 	readonly contents: string;
 }
@@ -73,23 +74,10 @@ async function generateRegistryJsonAssets(
 	cacheRegistryDir: string,
 	publicRegistryDir: string,
 ): Promise<void> {
-	const root = wxt.config.root;
-	const [{ technologies }, { compileTechnologyRegistry }] = await Promise.all([
-		import(resolve(root, 'src/registry/technologies.ts')) as Promise<{ readonly technologies: readonly TechnologyDefinition[] }>,
-		import(resolve(root, 'src/lib/registry/compiler.ts')) as Promise<{ compileTechnologyRegistry(input: { readonly technologies: readonly TechnologyDefinition[]; readonly sourceKind: 'typescript-definition' }): CompiledTechnologyRegistryArtifact }>,
-	]);
-	const fullArtifact = compileTechnologyRegistry({
-		technologies,
-		sourceKind: 'typescript-definition',
-	});
-	const bootstrapTechnologies = createBootstrapTechnologyRegistry(technologies);
-	const generatedAt = Date.now();
-	const assets = createRegistryAssets({
-		bootstrapTechnologies,
-		fullArtifact,
-		technologies,
-		generatedAt,
-	});
+	const startedAt = performance.now();
+	const { technologies, compileTechnologyRegistry } = await loadRegistrySources(wxt.config.root, wxt.config.wxtDir);
+	const loadedAt = performance.now();
+	const { fullArtifact, assets } = buildRegistryAssets(technologies, compileTechnologyRegistry);
 
 	await Promise.all([
 		resetRegistryDir(cacheRegistryDir),
@@ -100,17 +88,80 @@ async function generateRegistryJsonAssets(
 		writeRegistryAssets(publicRegistryDir, assets.filter(isPublicRegistryAsset)),
 	]);
 	wxt.logger.info(
-		`Generated registry build cache with ${fullArtifact.technologies.length} technologies and ${fullArtifact.matcherIndex.ruleCount} rules; packaged runtime contains one rule-free background artifact and ${assets.filter((asset) => asset.path.includes('/registry.kind.')).length} matcher shards.`,
+		`Generated registry build cache with ${fullArtifact.technologies.length} technologies and ${fullArtifact.matcherIndex.ruleCount} rules; packaged runtime contains one rule-free background artifact and ${assets.filter((asset) => asset.path.includes('/registry.kind.')).length} matcher shards (loaded in ${Math.round(loadedAt - startedAt)}ms, compiled and written in ${Math.round(performance.now() - loadedAt)}ms).`,
 	);
+}
+
+/** What `modules/registry-sources.ts` exports once bundled. */
+interface RegistrySources {
+	readonly technologies: readonly TechnologyDefinition[];
+	compileTechnologyRegistry(input: {
+		readonly technologies: readonly TechnologyDefinition[];
+		readonly sourceKind: 'typescript-definition';
+	}): CompiledTechnologyRegistryArtifact;
+}
+
+/**
+ * Load the technology catalog and the registry compiler in one bundling pass.
+ *
+ * WXT loads this module through jiti, which transforms each imported TypeScript
+ * file separately. The catalog is about 8,000 files, so importing it that way
+ * took about 19 seconds on a fresh machine. Rolldown (already used by Vite)
+ * bundles the same sources in about one second and resolves the project's `@/`
+ * alias, which jiti cannot. The bundle is written to WXT's own `.wxt` folder
+ * because it creates `require` from its own file URL for CommonJS dependencies.
+ */
+async function loadRegistrySources(root: string, wxtDir: string): Promise<RegistrySources> {
+	const { rolldown } = await import('rolldown');
+	const bundle = await rolldown({
+		input: resolve(root, 'modules/registry-sources.ts'),
+		platform: 'node',
+		logLevel: 'silent',
+		// The project tsconfig extends `.wxt/tsconfig.json`, which `wxt prepare` has not
+		// written yet on a fresh checkout. The alias below is all this bundle needs.
+		tsconfig: false,
+		resolve: { alias: { '@': resolve(root, 'src'), '~': resolve(root, 'src') } },
+	});
+	try {
+		const { output } = await bundle.generate({ format: 'esm' });
+		const [chunk] = output;
+		if (!chunk || chunk.type !== 'chunk') throw new Error('Registry source bundle produced no JavaScript.');
+		const file = resolve(wxtDir, 'registry-sources.mjs');
+		await writeFile(file, chunk.code);
+		// A query string forces a fresh module when `wxt dev` regenerates in the same process.
+		return await import(`${pathToFileURL(file).href}?t=${Date.now()}`) as RegistrySources;
+	} finally {
+		await bundle.close();
+	}
+}
+
+/**
+ * Compile the catalog and render every registry file, without touching disk.
+ *
+ * The output depends only on `technologies`: no clock, randomness or machine
+ * state goes into it. Rebuilding the same commit must give byte-identical files,
+ * because Firefox add-on review rebuilds the submitted sources and release
+ * checksums are only meaningful when a rebuild matches them.
+ */
+export function buildRegistryAssets(
+	technologies: readonly TechnologyDefinition[],
+	compile: (input: { readonly technologies: readonly TechnologyDefinition[]; readonly sourceKind: 'typescript-definition' }) => CompiledTechnologyRegistryArtifact,
+): { readonly fullArtifact: CompiledTechnologyRegistryArtifact; readonly assets: readonly RegistryAssetPayload[] } {
+	const fullArtifact = compile({ technologies, sourceKind: 'typescript-definition' });
+	const assets = createRegistryAssets({
+		bootstrapTechnologies: createBootstrapTechnologyRegistry(technologies),
+		fullArtifact,
+		technologies,
+	});
+	return { fullArtifact, assets };
 }
 
 function createRegistryAssets(input: {
 	readonly bootstrapTechnologies: readonly TechnologyDefinition[];
 	readonly fullArtifact: CompiledTechnologyRegistryArtifact;
 	readonly technologies: readonly TechnologyDefinition[];
-	readonly generatedAt: number;
 }): readonly RegistryAssetPayload[] {
-	const shardAssets = createRegistryShardAssets(input.technologies, input.generatedAt);
+	const shardAssets = createRegistryShardAssets(input.technologies);
 	const shardSummaries = shardAssets.map((asset) => asset.summary);
 	const runtime = createRuntimeTechnologyRegistryArtifact(input.fullArtifact);
 
@@ -122,7 +173,6 @@ function createRegistryAssets(input: {
 				kind: 'bootstrap',
 				technologies: input.bootstrapTechnologies,
 				ruleCount: countTechnologyRules(input.bootstrapTechnologies),
-				generatedAt: input.generatedAt,
 			}),
 		},
 		{
@@ -132,7 +182,6 @@ function createRegistryAssets(input: {
 				kind: 'enrichment',
 				technologies: input.fullArtifact.technologies,
 				ruleCount: input.fullArtifact.matcherIndex.ruleCount,
-				generatedAt: input.generatedAt,
 			}),
 		},
 		{
@@ -145,7 +194,6 @@ function createRegistryAssets(input: {
 				relationshipEdges: runtime.relationshipGraph.relationshipEdges,
 				collectionPlan: runtime.collectionPlan,
 				diagnosticCount: runtime.diagnosticCount,
-				generatedAt: input.generatedAt,
 			}),
 		},
 		{
@@ -154,7 +202,6 @@ function createRegistryAssets(input: {
 				schemaVersion: PACKAGED_REGISTRY_ASSET_SCHEMA_VERSION,
 				kind: 'manifest',
 				shards: Object.fromEntries(shardSummaries.map((summary) => [summary.observationKind, summary])),
-				generatedAt: input.generatedAt,
 			}),
 		},
 		...shardAssets.map(({ path, contents }) => ({ path, contents })),
@@ -165,7 +212,6 @@ function createRegistryAssets(input: {
 				kind: 'metadata',
 				technologyMetadata: input.fullArtifact.technologyMetadata,
 				patternTables: input.fullArtifact.patternTables,
-				generatedAt: input.generatedAt,
 			}),
 		},
 		{
@@ -174,7 +220,6 @@ function createRegistryAssets(input: {
 				schemaVersion: PACKAGED_REGISTRY_ASSET_SCHEMA_VERSION,
 				kind: 'relationships',
 				relationshipEdges: input.fullArtifact.relationshipGraph.relationshipEdges,
-				generatedAt: input.generatedAt,
 			}),
 		},
 	];
@@ -182,7 +227,6 @@ function createRegistryAssets(input: {
 
 function createRegistryShardAssets(
 	technologies: readonly TechnologyDefinition[],
-	generatedAt: number,
 ): readonly { readonly path: string; readonly contents: string; readonly summary: RegistryShardSummary }[] {
 	return PACKAGED_REGISTRY_OBSERVATION_KINDS.map((observationKind) => {
 		const shardTechnologies = createObservationKindTechnologyRegistry(technologies, observationKind);
@@ -218,8 +262,7 @@ function createRegistryShardAssets(
 				patternCount,
 				encodedPayloadBytes,
 				priority: summary.priority,
-				generatedAt,
-			}),
+					}),
 		};
 	});
 }
