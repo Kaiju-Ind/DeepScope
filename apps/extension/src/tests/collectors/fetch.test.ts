@@ -92,3 +92,20 @@ it('keeps healthy truncated results in candidate order beside a stalled asset', 
 		expect(signals).toEqual(['alpha', 'bet']);
 	});
 });
+
+it('stops launching asset windows after the distinct text fills the shared budget', async () => {
+	const bodies = ['abc', 'abc', 'def', 'ghi', 'jkl', 'mno', 'pqr', 'stu', 'vwx', 'yz0', '123', '456'];
+	const requested: string[] = [];
+	await withServer((request, response) => {
+		const path = request.url ?? '';
+		requested.push(path);
+		const index = Number(path.slice(1, -3));
+		response.end(bodies[index]);
+	}, async (origin) => {
+		const paths = bodies.map((_body, index) => `/${index}.js`);
+		const urls = paths.map((path) => origin + path);
+		const signals = await fetchBoundedTextSignals(urls, origin, urls.length, 3, 19);
+		expect(signals).toEqual(['abc', 'def', 'ghi', 'jkl', 'mno', 'pqr', 's']);
+		expect(requested.toSorted(), 'only the first two request windows were needed').toEqual(paths.slice(0, 8).toSorted());
+	});
+});
