@@ -68,6 +68,16 @@ describe('execution database on IndexedDB', { concurrent: false }, () => {
 		expect(order).toEqual(['interactive', 'foreground-old', 'foreground-new', 'background-old']);
 	});
 
+	it('preserves the token when the same owner joins a named claim', async () => {
+		await database.save(analysis('named', 'foreground', 1));
+
+		const first = await database.claimId({ id: 'named', owner: 'owner-a' });
+		expect(first).toMatchObject({ state: 'claimed', claimOwner: 'owner-a', attempt: 1 });
+		expect(first?.claimToken).toBeTruthy();
+		await expect(database.claimId({ id: 'named', owner: 'owner-a' })).resolves.toEqual(first);
+		await expect(database.claimId({ id: 'named', owner: 'owner-b' })).resolves.toBeUndefined();
+	});
+
 	it('limits a claim to a priority range for the fairness turn', async () => {
 		await database.save(analysis('foreground', 'foreground', 1));
 		await database.save(analysis('background', 'background', 2));

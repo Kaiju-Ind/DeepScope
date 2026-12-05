@@ -37,9 +37,16 @@ function createWorkStore(db: IDBPDatabase<ExecutionDatabaseSchema>): void {
 
 let connection: Promise<IDBPDatabase<ExecutionDatabaseSchema>> | undefined;
 
-/** Create a unique fencing token for one durable work claim. */
-function createClaimToken(): string {
-	return crypto.randomUUID();
+/** Stamp a claimed record with the owning runtime and a new fencing token. */
+function markClaimed(work: WorkType, owner: string): WorkType {
+	return parseWork({
+		...work,
+		state: 'claimed',
+		updatedAt: Date.now(),
+		attempt: work.attempt + 1,
+		claimOwner: owner,
+		claimToken: crypto.randomUUID(),
+	});
 }
 
 /**
@@ -210,16 +217,7 @@ export async function claim(input: {
 		return undefined;
 	}
 
-	const candidate = parseWork(cursor.value);
-	const now = Date.now();
-	const claimed = parseWork({
-		...candidate,
-		state: 'claimed',
-		updatedAt: now,
-		attempt: candidate.attempt + 1,
-		claimOwner: input.owner,
-		claimToken: createClaimToken(),
-	});
+	const claimed = markClaimed(parseWork(cursor.value), input.owner);
 	await cursor.update(claimed);
 	await tx.done;
 	return claimed;
@@ -242,15 +240,7 @@ export async function claimId(input: {
 		await tx.done;
 		return work.claimOwner === input.owner ? work : undefined;
 	}
-	const now = Date.now();
-	const claimed = parseWork({
-		...work,
-		state: 'claimed',
-		updatedAt: now,
-		attempt: work.attempt + 1,
-		claimOwner: input.owner,
-		claimToken: createClaimToken(),
-	});
+	const claimed = markClaimed(work, input.owner);
 	await tx.store.put(claimed);
 	await tx.done;
 	return claimed;
