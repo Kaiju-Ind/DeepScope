@@ -1,0 +1,7 @@
+Name:	deno
+State:	S (sleeping)
+VmPeak:	 2097152 kB
+VmSize:	 2097152 kB
+VmHWM:	  204800 kB
+VmRSS:	  102400 kB
+Threads:	9
