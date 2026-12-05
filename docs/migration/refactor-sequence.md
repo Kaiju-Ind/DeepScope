@@ -86,6 +86,22 @@ without entering durable storage.
    or closure interrupts a stored read, the same-origin fallback, a deferred write, and the
    private-tab path.
 
+## Level 2 · Background document targets
+
+The [target owner](../../apps/extension/src/lib/background/runtime/target.ts)
+builds the document and session identities used by analysis, content snapshots
+and matcher publication. The tab owner checks these identities against the
+browser. The observation session owner verifies the session and URL before
+forwarding commands. Response projection in `output.ts` consumes these
+identities without acquiring or validating a tab.
+
+### Level 3 · Maintain a document or session target
+
+1. Recheck the background request contract, workspace export boundaries and
+   privacy rules before changing how a target is built or compared.
+2. Exercise the real background API for visible, pinned and private tabs,
+   including session mismatch, queued publication and content snapshots.
+
 ## Level 2 · Cold background startup
 
 An active page can finish loading before the background adds its tab

@@ -5,7 +5,7 @@ import { isObservationDirtyNotification } from "../../messaging/observation-noti
 import { errorResponse, ok, type ExtensionResult } from "../../messaging/result.ts";
 
 import type { BackgroundRuntimeMessageSender, BackgroundRuntimeDependencies } from './types.ts';
-import { createVisibleTabIdentity } from './output.ts';
+import { createVisibleTabIdentity } from './target.ts';
 
 import type { Type as Tabs } from './tabs.ts';
 import type { Type as Analysis } from './analysis.ts';

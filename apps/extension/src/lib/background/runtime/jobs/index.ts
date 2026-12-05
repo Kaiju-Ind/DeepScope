@@ -11,7 +11,8 @@ import type { MatcherJobMode, MatcherJobRecord } from "../../../matcher/index.ts
 import { diagnosticErrorType } from "@deepscope/detection/privacy/redaction";
 
 import type { BackgroundRuntimeDependencies, InspectableTab, CompiledRegistry, TabDocumentWorkScope, ActiveMatcherProgressContext, MatcherRunReason } from '../types.ts';
-import { summarizeTab, getVisibleSessionId, createMatcherTiming } from '../output.ts';
+import { summarizeTab, createMatcherTiming } from '../output.ts';
+import { getVisibleSessionId } from '../target.ts';
 
 import type { Type as Analysis } from '../analysis.ts';
 import type { Type as Progress } from '../progress.ts';

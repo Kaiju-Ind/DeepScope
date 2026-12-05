@@ -4,7 +4,8 @@ import * as revision from '../revision.ts';
 
 import { createDetectionStorageHash } from "../../storage/contracts.ts";
 import type { BackgroundRuntimeDependencies, VisibleSessionId, MatcherCancellationReason, ActiveMatcherProgressContext } from './types.ts';
-import { summarizeTab, createAnalysisOutput, createObservationSessionTarget, createDetectionSessionKeyForOutput, createPendingSiteAnalysis } from './output.ts';
+import { summarizeTab, createAnalysisOutput, createDetectionSessionKeyForOutput, createPendingSiteAnalysis } from './output.ts';
+import { createObservationSessionTarget } from './target.ts';
 
 import type { Type as JobsExecute } from './jobs/execute.ts';
 import type { Type as Publish } from './publish.ts';

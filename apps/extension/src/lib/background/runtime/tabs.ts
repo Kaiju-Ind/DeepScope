@@ -7,7 +7,7 @@ import { errorResponse, ok, type ExtensionResult } from "../../messaging/result.
 import * as url from '../../../utils/url.ts';
 
 import type { BackgroundRuntimeTab, ScheduledTabIdentity, BackgroundRuntimeDependencies, InspectableTab } from './types.ts';
-import { createVisibleTabIdentity } from './output.ts';
+import { createVisibleTabIdentity } from './target.ts';
 
 /** Only adapters and peer operations needed by this owner. Constructors perform no browser work. */
 export interface Dependencies {

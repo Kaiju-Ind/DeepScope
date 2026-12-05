@@ -4,14 +4,13 @@ import type { AnalyzeVisibleTabOutput, VisibleTabIdentity } from '../../messagin
 import type { DetectionSessionSnapshot } from '../../storage/session.ts';
 import {
 	createAnalysisOutput,
-	createObservationSessionTarget,
 	createPendingSiteAnalysis,
-	createVisibleTabIdentity,
 	getFinding,
 	getReplayHistoryForAnalysis,
 	getReplayTraceForAnalysis,
 	summarizeTab,
 } from './output.ts';
+import { createObservationSessionTarget, createVisibleTabIdentity } from './target.ts';
 import type { BackgroundRuntimeDependencies, InspectableTab } from './types.ts';
 
 /** Read the result and replay needed for immediate panel responses. */
