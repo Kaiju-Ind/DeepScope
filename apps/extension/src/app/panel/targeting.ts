@@ -265,6 +265,11 @@ export function create(dependencies: Dependencies): Type {
 
     if (isDisposed() || skipActivation || !identity) return;
 
+    await applyResolvedTarget(identity, reason);
+  }
+
+  /** Apply the accepted tab after its lookup has settled, even if earlier analysis is still running. */
+  async function applyResolvedTarget(identity: VisibleTabIdentity, reason: TabSyncReasonType): Promise<void> {
     if (reason === "tab-change" && analysisRequestInFlight()) {
       logPanelEvent("visible-tab-identity-rendered-during-refresh", {
         windowId: identity.windowId,
