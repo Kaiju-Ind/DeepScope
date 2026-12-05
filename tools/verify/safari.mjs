@@ -3,16 +3,19 @@
 // extension and run the same scenarios as firefox.mjs.
 // See tools/verify/README.md for usage and the one-time Safari settings.
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
 import { startFixtureServer } from './fixtures.mjs';
 import { watchInterrupts } from './interrupts.mjs';
+import { findSafariPage, parseSafariBase, safariControlBase } from './safari/control.mjs';
+import { probeRegistryWorker, probeStorageLimit } from './safari/diagnostics.mjs';
 import { asyncScript, createHarness, runScenarios } from './scenarios.mjs';
 import { startDriver } from './webdriver/driver.mjs';
+import { WebDriverError } from './webdriver/protocol.mjs';
 import { Session } from './webdriver/session.mjs';
 
 const STP_DRIVER = '/Applications/Safari Technology Preview.app/Contents/MacOS/safaridriver';
@@ -96,19 +99,19 @@ let origin;
 let failureStage = 'driver';
 let ownerExitCode;
 let extensionId;
-let extensionBase = options['base-url']?.replace(/\/$/, '');
+const manualBase = options['base-url'] === undefined ? undefined : parseSafariBase(options['base-url']);
 let controlHandle;
-let mainHandle;
 // WebDriver returns Safari's composed extension identifier, not the
 // per-install UUID that safari-web-extension:// URLs use, and Safari refuses
 // WebDriver navigation to those URLs (WebKit bug 252112). The driver installs
 // a copy whose background also runs verify-probe-bg.js: once per browser
-// session it opens options.html?verify-probe=1 in a new window. That page is
+// session it opens options.html with that install's probe ID. The page is
 // the control page, and its URL carries the UUID. Nothing else changes.
-const installDir = join(workDir, 'safari-mv3-probe');
-const zip = join(workDir, 'deepscope.zip');
-/** Prepare the diagnostic copy inside acquisition ownership so copy or ZIP failure still closes the session. */
+/** Prepare a separate diagnostic copy and archive for this installation. */
 function prepareInstall() {
+	const probeId = randomUUID();
+	const installDir = join(workDir, `safari-mv3-probe-${probeId}`);
+	const zip = join(workDir, `deepscope-${probeId}.zip`);
 	cpSync(extensionDir, installDir, { recursive: true });
 	const probeManifest = JSON.parse(readFileSync(join(installDir, 'manifest.json'), 'utf8'));
 	probeManifest.background.scripts = [...probeManifest.background.scripts, 'verify-probe-bg.js'];
@@ -132,14 +135,15 @@ function prepareInstall() {
 	const api = globalThis.browser ?? globalThis.chrome;
 	const key = 'verify:probe-opened';
 	if ((await api.storage.session.get(key))[key]) return;
-	await api.storage.session.set({ [key]: true });
-	const url = api.runtime.getURL('options.html?verify-probe=1');
+	const url = api.runtime.getURL('options.html?verify-probe=${probeId}');
 	// Windows the extension creates are not WebDriver windows, so open a tab
 	// in the focused one: the driver focuses a window it made for this.
 	await api.tabs.create({ url, active: true });
+	await api.storage.session.set({ [key]: true });
 })();
 `);
 	execFileSync('zip', ['-qr', zip, '.'], { cwd: installDir });
+	return { installDir, zip, probeId };
 }
 
 /**
@@ -148,59 +152,65 @@ function prepareInstall() {
  * inconsistent about the key that carries a path, so both are tried; the
  * archive and base64 forms are fallbacks.
  */
-async function installExtension() {
+async function installExtension({ installDir, zip }) {
 	const attempts = [
 		{ type: 'path', path: installDir },
 		{ type: 'path', value: installDir },
 		{ type: 'archivePath', path: zip },
 		{ type: 'archivePath', value: zip },
-		{ type: 'base64', value: readFileSync(zip).toString('base64') },
+		{ type: 'base64' },
 	];
 	const errors = [];
-	for (const body of attempts) {
-		try {
-			const value = await session.cmd('POST', '/webextension', body);
-			const id = typeof value === 'string' ? value : value?.extension ?? value?.id ?? value?.extensionId;
-			return { id, raw: value, used: { type: body.type, key: 'path' in body ? 'path' : 'value' }, errors };
-		} catch (error) {
-			errors.push({ type: body.type, key: 'path' in body ? 'path' : 'value', error: error.webdriver?.error ?? error.message, message: error.webdriver?.message });
-			// An unknown command will not start working with another body.
-			if (/unknown command|unknown method/i.test(error.webdriver?.error ?? error.message)) break;
+	for (const attempt of attempts) {
+		const body = attempt.type === 'base64' ? { ...attempt, value: readFileSync(zip).toString('base64') } : attempt;
+		const used = { type: body.type, key: 'path' in body ? 'path' : 'value' };
+		let value;
+		try { value = await session.cmd('POST', '/webextension', body); }
+		catch (error) {
+			if (!(error instanceof WebDriverError)) {
+				throw new Error('Safari extension installation outcome is unknown. End the session before retrying.', { cause: error });
+			}
+			const code = error.webdriver.error;
+			errors.push({ ...used, error: code, message: error.webdriver.message });
+			if (/unknown command|unknown method/i.test(code)) break;
+			// These explicit rejections allow another request shape without duplicating an uncertain install.
+			if (code === 'invalid argument' || code === 'unsupported operation') continue;
+			throw new Error(`Safari extension installation failed: ${error.webdriver.message || code}`, { cause: error });
 		}
+		const id = typeof value === 'string' ? value : value?.extension ?? value?.id ?? value?.extensionId;
+		return { id: typeof id === 'string' && id.trim() ? id : undefined, raw: value, used, errors };
 	}
 	return { id: undefined, errors };
 }
 
-/** Adopt the window verify-probe-bg.js opened as the control page and return the extension's base URL. */
-async function probeExtensionBase() {
-	// A window of its own for the control page, focused so the probe's tab opens there.
+/** Discover the control page from this installation, including one opened during the install request. */
+async function discoverControl(host, previousHandles, probeId) {
+	const control = await findSafariPage(session, (url) => safariControlBase(url, { probeId }), {
+		exclude: previousHandles,
+		attempts: 80,
+		signal: interruption.signal,
+		async wake(attempt) {
+			// A tab event wakes Safari's non-persistent background when it has not started.
+			if (attempt % 12 === 0) {
+				await session.switchTo(host);
+				await session.navigate(`${origin}/plain.html?wake=${attempt}`);
+			}
+		},
+	});
+	if (!control) throw new Error('Safari installed DeepScope but its diagnostic options page never appeared in the WebDriver session. Inspect the driver log and extension permissions.');
+	controlHandle = control.handle;
+}
+
+/** Own the installation identity before any later browser action can fail. */
+async function installAndDiscoverControl(artifact) {
 	const host = await session.newWindow('window');
 	await session.switchTo(host);
-	const known = new Set(await session.handles());
-	for (let i = 0; i < 80; i++) {
-		// Safari starts a non-persistent background lazily; a tab event wakes it.
-		if (i % 12 === 0) {
-			await session.switchTo(host).catch(() => undefined);
-			await session.navigate(`${origin}/plain.html?wake=${i}`).catch(() => undefined);
-		}
-		for (const handle of (await session.handles()).filter((h) => !known.has(h))) {
-			await session.switchTo(handle);
-			const url = await session.url().catch(() => '');
-			if (/^safari-web-extension:\/\/[^/]+\/options\.html\?verify-probe=1/.test(url)) {
-				controlHandle = handle;
-				return url.replace(/\/options\.html.*$/, '');
-			}
-		}
-		await delay(250);
-	}
-	const seen = [];
-	for (const handle of await session.handles()) {
-		await session.switchTo(handle);
-		seen.push(await session.url().catch((error) => `(${error.message})`));
-	}
-	console.log('probe: no control page among', JSON.stringify(seen));
-	await session.switchTo(mainHandle);
-	return undefined;
+	const previousHandles = new Set(await session.handles());
+	const install = await installExtension(artifact);
+	extensionId = install.id;
+	record('webdriver-install-extension', Boolean(extensionId), install);
+	if (!extensionId) throw new Error('Safari WebDriver did not return an installation ID. Inspect the recorded errors and use a Safari driver with Web Extensions support.');
+	await discoverControl(host, previousHandles, artifact.probeId);
 }
 
 /** Run `body` (an async function source) inside the extension's control page. */
@@ -211,42 +221,38 @@ async function ext(body, ...args) {
 	return value.v;
 }
 
-/**
- * Open an extension page in a new tab by navigating to it. WebKit bug 252112
- * reports WebDriver hanging on safari-web-extension: URLs, so the page-load
- * timeout above bounds that and the result is checked explicitly.
- */
+/** Open the requested page via extension APIs and adopt only its exact new WebDriver handle. */
 async function openExtensionTab(path, type = 'tab') {
-	// The control page opens it; WebDriver cannot navigate to extension URLs.
-	const before = await session.handles();
-	await ext(`async (path, type) => {
+	const before = new Set(await session.handles());
+	const url = await ext(`async (path, type) => {
 		const url = browser.runtime.getURL(path);
 		if (type === 'window') await browser.windows.create({ url, focused: false });
 		else await browser.tabs.create({ url, active: true });
+		return url;
 	}`, path, type);
-	for (let i = 0; i < 60; i++) {
-		const handle = (await session.handles()).find((h) => !before.includes(h));
-		if (handle) return handle;
-		await delay(200);
-	}
-	throw new Error(`extension page ${path} did not open`);
+	if (typeof url !== 'string') throw new Error(`Safari did not return the URL of extension page ${path}.`);
+	const page = await findSafariPage(session, (actual) => actual === url, {
+		exclude: before, attempts: 60, interval: 200, signal: interruption.signal,
+	});
+	if (!page) throw new Error(`Extension page ${path} did not appear in the Safari WebDriver session.`);
+	return page.handle;
 }
 
-/** The control page is the window the probe opened; reopen it from another extension page if it closed. */
-async function openControlWindow() {
-	if (controlHandle && (await session.handles()).includes(controlHandle)) return;
-	throw new Error('control page closed and Safari cannot open extension pages through WebDriver; rerun');
-}
-
-/** Restore the extension control window through the existing surface-opening owner. */
+/** Restore control after the scenario changes focus. */
 async function ensureControl() {
-	await openControlWindow();
+	if (!controlHandle || !(await session.handles()).includes(controlHandle)) {
+		throw new Error('The Safari options control page closed. Restart the verification run to acquire it again.');
+	}
+	await session.switchTo(controlHandle);
 }
 
 harness = createHarness(ext);
 const { record } = harness;
-// `stress` runs for minutes, so it runs only when named.
-const want = (name) => (options.only ? options.only.split(',').includes(name) : name !== 'stress');
+// Long and write-heavy scenarios run only when selected by name.
+const selectedScenarios = options.only?.split(',');
+const installOnlyScenarios = new Set(['preinstall', 'reinstall', 'permission-revoked', 'storage-limit']);
+const want = (name) => (!manualBase || !installOnlyScenarios.has(name))
+	&& (selectedScenarios ? selectedScenarios.includes(name) : !['stress', 'storage-limit'].includes(name));
 const stressOptions = {
 	seed: options.seed,
 	minutes: options.minutes,
@@ -259,6 +265,9 @@ const stressOptions = {
 const interruption = watchInterrupts();
 
 try {
+	if (manualBase && selectedScenarios?.some((name) => installOnlyScenarios.has(name))) {
+		throw new Error(`These scenarios require an automatic installation: ${selectedScenarios.filter((name) => installOnlyScenarios.has(name)).join(', ')}. Run without --base-url.`);
+	}
 	fixtures = await startFixtureServer();
 	origin = fixtures.origin;
 	driver = await startDriver(driverPath, ['--port', options.port, ...(options.diagnose ? ['--diagnose'] : [])], {
@@ -271,8 +280,8 @@ try {
 	session = await Session.create(driver, { alwaysMatch: { browserName } }, { signal: interruption.signal });
 	failureStage = 'driver';
 	await session.setTimeouts({ script: 180_000, pageLoad: 30_000 });
-	prepareInstall();
-	mainHandle = await session.handle();
+	const artifact = manualBase ? undefined : prepareInstall();
+	const mainHandle = await session.handle();
 	console.log('session', session.id, JSON.stringify(session.capabilities).slice(0, 300));
 
 	// Tabs open before the extension is installed. The content script is
@@ -286,13 +295,17 @@ try {
 	await session.switchTo(mainHandle);
 
 	const installedAt = Date.now();
-	const install = await installExtension();
-	extensionId = install.id;
-	record('webdriver-install-extension', Boolean(install.id), install);
-	if (!extensionBase && extensionId) extensionBase = await probeExtensionBase() ?? (/^safari-web-extension:/.test(extensionId) ? extensionId.replace(/\/$/, '') : `safari-web-extension://${extensionId}`);
-	if (!extensionBase) throw new Error('WebDriver did not install the extension; inspect the recorded installation errors and use a Safari version that supports the classic extension commands.');
-	await delay(1500);
-	await openControlWindow();
+	if (manualBase) {
+		const control = await findSafariPage(session, (url) => safariControlBase(url, { manualBase }));
+		if (!control) {
+			throw new Error(`No options page matched ${manualBase} in this Safari WebDriver session. Safari keeps normal browsing windows separate from automation. Run without --base-url for an automatic installation.`);
+		}
+		controlHandle = control.handle;
+		record('webdriver-control-page', true, { mode: 'existing', extensionBase: control.value });
+	} else {
+		await installAndDiscoverControl(artifact);
+	}
+	await ensureControl();
 
 	const permissions = await ext(`async () => ({
 		baseUrl: browser.runtime.getURL('/'),
@@ -308,44 +321,44 @@ try {
 	// install, yet the scenarios still inject and scan (checked November 2026),
 	// so this is informational; the scenarios show whether access works.
 	record('host-access-granted', true, { note: 'informational: if scans fail, Safari > Settings > Extensions > DeepScope > "Always Allow on Every Website"', granted: Boolean(permissions.local && permissions.example), ...permissions });
-	const workerFetch = await ext(`async () => {
-		const page = await fetch(browser.runtime.getURL('kaiju-deepscope-registry/registry.kind.dom.json')).then((r) => ({ ok: r.ok, status: r.status }), (e) => ({ error: String(e) }));
-		const results = { page, pageOrigin: location.origin };
-		for (const type of ['classic', 'module']) {
-			results[type] = await new Promise((resolve) => {
-				const worker = new Worker(browser.runtime.getURL('verify-worker-probe.js'), { type });
-				const timer = setTimeout(() => resolve({ error: 'timeout' }), 5000);
-				worker.onmessage = (event) => { clearTimeout(timer); worker.terminate(); resolve(event.data); };
-				worker.onerror = (event) => { clearTimeout(timer); resolve({ error: event.message || 'worker error' }); };
-				worker.postMessage('go');
-			});
-		}
-		return results;
-	}`).catch((error) => ({ error: String(error) }));
-	record('safari-worker-fetch', true, { note: 'informational: can a worker fetch packaged registry shards (the matcher worker must)', ...workerFetch });
-	if (want('storage-limit')) {
-		// How much stored data storage.local.get(null) returns before Safari
-		// refuses the call. DeepScope enumerates its keys that way.
-		const limit = await ext(`async () => {
-			const chunk = 'x'.repeat(256 * 1024);
-			const steps = [];
-			for (let i = 0; i < 256; i++) {
-				await browser.storage.local.set({ ['verify:fill:' + i]: chunk });
-				try { await browser.storage.local.get(null); } catch (error) { steps.push({ failedAtMiB: ((i + 1) * 256) / 1024, error: String(error.message || error) }); break; }
-			}
-			const keys = Array.from({ length: 256 }, (_, i) => 'verify:fill:' + i);
-			await browser.storage.local.remove(keys);
-			return { ...(steps[0] ?? { failedAtMiB: null, note: 'no failure up to 64 MiB' }), getKeys: typeof browser.storage.local.getKeys };
-		}`);
-		record('storage-get-all-limit', true, { note: 'informational', ...limit });
+	if (!manualBase) {
+		const workerFetch = await ext(`async () => {
+			const probeWorker = ${probeRegistryWorker};
+			const page = await fetch(browser.runtime.getURL('kaiju-deepscope-registry/registry.kind.dom.json')).then(
+				(r) => ({ ok: r.ok, status: r.status }),
+				(error) => ({ error: String(error) }),
+			);
+			const url = browser.runtime.getURL('verify-worker-probe.js');
+			return {
+				page,
+				pageOrigin: location.origin,
+				classic: await probeWorker(url, 'classic'),
+				module: await probeWorker(url, 'module'),
+			};
+		}`).catch((error) => ({ error: String(error) }));
+		record('safari-worker-fetch', true, { note: 'informational: can a worker fetch packaged registry shards (the matcher worker must)', ...workerFetch });
 	}
+	if (want('storage-limit')) {
+		// Bound the storage.local enumeration probe and remove only this run's keys.
+		const limit = await ext(`async (runId) => {
+			const probe = ${probeStorageLimit};
+			return probe(browser.storage.local, runId);
+		}`, randomUUID());
+		record('storage-get-all-limit', !limit.cleanupError, { note: 'informational except cleanup failures', ...limit });
+	}
+
 	const tabs = await ext(`async () => (await browser.tabs.query({})).map((t) => ({ id: t.id, url: t.url, active: t.active, windowId: t.windowId }))`);
+	const wpTab = tabs.find((tab) => tab.url === `${origin}/wp.html`);
+	const preinstallTab = tabs.find((tab) => tab.url === `${origin}/spa.html`);
+	if (!wpTab || (want('preinstall') && !preinstallTab)) {
+		throw new Error('Safari did not expose the required local fixture tabs to the extension.');
+	}
 
 	await runScenarios(session, harness, {
 		origin,
 		installedAt,
-		wpTab: tabs.find((t) => t.url?.endsWith('/wp.html')),
-		preinstallTab: tabs.find((t) => t.url === `${origin}/spa.html`),
+		wpTab,
+		preinstallTab,
 		want,
 		idleMs: Number(options['idle-timeout']),
 		stressRounds: Number(options['stress-rounds']),
@@ -355,16 +368,11 @@ try {
 			// the idle-wake scenario infers an unload from a background restart.
 			openExtensionTab,
 			ensureControl,
-			/** Replace a harness-installed Safari extension and discover its new control surface; externally supplied base URLs do not expose this action. */
-			reinstall: extensionId && !options['base-url'] ? async () => {
+			reinstall: !manualBase ? async () => {
 				await session.cmd('DELETE', `/webextension/${encodeURIComponent(extensionId)}`);
-				const again = await installExtension();
-				if (!again.id) throw new Error(`reinstall failed: ${JSON.stringify(again.errors)}`);
-				extensionId = again.id;
-				// The new install's background opens a new control window.
+				extensionId = undefined;
 				controlHandle = undefined;
-				extensionBase = await probeExtensionBase();
-				if (!extensionBase) throw new Error('reinstalled extension did not open its control page');
+				await installAndDiscoverControl(prepareInstall());
 			} : undefined,
 			// Pages where Safari does not run extension scripts.
 			restrictedUrls: ['https://apps.apple.com/us/app/xcode/id497799835', 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'],

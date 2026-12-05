@@ -295,6 +295,8 @@ export async function runScenarios(session, harness, context) {
 		const text = await session.exec('return document.body.innerText.slice(0, 1500)');
 		const state = await tabState(wpTab.id, since);
 		record('full-page-panel', /WordPress/.test(text) && !/CONTENT_SCRIPT_UNAVAILABLE/.test(text), { text: text.replace(/\s+/g, ' ').slice(0, 400), problems: problems(state).slice(0, 6) });
+		// tabState runs on the control page. Reselect the panel before closing it.
+		await session.switchTo(handle);
 		await session.close();
 		await hooks.ensureControl();
 	}

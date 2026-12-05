@@ -297,7 +297,9 @@ including the new native owner/tests, full current cross-browser plan, actual
 verification workflow and applicable extension/project guidance. It preserves
 the same separate catalog, application-syntax and handbook coverage categories.
 
-After the published WebDriver batch, continue in this order:
+See the [refactor sequence and qualification backlog](refactor-sequence.md) for
+the stack structure, current task and public release gates. The steps here
+record how the work follows the published WebDriver batch.
 
 1. Finish Safari diagnostic-worker and storage-probe cleanup, the manual
    base-URL/control-page flow. Finish the packaging owner's independent review,
