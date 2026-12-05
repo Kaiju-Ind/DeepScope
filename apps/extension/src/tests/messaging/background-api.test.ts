@@ -71,6 +71,8 @@ const OBSERVATION_TARGET = {
 
 type BackgroundApiHarnessOptions = {
 	tab?: TestTab | null;
+	/** What `permissions.contains` answers for DeepScope's website access. */
+	siteAccess?: boolean;
 	contentApi?: Partial<ContentApi>;
 	cachedAnalysis?: SiteAnalysis | null;
 	cachedReplayTrace?: DetectionReplayTrace | null;
@@ -397,6 +399,7 @@ async function loadBackgroundApiHarness(input: BackgroundApiHarnessOptions) {
 			tabs: {
 				get: getTab,
 			},
+			permissions: { contains: vi.fn(async () => input.siteAccess ?? true) },
 		},
 	}));
 
@@ -788,6 +791,20 @@ describe('background analyzeVisibleTab messaging hardening', { concurrent: false
 		});
 	});
 
+	// Firefox hides tab.url when the user turns off DeepScope's site access; the
+	// panel said the tab "does not have an inspectable URL yet" and never why.
+	it.each([
+		[false, 'PERMISSION_DENIED'],
+		[true, 'NO_ACTIVE_TAB'],
+	] as const)('explains a tab with no URL when website access is %s', async (siteAccess, code) => {
+		const api = await loadBackgroundApi({ tab: { ...HTTP_TAB, url: undefined }, siteAccess });
+
+		const identity = await api.getVisibleTabIdentity({ tabId: 7, windowId: 3 });
+
+		expect(identity).toMatchObject({ ok: false, failure: { code } });
+		if (!siteAccess && !identity.ok) expect(identity.failure.message).toMatch(/access to websites is turned off/);
+	});
+
 	it('returns UNSUPPORTED_URL before contacting the content script', async () => {
 		const collectObservationBatch = vi.fn(async (_input: unknown) => ok({ batch: makeObservationBatch() }));
 		const api = await loadBackgroundApi({
@@ -827,7 +844,9 @@ describe('background analyzeVisibleTab messaging hardening', { concurrent: false
 		});
 	});
 
-	it('returns CONTENT_SCRIPT_UNAVAILABLE when a live content script stays busy past the cap', async () => {
+	// A script that answered every liveness probe is busy, not missing; the
+	// panel used to say "unavailable" for both.
+	it('returns CONTENT_SCRIPT_BUSY when a live content script stays busy past the cap', async () => {
 		vi.useFakeTimers();
 		const api = await loadBackgroundApi({
 			tab: HTTP_TAB,
@@ -841,10 +860,7 @@ describe('background analyzeVisibleTab messaging hardening', { concurrent: false
 
 		await expect(result).resolves.toMatchObject({
 			ok: false,
-			failure: {
-				code: 'CONTENT_SCRIPT_UNAVAILABLE',
-				message: 'Content script did not respond before the messaging timeout.',
-			},
+			failure: { code: 'CONTENT_SCRIPT_BUSY' },
 		});
 	});
 
@@ -1139,6 +1155,30 @@ describe('background analyzeVisibleTab messaging hardening', { concurrent: false
 			'enrichment',
 			'enrichment',
 		]);
+	});
+
+	// An evidence pass that reached a live script and ran out of time was
+	// reported as CONTENT_SCRIPT_UNAVAILABLE, as if the script were missing.
+	it('reports a timed-out evidence pass as busy, not unavailable', async () => {
+		const collectObservationBatch = vi.fn((input: unknown) => (input as { tier?: string }).tier === 'enrichment'
+			? new Promise<never>(() => undefined)
+			: Promise.resolve(ok({ batch: makeObservationBatch() })));
+		vi.useFakeTimers();
+		const harness = await loadBackgroundApiHarness({
+			tab: HTTP_TAB,
+			collectionPlan: makeTextEnrichmentCollectionPlan(),
+			contentApi: { collectObservationBatch },
+		});
+		const analysis = harness.api.analyzeVisibleTab({ target: VISIBLE_TAB_TARGET, mode: 'snapshot-first', observe: 'none' });
+		for (let step = 0; step < 50 && collectObservationBatch.mock.calls.length < 2; step++) await vi.advanceTimersByTimeAsync(10);
+		await expect(analysis).resolves.toMatchObject({ ok: true });
+		expect(collectObservationBatch).toHaveBeenCalledTimes(2);
+
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(harness.mocks.logEvent).toHaveBeenCalledWith(
+			'evidence-pass-collection-skipped',
+			expect.objectContaining({ code: 'CONTENT_SCRIPT_BUSY' }),
+		);
 	});
 
 	it('cancels active visible-session matcher work when a newer analysis supersedes it', async () => {
@@ -1537,7 +1577,7 @@ describe('background analyzeVisibleTab messaging hardening', { concurrent: false
 			const observer = mocks.runMatcherJob.mock.calls[0]![1]!;
 			void (isPartition
 				? observer.onPartition!({ partition: result.partitions[0]!, partitionCount: 1, completedPartitionCount: 1 })
-				: observer.onState!({ jobId: request.job.jobId, phase: 'running', queueDepth: 1, queuedAt: 1, startedAt: 2, partitionCount: 1 }));
+				: observer.onState!({ jobId: request.job.jobId, phase: 'running', executor: 'offscreen-worker-pool', queueDepth: 1, queuedAt: 1, startedAt: 2, partitionCount: 1 }));
 			try {
 				await waiting.promise;
 				if (!staysCurrent) harness.runtime.onTabNavigation(7);
