@@ -12,8 +12,8 @@ export interface DiagnosticCrashHookOptions {
 	 *
 	 * Content scripts disable this listener because their global object is attached
 	 * to the host page. We must not persist unrelated website failures as Kaiju
-	 * extension crashes. Rejected promises and structured-clone failures remain
-	 * useful because they originate from the isolated extension world.
+	 * extension crashes. Content rejection capture also checks which world owns
+	 * the promise before reading the rejection reason.
 	 */
 	readonly captureGlobalError?: boolean;
 	/**
@@ -36,6 +36,15 @@ type DiagnosticCrashRegistration = DiagnosticCrashHooks & {
 	readonly captureGlobalError: boolean;
 	readonly includeErrorDetails: boolean;
 };
+
+/** A content listener can receive host events, and Firefox wrappers can deny access to their promises. */
+function ownsContentRejection(event: PromiseRejectionEvent): boolean {
+	try {
+		return event.promise instanceof Promise;
+	} catch {
+		return false;
+	}
+}
 
 /** Install exception and rejected-promise capture for one extension context run. */
 export function installDiagnosticCrashHooks(
@@ -82,13 +91,15 @@ export function installDiagnosticCrashHooks(
 
 	add('unhandledrejection', ((event: Event) => {
 		const rejection = event as PromiseRejectionEvent;
+		if (surface === 'content' && !ownsContentRejection(rejection)) return;
+		const reason = rejection.reason;
 		persistDiagnosticFailure({
 			surface,
 			category: ['kaiju-deepscope', surface, 'crash'],
 			message: 'Unhandled promise rejection.',
 			...(includeErrorDetails
-				? { error: rejection.reason }
-				: { properties: { errorType: diagnosticErrorType(rejection.reason) } }),
+				? { error: reason }
+				: { properties: { errorType: diagnosticErrorType(reason) } }),
 		});
 	}) as EventListener);
 

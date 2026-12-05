@@ -56,7 +56,7 @@ unhandledrejection
 messageerror
 ```
 
-The content script deliberately does **not** persist the host page's global `error` stream as extension failures. It keeps isolated-world `unhandledrejection` and `messageerror` capture, while synchronous content-script operations report through their explicit error paths. This avoids turning unrelated website JavaScript failures into Kaiju crash records.
+The content script leaves the host page's global `error` stream out of extension diagnostics. A promise rejection enters the content journal only when DeepScope can confirm the promise belongs to its own execution world. It checks ownership before reading the reason. Rejections from the host page or promises the browser will not expose are ignored. `messageerror` capture and explicit content error paths still report through the existing journal. Firefox can report isolated content-script rejections directly to its console without delivering a `Window` event, so those console errors may be absent from the DeepScope journal.
 
 The offscreen matcher host also retains dedicated-worker `ErrorEvent` information and `messageerror` failures instead of reducing them to an error message string.
 
