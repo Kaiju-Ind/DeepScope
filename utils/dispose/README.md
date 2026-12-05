@@ -1,9 +1,7 @@
-<!-- Vendored from Kaiju-Ind/Utils packages/dispose/README.md @ 47d2c0f; links to upstream docs are not copied. -->
-
-# `@utils/dispose`
+# `@kaiju-ind/dispose`
 
 A data import job can open a connection, create a temporary file, and then fail halfway through. Someone still needs to
-close the connection and remove the file. `@utils/dispose` gives that owner a cleanup list which runs in reverse order,
+close the connection and remove the file. `@kaiju-ind/dispose` gives that owner a cleanup list which runs in reverse order,
 even when one cleanup fails. You write the cleanup once instead of repeating it on every return and error path.
 
 For Deno, Node, and Bun execution, see [run a portable example](../../docs/05-runtime.md#run-a-portable-example-in-your-own-project). Host-specific adapters keep their native runtime requirements.
@@ -24,10 +22,10 @@ does not do this. Use an asynchronous stack for cleanup that returns a Promise; 
 Direct imports give this lifetime its own stack without installing or replacing global constructors. This example also
 works when the host's stack globals are absent.
 
-From a checkout of this experimental workspace, run `mise trust`, `mise install`, then `mise run prepare -- --kind deps` at the repository root. Save the following program as `example.ts` and run `mise exec -- deno run example.ts`. These commands use the workspace export maps; they do not assume a published registry version.
+From a checkout of this experimental workspace, run `mise trust`, `mise install`, then `mise run prepare` at the repository root. Save the following program as `example.ts` and run `mise exec -- deno run example.ts`. These commands use the workspace export maps; they do not assume a published registry version.
 
 ```ts runnable
-import { AsyncDisposableStack } from '@utils/dispose';
+import { AsyncDisposableStack } from '@kaiju-ind/dispose';
 const closed: string[] = [];
 try {
 	await using stack = new AsyncDisposableStack();
@@ -98,7 +96,7 @@ registration immediately; disposing it no longer releases the transferred resour
 Save this complete variation as `move-owner.ts` and run `mise exec -- deno run move-owner.ts` after the same checkout setup.
 
 ```ts runnable=move-owner.ts
-import { AsyncDisposableStack } from '@utils/dispose';
+import { AsyncDisposableStack } from '@kaiju-ind/dispose';
 const released: string[] = [];
 await using preparing = new AsyncDisposableStack();
 preparing.defer(() => {
@@ -126,7 +124,7 @@ releases nest this structure without replacing a thrown `null` or `undefined` wi
 Save this complete variation as `failed-cleanup.ts` and run `mise exec -- deno run failed-cleanup.ts` after the same checkout setup.
 
 ```ts runnable=failed-cleanup.ts
-import { AsyncDisposableStack, SuppressedError } from '@utils/dispose';
+import { AsyncDisposableStack, SuppressedError } from '@kaiju-ind/dispose';
 try {
 	await using owned = new AsyncDisposableStack();
 	owned.defer(() => {
@@ -154,8 +152,8 @@ import failed
 
 ## Choose local stacks or explicit global setup
 
-Import from the package root or `@utils/dispose/ponyfill` for a local owner. Use language-level `using` and
-`await using` when the engine implements the standard disposal protocol. The explicit `@utils/dispose/polyfill` entry
+Import from the package root or `@kaiju-ind/dispose/ponyfill` for a local owner. Use language-level `using` and
+`await using` when the engine implements the standard disposal protocol. The explicit `@kaiju-ind/dispose/polyfill` entry
 installs only missing global constructors and symbols. Cleanup runs in reverse registration order even after failure,
 including a thrown `undefined`. Register only owned resources.
 
@@ -177,20 +175,20 @@ options and types.
 
 | Import                     | Use it to                                                                 | Exact contract            |
 | -------------------------- | ------------------------------------------------------------------------- | ------------------------- |
-| `@utils/dispose/once` | Join repeated close calls through the same first Promise. | [Contract](./once.ts) |
-| `@utils/dispose`          | Use the package entry shown in the complete examples above.               | [Contract](./mod.ts)      |
-| `@utils/dispose/polyfill` | Install missing disposal globals explicitly at an application entrypoint. | [Contract](./polyfill.ts) |
-| `@utils/dispose/ponyfill` | Import disposal constructors and keys without changing host globals.      | [Contract](./ponyfill.ts) |
-| `@utils/dispose/run`      | Run one operation and bounded cleanup while retaining competing failures. | [Contract](./run.ts)      |
+| `@kaiju-ind/dispose/once` | Join repeated close calls through the same first Promise. | [Contract](./once.ts) |
+| `@kaiju-ind/dispose`          | Use the package entry shown in the complete examples above.               | [Contract](./mod.ts)      |
+| `@kaiju-ind/dispose/polyfill` | Install missing disposal globals explicitly at an application entrypoint. | [Contract](./polyfill.ts) |
+| `@kaiju-ind/dispose/ponyfill` | Import disposal constructors and keys without changing host globals.      | [Contract](./ponyfill.ts) |
+| `@kaiju-ind/dispose/run`      | Run one operation and bounded cleanup while retaining competing failures. | [Contract](./run.ts)      |
 
 ## Join repeated close requests
 
-`@utils/dispose/once` publishes one completion promise before calling cleanup:
+`@kaiju-ind/dispose/once` publishes one completion promise before calling cleanup:
 
 Save this complete variation as `example-4.ts` and run `mise exec -- deno run example-4.ts` after the same checkout setup.
 
 ```ts runnable
-import { once } from '@utils/dispose/once';
+import { once } from '@kaiju-ind/dispose/once';
 let calls = 0;
 const owner = once(async () => {
 	calls++;

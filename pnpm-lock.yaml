@@ -245,7 +245,7 @@ importers:
         specifier: workspace:*
         version: link:../../utils/context
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../../utils/dispose
       '@utils/duration':
         specifier: workspace:*
@@ -510,7 +510,7 @@ importers:
         specifier: npm:@jsr/std__expect@1.0.20
         version: '@jsr/std__expect@1.0.20'
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
 
   utils/authz:
@@ -550,7 +550,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
         specifier: workspace:*
@@ -599,7 +599,7 @@ importers:
         specifier: workspace:*
         version: link:../collection
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
         specifier: workspace:*
@@ -618,8 +618,13 @@ importers:
   utils/dispose:
     devDependencies:
       '@std/expect':
-        specifier: npm:@jsr/std__expect@1.0.20
+        specifier: npm:@jsr/std__expect@^1.0.20
         version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/dispose
 
   utils/duration:
     dependencies:
@@ -656,7 +661,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
         specifier: workspace:*
@@ -685,7 +690,7 @@ importers:
         specifier: npm:@jsr/std__expect@1.0.20
         version: '@jsr/std__expect@1.0.20'
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
 
   utils/scheduler:
@@ -784,7 +789,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/schema':
         specifier: workspace:*
@@ -825,7 +830,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/result':
         specifier: workspace:*
@@ -865,7 +870,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/dispose':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
         specifier: workspace:*
@@ -2694,6 +2699,9 @@ packages:
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
+
+  mitata@1.0.34:
+    resolution: {integrity: sha512-Mc3zrtNBKIMeHSCQ0XqRLo1vbdIx1wvFV9c8NJAiyho6AjNfMY8bVhbS12bwciUdd1t4rj8099CH3N3NFahaUA==}
 
   mlly@1.8.2:
     resolution: {integrity: sha512-d+ObxMQFmbt10sretNDytwt85VrbkhhUA/JBGm1MPaWJ65Cl4wOgLaB1NYvJSZ0Ef03MMEU/0xpPMXUIQ29UfA==}
@@ -5060,6 +5068,8 @@ snapshots:
       brace-expansion: 5.0.12
 
   minimist@1.2.8: {}
+
+  mitata@1.0.34: {}
 
   mlly@1.8.2:
     dependencies:

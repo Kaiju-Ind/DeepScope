@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/dispose/once.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /** Join cleanup callers without changing standard disposal stack behavior. @module */
 import { asyncDispose } from './ponyfill.ts';
 

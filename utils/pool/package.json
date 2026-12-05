@@ -12,7 +12,7 @@
 	},
 	"dependencies": {
 		"@utils/context": "workspace:*",
-		"@utils/dispose": "workspace:*",
+		"@utils/dispose": "workspace:@kaiju-ind/dispose@*",
 		"@utils/duration": "workspace:*",
 		"@utils/telemetry": "workspace:*",
 		"@okikio/observables": "1.4.0"

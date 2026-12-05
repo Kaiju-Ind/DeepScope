@@ -1,5 +1,16 @@
 # `utils/`: vendored Kaiju Utils
 
+## Complete package copies
+
+`dispose/` is the full Kaiju Utils package from
+`f7135abf954c6d75d6feba0514d2a85b75570e11`. Every file in the directory
+retains its upstream content. The workspace links existing
+`@utils/dispose` consumers to the local `@kaiju-ind/dispose` package.
+Use the DeepScope test runner for the copied tests.
+
+The remaining sections record the earlier shared utility layout. The old
+sync command stops if it encounters a complete package copy.
+
 DeepScope uses a subset of [Kaiju-Ind/Utils](https://github.com/Kaiju-Ind/Utils)
 (MIT, © 2026 Okikio; the licence is in [`LICENSE`](./LICENSE)). The packages are
 copied here, renamed from `@kaiju-ind/<package>` to `@utils/<package>`, so this

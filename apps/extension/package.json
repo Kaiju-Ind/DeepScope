@@ -35,7 +35,7 @@
     "@tanstack/solid-virtual": "^3.13.53",
     "@utils/activity": "workspace:*",
     "@utils/context": "workspace:*",
-    "@utils/dispose": "workspace:*",
+    "@utils/dispose": "workspace:@kaiju-ind/dispose@*",
     "@utils/duration": "workspace:*",
     "@utils/pool": "workspace:*",
     "@utils/result": "workspace:*",

@@ -20,7 +20,7 @@
 		"@utils/schema": "workspace:*"
 	},
 	"devDependencies": {
-		"@utils/dispose": "workspace:*",
+		"@utils/dispose": "workspace:@kaiju-ind/dispose@*",
 		"@standard-schema/spec": "1.1.0",
 		"@std/expect": "npm:@jsr/std__expect@1.0.20"
 	}

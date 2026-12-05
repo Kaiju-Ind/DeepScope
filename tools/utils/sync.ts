@@ -74,6 +74,17 @@ function checkout(ref: string): string {
 	return dir;
 }
 
+// Directly copied packages retain their upstream manifests. The old sync must not overwrite them.
+const packageNames = new Set(config.entries.map((entry) => entry.split('/')[0]!));
+for (const name of packageNames) {
+	const file = join(utils, name, 'package.json');
+	if (!existsSync(file)) continue;
+	const manifest = JSON.parse(readFileSync(file, 'utf8')) as { readonly name?: string };
+	if (manifest.name === `@kaiju-ind/${name}`) {
+		throw new Error(`Legacy sync cannot update utils/${name}. It is a complete upstream package copy.`);
+	}
+}
+
 const base = checkout(config.base);
 const overlays = config.overlays.map((overlay) => ({ ...overlay, dir: checkout(overlay.ref) }));
 

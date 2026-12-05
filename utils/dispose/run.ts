@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/dispose/run.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /** Bounded cleanup around one operation while retaining every failure. @module */
 import { SuppressedError } from './ponyfill.ts';
 

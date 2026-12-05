@@ -24,7 +24,7 @@
 	"dependencies": {
 		"@utils/collection": "workspace:*",
 		"@utils/context": "workspace:*",
-		"@utils/dispose": "workspace:*",
+		"@utils/dispose": "workspace:@kaiju-ind/dispose@*",
 		"@utils/duration": "workspace:*",
 		"@utils/env": "workspace:*",
 		"@utils/scheduler": "workspace:*",

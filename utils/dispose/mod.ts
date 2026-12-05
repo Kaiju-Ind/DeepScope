@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/dispose/mod.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /**
  * Release owned resources in reverse registration order, even when cleanup fails. For example, remove a
  * temporary file before closing the connection acquired before it.
@@ -13,7 +11,7 @@
  *
  * @example
  * ```ts
- * import { AsyncDisposableStack } from '@utils/dispose';
+ * import { AsyncDisposableStack } from '@kaiju-ind/dispose';
  * const closed: string[] = [];
  * const stack = new AsyncDisposableStack();
  * stack.defer(() => {
