@@ -31,7 +31,7 @@ export function create(
 		previous?.unsubscribe?.();
 	}
 
-	/** Listen at the origin until the panel knows the exact document session. */
+	/** Listen for this page until the panel knows the exact document session. */
 	function subscribeSnapshots(identity: VisibleTabIdentity, exactSessionKey: DetectionSessionKey | null): void {
 		if (identity.incognito) {
 			clearSnapshotSubscription();
