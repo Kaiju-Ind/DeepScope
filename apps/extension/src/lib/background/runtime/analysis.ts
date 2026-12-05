@@ -8,9 +8,10 @@ import type { ObservationBatch } from "@deepscope/detection/observations";
 
 import { shouldStartObservationForAnalysis } from "../../lifecycle/observation.ts";
 
+import { RpcTimeoutError, withTimeout } from "../../messaging/rpc.ts";
 import { errorResponse, ok, type ExtensionResult } from "../../messaging/result.ts";
 
-import type { BackgroundRuntimeDependencies, InspectableTab } from './types.ts';
+import type { BackgroundRuntimeDependencies, InspectableTab, TabDocumentWorkScope } from './types.ts';
 import { summarizeTab, summarizeCompiledRegistryArtifact, createAnalysisOutput, createDetectionEvidenceState, getEvidencePassIds, getReplayTraceForAnalysis, getReplayHistoryForAnalysis } from './output.ts';
 
 import type { Type as Work } from './work.ts';
@@ -21,6 +22,9 @@ import type { Type as RefreshBaseline } from './refresh/baseline.ts';
 import type { Type as JobsIndex } from './jobs/index.ts';
 import type { Type as SnapshotReader } from './snapshots/read.ts';
 import type { Type as Evidence } from './evidence.ts';
+
+/** Additional wait after a private panel scan has collected its first batch. */
+const PRIVATE_PANEL_MATCH_TIMEOUT_MS = 10_000;
 
 /** Only adapters and peer operations needed by this owner. Constructors perform no browser work. */
 export interface Dependencies {
@@ -69,7 +73,42 @@ export function create(dependencies: Dependencies): Type {
 	 */
 	const activeFreshAnalysisByTab = new Set<number>();
 
-	/** Own a fresh document scan through collection and matcher admission, return its immediate panel state and release in-flight analysis ownership on every exit. */
+	/** Complete the existing private RPC without enabling the storage-backed panel stream. */
+	async function privatePanelResult(
+		workScope: TabDocumentWorkScope,
+		initial: ReturnType<JobsIndex['queueAnalysis']>['completion'],
+		followUp: ReturnType<Evidence['runIncrementalEvidencePasses']> | undefined,
+	): Promise<ExtensionResult<AnalyzeVisibleTabOutput>> {
+		const signal = workScope.controller.signal;
+		let first: AnalyzeVisibleTabOutput | undefined;
+		void followUp?.catch(() => undefined);
+		const result = initial.then(async (outcome) => {
+			if (!outcome.ok) return outcome;
+			first = outcome.value;
+			if (!followUp) return outcome;
+			const enriched = await followUp;
+			return enriched?.ok ? enriched : ok({
+				...first,
+				enrichment: { status: 'skipped', reason: 'private-panel-enrichment-incomplete' },
+			});
+		});
+		const revoked = () => errorResponse('VALIDATION_ERROR', 'The page changed before private analysis finished.');
+		try {
+			return await withTimeout(result, PRIVATE_PANEL_MATCH_TIMEOUT_MS, 'Private analysis did not finish in time.', { signal });
+		} catch (error) {
+			if (signal.aborted) return revoked();
+			if (error instanceof RpcTimeoutError) {
+				if (first) return ok({
+					...first,
+					enrichment: { status: 'timed-out', reason: 'private-panel-match-deadline' },
+				});
+				return errorResponse('ANALYSIS_TIMEOUT', error.message);
+			}
+			return errorResponse('UNKNOWN', 'Private evidence collection could not finish.');
+		}
+	}
+
+	/** Collect fresh evidence and return the result appropriate for the requesting panel. */
 	async function analyzeFreshVisibleTab(
 		tab: InspectableTab,
 		input: AnalyzeVisibleTabInput,
@@ -196,32 +235,50 @@ export function create(dependencies: Dependencies): Type {
 				workScope,
 			});
 
-			let response: AnalyzeVisibleTabOutput;
+			const waitForPrivatePanel = tab.incognito && input.observe === 'while-panel-open';
+			let response: AnalyzeVisibleTabOutput | null;
 			try {
-				response = await createQueuedAnalysisOutput(tab, snapshotStatus, session, timingTraceId);
+				response = waitForPrivatePanel ? null : await createQueuedAnalysisOutput(tab, snapshotStatus, session, timingTraceId);
 			} catch (error) {
 				await stopFailedFreshObservation(tab, session, 'create-queued-response');
 				endTimingSpan(totalSpan, { ok: false, failedAt: 'create-queued-response' });
 				throw error;
 			}
+
+			let followUp: ReturnType<Evidence['runIncrementalEvidencePasses']> | undefined;
 			if (remainingPasses.length > 0) {
-				void initialMatcher.registered.then(() => {
-					void runIncrementalEvidencePasses({
-						tab,
-						baseBatch: batchResponse.value,
-						passes: remainingPasses,
-						compiledRegistryArtifact,
-						snapshotStatus,
-						session,
-						timingTraceId,
-						workScope,
-						waitForPreviousMatcherCompletion: initialMatcher.completion,
-					});
-				});
-			}
-			else {
+				followUp = initialMatcher.registered.then(() => runIncrementalEvidencePasses({
+					tab,
+					baseBatch: batchResponse.value,
+					passes: remainingPasses,
+					compiledRegistryArtifact,
+					snapshotStatus,
+					session,
+					timingTraceId,
+					workScope,
+					waitForPreviousMatcherCompletion: initialMatcher.completion,
+				}));
+			} else {
 				void initialMatcher.completion.finally(() => dependencies.matcher.releaseLifecycle(workScope.lifecycleId));
 			}
+
+			if (!response) {
+				// Return the promise so finally releases collection ownership at the usual
+				// point. Matcher/evidence owners keep their own cancellation scopes.
+				const signal = workScope.controller.signal;
+				return privatePanelResult(workScope, initialMatcher.completion, followUp).then(async (result) => {
+					const current = !signal.aborted && await canSaveMatcher(tab, batchResponse.value.target.url) && !signal.aborted;
+					if (!current) result = errorResponse('VALIDATION_ERROR', 'The page changed before private analysis finished.');
+					else if (!result.ok) await stopFailedFreshObservation(tab, session, 'private-panel-matcher');
+					endTimingSpan(totalSpan, {
+						ok: result.ok,
+						returnedImmediately: false,
+						returnedResultCount: result.ok ? result.value.analysis.results.length : 0,
+					});
+					return result;
+				});
+			}
+
 			endTimingSpan(totalSpan, {
 				ok: true,
 				returnedImmediately: true,

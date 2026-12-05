@@ -375,6 +375,94 @@ describe('background matcher publication', { concurrent: false }, () => {
 		}
 	});
 
+	it('returns the completed private panel result without writing replay, snapshots, or matcher records', async () => {
+		const harness = await loadBackgroundApiHarness({
+			tab: { ...HTTP_TAB, incognito: true }, matcherPersistence: 'browser',
+		});
+		const result = await harness.api.analyzeVisibleTab({
+			target: { ...VISIBLE_TAB_TARGET, incognito: true }, mode: 'refresh', observe: 'while-panel-open',
+		});
+		expect(result).toMatchObject({
+			ok: true,
+			value: { analysis: { url: HTTP_TAB.url }, replayTrace: { completedMode: 'event' } },
+		});
+		if (result.ok) expect(result.value.enrichment?.status).not.toBe('pending');
+		expect(harness.mocks.runMatcherJob).toHaveBeenCalled();
+		expect(harness.mocks.saveDetectionSessionSnapshot).not.toHaveBeenCalled();
+		expect(harness.mocks.saveReplayTrace).not.toHaveBeenCalled();
+		expect(harness.storage.local.set).not.toHaveBeenCalled();
+		expect([...harness.storage.values]).toEqual([]);
+	});
+
+	it('bounds the private panel result when an owned matcher never replies', async () => {
+		const matching = makeDeferred<MatcherJobRunResult>();
+		const harness = await loadBackgroundApiHarness({
+			tab: { ...HTTP_TAB, incognito: true }, matcherPersistence: 'browser',
+		});
+		vi.useFakeTimers();
+		harness.mocks.runMatcherJob.mockImplementationOnce(() => matching.promise);
+		const response = harness.api.analyzeVisibleTab({
+			target: { ...VISIBLE_TAB_TARGET, incognito: true }, mode: 'refresh', observe: 'while-panel-open',
+		});
+		try {
+			await vi.waitFor(() => expect(harness.mocks.runMatcherJob).toHaveBeenCalledOnce());
+			await vi.advanceTimersByTimeAsync(10_000);
+			await expect(response).resolves.toMatchObject({ ok: false, failure: { code: 'ANALYSIS_TIMEOUT' } });
+			expect(harness.storage.local.set).not.toHaveBeenCalled();
+		} finally {
+			harness.runtime.onTabNavigation(7);
+			const request = harness.mocks.runMatcherJob.mock.calls[0]?.[0];
+			if (request) matching.resolve(makeMatcherRunResult(request));
+		}
+	});
+
+	it('delivers only the newer private result when Refresh replaces work for the same URL', async () => {
+		const olderMatcher = makeDeferred<MatcherJobRunResult>();
+		const harness = await loadBackgroundApiHarness({
+			tab: { ...HTTP_TAB, incognito: true }, matcherPersistence: 'browser',
+		});
+		harness.mocks.runMatcherJob.mockImplementationOnce(() => olderMatcher.promise);
+		const refresh = () => harness.api.analyzeVisibleTab({
+			target: { ...VISIBLE_TAB_TARGET, incognito: true }, mode: 'refresh', observe: 'while-panel-open',
+		});
+
+		const older = refresh();
+		await vi.waitFor(() => expect(harness.mocks.runMatcherJob).toHaveBeenCalledOnce());
+		const current = refresh();
+		await expect(older).resolves.toMatchObject({ ok: false, failure: { code: 'VALIDATION_ERROR' } });
+		await expect(current).resolves.toMatchObject({
+			ok: true,
+			value: { analysis: { url: HTTP_TAB.url }, replayTrace: { completedMode: 'event' } },
+		});
+		const badgeCount = harness.mocks.setBadge.mock.calls.length;
+		olderMatcher.resolve(makeMatcherRunResult(harness.mocks.runMatcherJob.mock.calls[0]![0]));
+		await vi.waitFor(() => expect(harness.mocks.logEvent).toHaveBeenCalledWith(
+			'analysis-queued-persist-failed', expect.objectContaining({ code: 'VALIDATION_ERROR' }),
+		));
+		expect(harness.mocks.setBadge).toHaveBeenCalledTimes(badgeCount);
+		expect(harness.storage.local.set).not.toHaveBeenCalled();
+	});
+
+	it('withholds the private panel result when its document is revoked before the matcher completes', async () => {
+		const matching = makeDeferred<MatcherJobRunResult>();
+		const harness = await loadBackgroundApiHarness({
+			tab: { ...HTTP_TAB, incognito: true }, matcherPersistence: 'browser',
+		});
+		harness.mocks.runMatcherJob.mockImplementationOnce(() => matching.promise);
+		const response = harness.api.analyzeVisibleTab({
+			target: { ...VISIBLE_TAB_TARGET, incognito: true }, mode: 'refresh', observe: 'while-panel-open',
+		});
+		await vi.waitFor(() => expect(harness.mocks.runMatcherJob).toHaveBeenCalledOnce());
+		harness.runtime.onTabNavigation(7);
+		await expect(response).resolves.toMatchObject({ ok: false, failure: { code: 'VALIDATION_ERROR' } });
+		matching.resolve(makeMatcherRunResult(harness.mocks.runMatcherJob.mock.calls[0]![0]));
+		await vi.waitFor(() => expect(harness.mocks.logEvent).toHaveBeenCalledWith(
+			'analysis-queued-persist-failed', expect.objectContaining({ code: 'VALIDATION_ERROR' }),
+		));
+		expect(harness.mocks.saveDetectionSessionSnapshot).not.toHaveBeenCalled();
+		expect(harness.storage.local.set).not.toHaveBeenCalled();
+	});
+
 	it('does not persist a private job canceled during navigation or its late completion', async () => {
 		const matching = makeDeferred<MatcherJobRunResult>();
 		const harness = await loadBackgroundApiHarness({

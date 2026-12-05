@@ -170,7 +170,7 @@ export interface IncrementalEvidencePassRun {
 	/** Cancelable document owner and matcher lifecycle lease shared with the initial pass. */
 	readonly workScope: TabDocumentWorkScope;
 	/** Matcher completion that enrichment matching must not overlap. */
-	readonly waitForPreviousMatcherCompletion?: Promise<void>;
+	readonly waitForPreviousMatcherCompletion?: Promise<ExtensionResult<AnalyzeVisibleTabOutput>>;
 }
 
 /**

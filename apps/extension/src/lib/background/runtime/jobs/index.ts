@@ -58,7 +58,7 @@ export interface Type {
 	readonly evidence?: DetectionEvidenceState;
 	readonly timingTraceId?: string;
 	readonly workScope?: TabDocumentWorkScope;
-}) => { readonly registered: Promise<void>; readonly completion: Promise<void> };
+}) => { readonly registered: Promise<void>; readonly completion: Promise<ExtensionResult<AnalyzeVisibleTabOutput>> };
 	readonly forgetPendingMatcherPersistence: (tabId: number) => void;
 }
 
@@ -108,7 +108,7 @@ export function create(dependencies: Dependencies): Type {
 		readonly evidence?: DetectionEvidenceState;
 		readonly timingTraceId?: string;
 		readonly workScope?: TabDocumentWorkScope;
-	}): { readonly registered: Promise<void>; readonly completion: Promise<void> } {
+	}): { readonly registered: Promise<void>; readonly completion: Promise<ExtensionResult<AnalyzeVisibleTabOutput>> } {
 		beginPendingMatcherPersistence(input.tab.id);
 		/** Reserve the admission promise's resolver before executor wiring; callers use it to order later evidence passes. */
 		let resolveRegistered: () => void = () => undefined;
@@ -135,13 +135,14 @@ export function create(dependencies: Dependencies): Type {
 					code: response.failure.code,
 					...(!input.tab.incognito && { message: response.failure.message }),
 				});
-				return;
+				return response;
 			}
 
 			logBackgroundEvent('analysis-queued-persist-complete', {
 				...summarizeTab(input.tab),
 				resultCount: response.value.analysis.results.length,
 			});
+			return response;
 		}, (error) => {
 			logBackgroundEvent('analysis-queued-persist-threw', {
 				...summarizeTab(input.tab),
@@ -150,6 +151,7 @@ export function create(dependencies: Dependencies): Type {
 					: { message: error instanceof Error ? error.message : 'Queued matcher persistence failed.' }),
 			});
 			resolveRegistered();
+			return errorResponse('UNKNOWN', 'The matcher could not finish this analysis.');
 		}).finally(() => {
 			endPendingMatcherPersistence(input.tab.id);
 			flushDeferredObservationRefreshesForTab(input.tab.id);

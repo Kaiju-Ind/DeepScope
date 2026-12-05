@@ -1,6 +1,7 @@
 import type { CollectionEvidencePass } from "@deepscope/detection/collection/plan";
 
 import { RpcTimeoutError, withTimeout } from "../../messaging/rpc.ts";
+import type { AnalyzeVisibleTabOutput } from "../../messaging/index.ts";
 
 import { errorResponse, type ExtensionResult } from "../../messaging/result.ts";
 
@@ -27,7 +28,7 @@ export interface Dependencies {
 
 /** Operations owned by this runtime instance; state remains private to its factory. */
 export interface Type {
-	readonly runIncrementalEvidencePasses: (input: IncrementalEvidencePassRun) => Promise<void>;
+	readonly runIncrementalEvidencePasses: (input: IncrementalEvidencePassRun) => Promise<ExtensionResult<AnalyzeVisibleTabOutput> | undefined>;
 }
 
 /** Create one evidence owner for the background context. */
@@ -49,7 +50,7 @@ export function create(dependencies: Dependencies): Type {
 	 * first paint unblocked without running a full terminal pipeline for every
 	 * expensive evidence surface.
 	 */
-	async function runIncrementalEvidencePasses(input: IncrementalEvidencePassRun): Promise<void> {
+	async function runIncrementalEvidencePasses(input: IncrementalEvidencePassRun): Promise<ExtensionResult<AnalyzeVisibleTabOutput> | undefined> {
 		const signal = input.workScope.controller.signal;
 		let currentBatch = getObservationRefreshBaseline(input.tab.id, input.session) ?? input.baseBatch;
 		const completedPassIds: CollectionEvidencePass['id'][] = [];
@@ -148,7 +149,7 @@ export function create(dependencies: Dependencies): Type {
 				timingTraceId: input.timingTraceId,
 				workScope: input.workScope,
 			});
-			await matcher.completion;
+			return await matcher.completion;
 		} catch (error) {
 			if (signal.aborted) {
 				logBackgroundEvent('evidence-passes-canceled', {
