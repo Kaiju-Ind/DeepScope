@@ -36,7 +36,7 @@ Always read [.agents/guides/software-quality.md](.agents/guides/software-quality
 | Plan or restructure work, move toward the monorepo layout        | `plan-changes`, `refactor-code`                          | [Handbook](docs/kaiju/handbook/README.md)                                          |
 | Extension contexts, manifests, messaging, badge, storage areas   | `build-extensions`                                       | [Platform readiness](docs/kaiju/platforms/README.md)                               |
 | Scan jobs, scheduler, queue, recovery after a background unload  | `build-workflows`, `use-kaiju-utils`, `use-utils`                           | [Agent execution](docs/kaiju/agents/README.md)                                     |
-| Vendored utilities (`@utils/*`), `tools/utils/sync.ts`           | `use-utils`                                              | [Vendored packages](docs/kaiju/platforms/01-private-tooling-packages-and-runnable-artifacts.md) |
+| Local utilities (`@utils/*`), `tools/utils/sync.ts`              | `use-utils`                                              | [Utility sources](utils/README.md) |
 | Panel UI (side panel, sidebar, popup, full page, options)        | `build-web`, `build-web-apps`, `design-interfaces`       |                                                                                   |
 | `src/ui` primitives, accessibility                               | `shadcn`, `accessibility`                                |                                                                                   |
 | Registry catalog, compiler, artifacts and matcher                | `build-libraries`, `benchmark-code`                      | [Engineering and CI](docs/kaiju/engineering/README.md)                             |

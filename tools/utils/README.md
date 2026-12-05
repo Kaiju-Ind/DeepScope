@@ -1,4 +1,7 @@
-# Vendored Utils generation
+# Historical selective Utils copy
+
+For current complete package updates, use [the utility guide](../../utils/README.md).
+The sync script refuses a destination that contains a complete package copy.
 
 This private Node/TypeScript workspace package owns `sync.ts`. It reads the
 actual adopted entries, upstream revisions, overlays and dependency pins in

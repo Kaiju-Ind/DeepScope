@@ -2,47 +2,29 @@
 
 ## Decision
 
-Keep the current, explicitly recorded Kaiju Utils source closure in `utils/`
-while the extension requires a reviewer to rebuild its source archive without
-private package credentials. Use the current `use-kaiju-utils` guidance to
-assess published packages. The retained `use-utils` skill owns this repository's
-existing sync mechanism; it does not redefine upstream publication policy.
+Include complete Kaiju Utils package directories for the extension's active
+utility dependencies. Keep the upstream manifests and source unchanged and
+resolve extension imports through local workspace aliases. The
+[utility guide](../../utils/README.md) maps the callers to the source paths
+and records how to update the copies.
 
-`utils/sync.json` records the exact upstream base, the selected overlay, adopted
-public entries and dependency pins. `tools/utils/sync.ts` resolves the complete
-reachable source and test closure, writes attribution and applies recorded
-patches. Read `utils/README.md` before changing those inputs. The extension
-already imports the Result, context, duration, disposal, scheduler, pool,
-worker, workflow and activity capabilities from that closure.
+DeepScope's Firefox source archive must rebuild with a frozen install and
+without private registry credentials. Qualify a proposed dependency change
+from the extracted archive as well as the regular checkout. Keep the exact
+upstream revisions, notices, package exports and the actual consuming
+browser behavior visible in review. A future move to published packages
+depends on that same reviewer build.
 
-## Why source is still required
-
-The current extension and source archive use only public npm dependencies and
-workspace sources. A private registry dependency would add a credential to a
-clean reviewer build. Copying an import name cannot remove that requirement,
-and replacing the vendored revision with a newer local Utils checkout would
-silently change runtime behavior and the recorded lineage.
-
-The current options are:
-
-| Option | Required evidence |
-| --- | --- |
-| Retain the recorded source closure | Reproduce sync from its exact base and overlay, keep licensing and public exports, run the vendored tests and all consuming browser gates. |
-| Use exact published package releases directly | Verify each release and narrow export, prove installation in the required reviewer environment, and verify the complete resolved consumer graph. Private credentials must not become a hidden source-build prerequisite. |
-| Include reviewed published artifacts in the source delivery | Confirm that the store accepts the artifact and source arrangement, include complete corresponding source and licensing, and prove a clean credential-free rebuild. |
-
-A change to the source-build contract is a concrete maintainer decision. It
-must name the selected publication versions, credential or redistribution
-requirements, rebuild mechanism and browser acceptance. Until that decision
-has evidence, preserve the current closure. This is a present integration
-constraint, not a permanent ban on published Kaiju Utils.
+Older selective copies and browser-specific utilities remain in the repository.
+The historical `tools/utils/sync.ts` recipe records the older revision and
+overlay. It refuses to overwrite a complete package directory.
 
 ## Separate wire and collection contracts
 
-The extension RPC already uses the vendored Result envelope. Its failure
+The extension RPC already uses the local Result envelope. Its failure
 payload is a serializable `code`, `message` and optional `stack`. Portable
 `AnalysisFailure` owns that data shape, while `messaging/failure.ts` owns the
-extension's allowed codes and conversion policy. The vendored Failure
+extension's allowed codes and conversion policy. The upstream Failure
 occurrence is an Error with a validated definition and its own encoding.
 Replacing the payload would require a deliberate message, snapshot and replay
 migration, not a file move.

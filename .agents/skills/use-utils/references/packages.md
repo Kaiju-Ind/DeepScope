@@ -1,12 +1,8 @@
-# Vendored utility package map
+# Historical selective utility package map
 
-Find the owner of a need here, then read the package README beside the code. Every package is a pnpm workspace
-package `@utils/<package>` under [`utils/`](../../../../utils/README.md), copied from Kaiju-Ind/Utils with the upstream
-`@kaiju-ind/*` names rewritten. Every subpath below is a public `exports` entry of the vendored `package.json`; read
-that file before importing, because only the subpaths that DeepScope adopted were copied.
-
-"Adopted" packages are dependencies of the root `package.json`. "Transitive" packages are present only because
-adopted code imports them; depend on one directly only after adding it to `utils/sync.json#entries` and resyncing.
+Start with [the current utility guide](../../../../utils/README.md) and the
+package manifest. The table below describes the retained selective workspace
+only. The extension resolves its dependencies through complete copies.
 
 ## Lifetime, control and cleanup
 
