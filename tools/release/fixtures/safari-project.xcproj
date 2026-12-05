@@ -1,0 +1,25 @@
+{
+  "default-configuration": "Release",
+  "configurations": ["Debug", "Release"],
+  "targets": [
+    {
+      "name": "DeepScope",
+      "product-type": "application",
+      "build-settings": {
+        "PRODUCT_BUNDLE_IDENTIFIER": "local.deepscope.DeepScope"
+      }
+    },
+    {
+      "name": "DeepScope Extension",
+      "product-type": "app-extension",
+      "build-settings": {
+        "MACOSX_DEPLOYMENT_TARGET": "12.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "local.deepscope.DeepScope.Extension"
+      }
+    }
+  ],
+  "build-settings": {
+    "MACOSX_DEPLOYMENT_TARGET": "27.2",
+    "SDKROOT": "macosx"
+  }
+}

@@ -1,0 +1,79 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  objectVersion = 77;
+  objects = {
+    AAAAAAAAAAAAAAAAAAAAAAA1 = {
+      isa = PBXProject;
+      buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAB1;
+      targets = (AAAAAAAAAAAAAAAAAAAAAAA2, AAAAAAAAAAAAAAAAAAAAAAA3);
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA2 = {
+      isa = PBXNativeTarget;
+      name = DeepScope;
+      productType = "com.apple.product-type.application";
+      buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAB2;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAA3 = {
+      isa = PBXNativeTarget;
+      name = "DeepScope Extension";
+      productType = "com.apple.product-type.app-extension";
+      buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAAB3;
+    };
+    AAAAAAAAAAAAAAAAAAAAAAB1 = {
+      isa = XCConfigurationList;
+      buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAC1, AAAAAAAAAAAAAAAAAAAAAAC2);
+    };
+    AAAAAAAAAAAAAAAAAAAAAAB2 = {
+      isa = XCConfigurationList;
+      buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAC3, AAAAAAAAAAAAAAAAAAAAAAC4);
+    };
+    AAAAAAAAAAAAAAAAAAAAAAB3 = {
+      isa = XCConfigurationList;
+      buildConfigurations = (AAAAAAAAAAAAAAAAAAAAAAC5, AAAAAAAAAAAAAAAAAAAAAAC6);
+    };
+    AAAAAAAAAAAAAAAAAAAAAAC1 = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = {
+        MACOSX_DEPLOYMENT_TARGET = 27.1;
+        SDKROOT = macosx;
+      };
+    };
+    AAAAAAAAAAAAAAAAAAAAAAC2 = {
+      isa = XCBuildConfiguration;
+      name = Release;
+      buildSettings = {
+        MACOSX_DEPLOYMENT_TARGET = 27.1;
+        SDKROOT = macosx;
+      };
+    };
+    AAAAAAAAAAAAAAAAAAAAAAC3 = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = local.deepscope.DeepScope; };
+    };
+    AAAAAAAAAAAAAAAAAAAAAAC4 = {
+      isa = XCBuildConfiguration;
+      name = Release;
+      buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = local.deepscope.DeepScope; };
+    };
+    AAAAAAAAAAAAAAAAAAAAAAC5 = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = {
+        MACOSX_DEPLOYMENT_TARGET = "12.0";
+        PRODUCT_BUNDLE_IDENTIFIER = local.deepscope.DeepScope.Extension;
+      };
+    };
+    AAAAAAAAAAAAAAAAAAAAAAC6 = {
+      isa = XCBuildConfiguration;
+      name = Release;
+      buildSettings = {
+        MACOSX_DEPLOYMENT_TARGET = 12.0;
+        PRODUCT_BUNDLE_IDENTIFIER = local.deepscope.DeepScope.Extension;
+      };
+    };
+  };
+  rootObject = AAAAAAAAAAAAAAAAAAAAAAA1;
+}
