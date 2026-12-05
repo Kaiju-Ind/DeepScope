@@ -96,21 +96,6 @@ export function create(dependencies: Dependencies): Type {
     });
   }
 
-  /** Analyze the currently visible identity through the guarded tab-specific path. */
-  async function loadAnalysis(options: {
-    input: AnalysisCommandInputType;
-    resetLateMarkers?: boolean;
-    source: "initial" | "manual" | "auto";
-  }) {
-    const identity = visibleTabIdentity();
-    if (!identity) {
-      setErrorMessage("No inspectable visible tab is available for analysis.");
-      return;
-    }
-
-    await loadAnalysisForTab(identity, options);
-  }
-
   /** Own one analysis request for an exact visible tab identity. */
   async function loadAnalysisForTab(identity: VisibleTabIdentity, options: {
     input: AnalysisCommandInputType;
@@ -256,15 +241,16 @@ export function create(dependencies: Dependencies): Type {
     }
   }
 
-  /** Start a fresh observation-backed analysis for the visible tab. */
+  /** Refresh the inspectable tab. Targeting owns recovery when no tab is available. */
   async function refreshObservation() {
+    const identity = visibleTabIdentity();
+    if (!identity) return;
     if (analysisRequestInFlight()) {
-      const identity = visibleTabIdentity();
-      if (identity) queueManualRefresh(identity);
+      queueManualRefresh(identity);
       return;
     }
 
-    await loadAnalysis({
+    await loadAnalysisForTab(identity, {
       input: {
         mode: "refresh",
         observe: "while-panel-open",
