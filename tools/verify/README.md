@@ -149,6 +149,12 @@ full event timeline to every result (failures always include it). Scenarios
 marked "informational" always pass and record what happened. The exit code is
 non-zero when any scenario fails. Real-site scenarios need network access.
 
+`background-tab` requires a completed inactive fixture to have no saved result
+or badge. After activation it must show the fixture's Docusaurus result.
+`--only spa` runs independently. It activates the fixture, changes its route
+with pushState, and requires a Docusaurus result for that exact new URL. The
+badge sampled immediately after pushState is part of the report.
+
 `permission-revoked` first verifies that the local WordPress fixture scans
 with access enabled. It then revokes website access and navigates the same
 tab to a fresh fixture URL. The check requires a permission-denied event for
