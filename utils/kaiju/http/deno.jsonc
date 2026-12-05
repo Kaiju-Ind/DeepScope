@@ -1,0 +1,66 @@
+{
+	"name": "@kaiju-ind/http",
+	"version": "1.0.4",
+	"publish": {
+		"exclude": [
+			"**/*.test.ts",
+			"**/*.bench.ts",
+			"**/fixtures/**"
+		]
+	},
+	"exports": {
+		".": "./mod.ts",
+		"./cookie": "./cookie/mod.ts",
+		"./client": "./client/mod.ts",
+		"./problem": "./problem/mod.ts",
+		"./problem/testing": "./problem/testing/mod.ts",
+		"./request": "./request/mod.ts",
+		"./webhook": "./webhook/mod.ts",
+		"./webhook/standard": "./webhook/standard.ts",
+		"./response": "./response/mod.ts",
+		"./response/body": "./response/body.ts",
+		"./response/types": "./response/types.ts",
+		"./response/headers": "./response/headers.ts",
+		"./response/completion": "./response/completion.ts",
+		"./response/http": "./response/http.ts",
+		"./response/status": "./response/status.ts",
+		"./problem/types": "./problem/types.ts",
+		"./request/types": "./request/types.ts",
+		"./headers": "./headers.ts",
+		"./retry": "./retry.ts",
+		"./signature": "./signature/mod.ts",
+		"./events": "./events.ts"
+	},
+	"imports": {
+		"@standard-schema/spec": "jsr:@standard-schema/spec@^1.1.0",
+		"@std/encoding": "jsr:@std/encoding@^1.0.11",
+		"@std/http": "jsr:@std/http@^1.1.3"
+	},
+	"license": "MIT",
+	"tasks": {
+		"check": "deno check --frozen .",
+		"test": "node ../../tools/testing/run.ts deno .",
+		"test:deno": "node ../../tools/testing/run.ts deno .",
+		"test:node": "node ../../tools/testing/run.ts node .",
+		"test:bun": "node ../../tools/testing/run.ts bun .",
+		"build": "node ../../tools/packages/npm.ts member http",
+		"bench": "deno run --frozen -A ../../tools/bench/measure.ts --suite=packages",
+		"bench:check": "deno run --frozen --allow-read --allow-env=__MINIMATCH_TESTING_PLATFORM__ --allow-run ../../tools/bench/check.ts --check --suite=packages"
+	},
+	"permissions": {
+		"test": {},
+		"bench": {
+			"env": [
+				"NODE_DISABLE_COLORS",
+				"NO_COLOR",
+				"FORCE_COLOR"
+			]
+		}
+	},
+	"test": {
+		"exclude": [
+			"**/*.types.test.ts",
+			"**/types.test.ts"
+		]
+	}
+}

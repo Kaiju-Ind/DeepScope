@@ -1,0 +1,80 @@
+# `@kaiju-ind/http/problem`
+
+A gallery tries to open a saved picture and gets `404`. Is the picture missing, or did the app request a URL this
+server does not support? The HTTP status says the request found nothing. A named problem in the response lets the
+gallery recognize “picture missing” and give the person a useful next step.
+
+A **status** is HTTP's numeric result, such as 200 for success or 404 for a missing resource. A **problem body** adds
+machine-readable information to a rejected request. Its stable `type` tells client code which case occurred; `detail`
+explains this particular occurrence to a person. Keep internal stack traces and secrets out of that public body.
+
+```text
+Application result
+  found   -> declared success response
+  missing -> problem.create(Missing) -> body + 404 -> server sends problem JSON
+```
+
+Read the branches as application decisions. The missing branch produces a named problem with a status, title and
+optional safe detail. The server sends it as an HTTP response. The problem type URL identifies the kind of rejection;
+creating it does not fetch that URL or create a documentation page.
+
+## Give a missing record a useful HTTP answer
+
+Give a missing asset a stable problem type and a 404 response. The diagnostic detail explains this occurrence, while the
+type URL lets a caller recognize the failure independently of its wording.
+
+After the [checkout setup](../../../README.md#work-on-the-repository), run `mise run prepare` from the root.
+Save the next complete TypeScript block as
+`example.ts` at that root, then run `mise exec -- deno run example.ts`.
+
+```ts runnable
+import * as problem from '@kaiju-ind/http/problem';
+import { toHeaders } from '@kaiju-ind/http/response';
+
+// Declare one reusable missing-asset rule.
+const Missing = problem.define({
+	id: 'asset.missing',
+	type: problem.url('https://problems.invalid/v1', 'asset-missing'),
+	status: 404,
+	title: 'Asset missing',
+	description: 'The asset could not be found.',
+});
+
+// Build the declared problem body and use its HTTP status when creating the actual Response.
+const [body, status, headers] = problem.create(Missing, { detail: 'No asset has that ID.' });
+console.log(status, body.type);
+
+// Preserve generated and application headers, including the default no-store policy.
+const outgoing = Response.json(body, { status, headers: toHeaders(headers) });
+console.log(outgoing.headers.get('cache-control'));
+console.log(await outgoing.text());
+```
+
+Expected output:
+
+```text output
+404 https://problems.invalid/v1/asset-missing
+no-store
+{"type":"https://problems.invalid/v1/asset-missing","title":"Asset missing","status":404,"detail":"No asset has that ID."}
+```
+
+The demo defines the missing-asset rejection once, then creates one occurrence with the detail `No asset has that ID.`.
+The logical result contains body, HTTP status and headers. Printing `404` and the type URL shows two stable facts a
+caller can use to choose a missing-asset screen or recovery action. The native Response preserves all returned headers;
+`no-store` confirms that the default cache policy survived conversion. The last line reads its exact JSON. No network
+connection is made and no internal exception is exposed.
+
+You can send this value without a service compiler. Its JSON contains `type`, `title`, `status` and the supplied
+`detail`; it does not contain an exception stack.
+
+## Choose adjacent capabilities
+
+Use Problem for an expected HTTP rejection with a declared wire shape. Result Failure names domain rejection
+independently of HTTP, while Fault projects unexpected exceptions into diagnostics.
+
+The [package choice map](../README.md#choose-an-entry-point) lists the other public entries and when to use them.
+
+## Read further
+
+Continue in the [numbered guide](https://github.com/okikio/utils/blob/main/docs/http/04-problem.md) for composition,
+ownership, and failure behavior.
