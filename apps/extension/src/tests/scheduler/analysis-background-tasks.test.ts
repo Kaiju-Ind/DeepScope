@@ -29,15 +29,27 @@ function foregroundWork(): AnalysisWorkType {
 	};
 }
 
-async function load() {
+async function load({ hasDurableBackground = false } = {}) {
 	vi.resetModules();
 	let foregroundQueued = true;
+	let backgroundQueued = hasDurableBackground;
 	const order: string[] = [];
 	vi.doMock('../../lib/scheduler/database.ts', () => ({
 		claim: vi.fn(async (input: { minPriorityRank?: number }) => {
 			if (foregroundQueued && (input.minPriorityRank ?? 0) <= 1) {
 				foregroundQueued = false;
 				return foregroundWork();
+			}
+			if (backgroundQueued && input.minPriorityRank === 2) {
+				backgroundQueued = false;
+				return {
+					...foregroundWork(),
+					id: 'durable-background',
+					tabId: 8,
+					priority: 'background',
+					priorityRank: 2,
+					claimToken: 'claim-background',
+				};
 			}
 			return undefined;
 		}),
@@ -53,9 +65,15 @@ async function load() {
 	const analysis = await import('../../lib/scheduler/analysis/index.ts');
 	const log = vi.fn();
 	const scheduler = analysis.create({
-		resolveTarget: vi.fn(async () => ({ ok: true as const, value: {} as never })),
-		analyze: vi.fn(async () => {
-			order.push('foreground-analysis');
+		resolveTarget: vi.fn(async (work: AnalysisWorkType) => ({
+			ok: true as const,
+			value: {
+				tabId: work.tabId, windowId: work.windowId, frameId: 0, url: 'https://example.com/',
+				hostname: 'example.com', originHash: 'origin', urlHash: 'url', incognito: false,
+			},
+		})),
+		analyze: vi.fn(async ({ target }) => {
+			order.push(target.tabId === 8 ? 'durable-background-analysis' : 'foreground-analysis');
 			return { ok: false as const, failure: { code: 'VALIDATION_ERROR' as const, message: 'fixture' } };
 		}),
 		log,
@@ -80,6 +98,36 @@ describe('analysis scheduler background tasks', { concurrent: false }, () => {
 		await Promise.all([refresh, duplicate]);
 
 		expect(order).toEqual(['foreground-analysis', 'refresh']);
+	});
+
+	it('gives durable background analysis a turn during a continuing refresh chain', async () => {
+		const { scheduler, order } = await load({ hasDurableBackground: true });
+		await scheduler.reconcile();
+
+		const refreshCount = 12;
+		const queuedRefreshes: Promise<void>[] = [];
+		const lastRefresh = Promise.withResolvers<void>();
+		function enqueueRefresh(index: number): void {
+			queuedRefreshes.push(scheduler.runBackground({
+				key: 'refresh:7',
+				tabId: 7,
+				async run() {
+					order.push(`refresh:${index}`);
+					if (index + 1 < refreshCount) enqueueRefresh(index + 1);
+					else lastRefresh.resolve();
+				},
+			}));
+		}
+		enqueueRefresh(0);
+		scheduler.resume();
+		await lastRefresh.promise;
+		await Promise.all(queuedRefreshes);
+		await vi.waitFor(() => expect(order).toContain('durable-background-analysis'));
+
+		expect(order[0]).toBe('foreground-analysis');
+		expect(order.indexOf('durable-background-analysis'), 'durable work receives a turn after at most eight refreshes')
+			.toBeLessThanOrEqual(9);
+		expect(order.filter((entry) => entry.startsWith('refresh:'))).toHaveLength(refreshCount);
 	});
 
 	it('queues another refresh for the same key once the running refresh took its turn', async () => {

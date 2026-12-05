@@ -15,6 +15,7 @@ export type { BackgroundTaskInput } from './background.ts';
 
 const MAX_PENDING_ANALYSES = 256;
 const CLAIM_CLEANUP_ATTEMPTS = 3;
+const BACKGROUND_REFRESH_BURST_LIMIT = 8;
 
 export interface AnalysisSchedulerOptions {
 	/** Resolve the current browser document for one persisted hashed identity. */
@@ -90,6 +91,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 	const activeTabByWindow = new Map<number, number>();
 	const tabCleanup = fence.create<number>();
 	let foregroundDispatches = 0;
+	let backgroundRefreshDispatches = 0;
 	let draining: Promise<void> | undefined;
 	/** A `drain()` joined a running lane, which must claim again (or restart) before it stops. */
 	let wake = false;
@@ -124,6 +126,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 				}
 				if (next.kind === 'background') {
 					foregroundDispatches = 0;
+					backgroundRefreshDispatches += 1;
 					await backgroundTasks.run(next.task);
 					continue;
 				}
@@ -145,25 +148,37 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 	/**
 	 * Choose the next unit of lane work.
 	 *
-	 * Interactive and foreground analyses (ranks 0-1) go first. In-memory background
-	 * tasks run before durable background/maintenance analyses because they are
-	 * small and already deduplicated per session. After a bounded foreground burst,
-	 * lower-priority work receives one turn so background tabs keep progressing.
+	 * Interactive and foreground analyses normally go first. The foreground burst
+	 * limit gives lower-priority work a turn. Once that foreground check is done,
+	 * small in-memory refreshes can run ahead of durable background work for at
+	 * most one refresh burst before the scheduler checks durable work again.
 	 */
 	async function claimNext(browserSessionId: string): Promise<NextWork | undefined> {
 		if (foregroundDispatches >= fairness.FOREGROUND_BURST_LIMIT) {
-			const lowerPriority = await claimRange(browserSessionId, 2, 3);
-			if (lowerPriority) return { kind: 'analysis', work: lowerPriority };
+			const lowerPriority = await claimBackgroundAnalysis(browserSessionId);
+			if (lowerPriority) return lowerPriority;
 			const task = backgroundTasks.take();
 			if (task) return { kind: 'background', task };
 		}
 
 		const urgent = await claimRange(browserSessionId, 0, 1);
 		if (urgent) return { kind: 'analysis', work: urgent };
+
+		const refreshBurstFinished = backgroundRefreshDispatches >= BACKGROUND_REFRESH_BURST_LIMIT;
+		if (refreshBurstFinished) {
+			const lowerPriority = await claimBackgroundAnalysis(browserSessionId);
+			if (lowerPriority) return lowerPriority;
+		}
 		const task = backgroundTasks.take();
 		if (task) return { kind: 'background', task };
-		const rest = await claimRange(browserSessionId, 2, 3);
-		return rest ? { kind: 'analysis', work: rest } : undefined;
+		return refreshBurstFinished ? undefined : claimBackgroundAnalysis(browserSessionId);
+	}
+
+	/** Start another refresh burst after checking for durable background work. */
+	async function claimBackgroundAnalysis(browserSessionId: string): Promise<NextWork | undefined> {
+		backgroundRefreshDispatches = 0;
+		const work = await claimRange(browserSessionId, 2, 3);
+		return work ? { kind: 'analysis', work } : undefined;
 	}
 
 	/** Claim analysis work for this scheduler owner within the selected priority range and browser session. */
