@@ -92,7 +92,7 @@ async function createScheduler(store: ReturnType<typeof mockDatabase>, analyze: 
 		createId: vi.fn(() => 'owner'),
 		get: vi.fn(async () => 'browser-session'),
 	}));
-	const analysis = await import('../../lib/scheduler/analysis.ts');
+	const analysis = await import('../../lib/scheduler/analysis/index.ts');
 	return { analysis, scheduler: analysis.create({
 		resolveTarget: vi.fn(async (work: AnalysisWorkType) => ({ ok: true as const, value: input(work.tabId).target })),
 		analyze: analyze as never,

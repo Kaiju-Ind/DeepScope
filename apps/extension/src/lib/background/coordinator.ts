@@ -19,7 +19,7 @@ import * as logging from '../diagnostics/logging.ts';
 
 import { diagnosticErrorType } from "@deepscope/detection/privacy/redaction";
 
-import * as analysisScheduler from '../scheduler/analysis.ts';
+import * as analysisScheduler from '../scheduler/analysis/index.ts';
 import * as matcherScheduler from '../scheduler/matcher/index.ts';
 import { BACKGROUND_RPC_NAMESPACE, createBackgroundServerAdapter, type BackgroundApi } from "../messaging/index.ts";
 import { browserDetectionPersistence } from "../persistence/index.ts";

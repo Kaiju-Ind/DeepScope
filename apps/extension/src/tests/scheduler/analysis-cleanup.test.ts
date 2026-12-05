@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AnalyzeVisibleTabInput } from "../../lib/messaging/analysis.ts";
 import { EXECUTION_SCHEMA_VERSION, type AnalysisWorkType } from "../../lib/scheduler/schema.ts";
-import type { AnalysisSchedulerOptions } from "../../lib/scheduler/analysis.ts";
+import type { AnalysisSchedulerOptions } from "../../lib/scheduler/analysis/index.ts";
 
 function input(): AnalyzeVisibleTabInput {
 	return {
@@ -58,7 +58,7 @@ async function load(
 		createId: vi.fn(() => 'analysis-owner'),
 		get: vi.fn(async () => 'browser-session'),
 	}));
-	const analysis = await import('../../lib/scheduler/analysis.ts');
+	const analysis = await import('../../lib/scheduler/analysis/index.ts');
 	const scheduler = analysis.create({
 		resolveTarget: vi.fn(async () => ({ ok: true as const, value: input().target })),
 		analyze,

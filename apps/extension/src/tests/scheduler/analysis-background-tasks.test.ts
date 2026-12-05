@@ -50,7 +50,7 @@ async function load() {
 		createId: vi.fn(() => 'analysis-owner'),
 		get: vi.fn(async () => 'browser-session-1'),
 	}));
-	const analysis = await import('../../lib/scheduler/analysis.ts');
+	const analysis = await import('../../lib/scheduler/analysis/index.ts');
 	const log = vi.fn();
 	const scheduler = analysis.create({
 		resolveTarget: vi.fn(async () => ({ ok: true as const, value: {} as never })),
@@ -80,6 +80,31 @@ describe('analysis scheduler background tasks', { concurrent: false }, () => {
 		await Promise.all([refresh, duplicate]);
 
 		expect(order).toEqual(['foreground-analysis', 'refresh']);
+	});
+
+	it('queues another refresh for the same key once the running refresh took its turn', async () => {
+		const { scheduler, order } = await load();
+		const started = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const first = scheduler.runBackground({
+			key: 'refresh:7',
+			tabId: 7,
+			async run() {
+				order.push('first');
+				started.resolve();
+				await release.promise;
+			},
+		});
+		await started.promise;
+
+		const next = scheduler.runBackground({ key: 'refresh:7', tabId: 7, run: async () => { order.push('next'); } });
+		const duplicate = scheduler.runBackground({ key: 'refresh:7', tabId: 7, run: async () => { order.push('duplicate'); } });
+		release.resolve();
+		await Promise.all([first, next, duplicate]);
+
+		expect(next).toBe(duplicate);
+		expect(next).not.toBe(first);
+		expect(order).toEqual(['foreground-analysis', 'first', 'next']);
 	});
 
 	it('reports a failed refresh to its caller and keeps the lane running', async () => {

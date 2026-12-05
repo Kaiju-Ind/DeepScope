@@ -28,7 +28,7 @@ async function loadHarness() {
 		get: vi.fn(async () => browserSessionId),
 	}));
 
-	const analysis = await import('../../lib/scheduler/analysis.ts');
+	const analysis = await import('../../lib/scheduler/analysis/index.ts');
 	const scheduler = analysis.create({ resolveTarget, analyze });
 	return { scheduler, analyze, resolveTarget, claim, recoverClaims, removeOtherSessions };
 }

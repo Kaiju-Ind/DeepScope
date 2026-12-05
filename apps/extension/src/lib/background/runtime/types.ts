@@ -14,7 +14,7 @@ import type { ObservationBatch } from "@deepscope/detection/observations";
 import type { ExtensionResult, ExtensionFailure } from "../../messaging/result.ts";
 import type { MatcherJobMode, MatcherJobTerminalReason, MatcherJobRecord, MatcherJobExecutorResult, MatcherJobObserver, MatcherJobRunResult, MatcherPartitionResult, RunMatcherJobRequest } from "../../matcher/index.ts";
 import type { BackgroundDetectionPersistence } from "../../persistence/ports.ts";
-import type { BackgroundTaskInput } from "../../scheduler/analysis.ts";
+import type { BackgroundTaskInput } from "../../scheduler/analysis/index.ts";
 
 import type { RuntimeTechnologyRegistryArtifact } from "@deepscope/detection/artifacts/runtime";
 

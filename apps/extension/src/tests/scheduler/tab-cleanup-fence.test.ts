@@ -63,7 +63,7 @@ describe('tab cleanup admission fence', { concurrent: false }, () => {
 			get: vi.fn(async () => 'browser-session-1'),
 		}));
 
-		const analysis = await import('../../lib/scheduler/analysis.ts');
+		const analysis = await import('../../lib/scheduler/analysis/index.ts');
 		const scheduler = analysis.create({ resolveTarget: vi.fn(), analyze: vi.fn() });
 		const cleanup = scheduler.cancelTab(7);
 		await settle();

@@ -1,14 +1,17 @@
-import type { AnalyzeVisibleTabInput, AnalyzeVisibleTabOutput, VisibleTabIdentity } from "../messaging/analysis.ts";
-import { errorResponse, type ExtensionResult } from "../messaging/result.ts";
+import type { AnalyzeVisibleTabInput, AnalyzeVisibleTabOutput, VisibleTabIdentity } from "../../messaging/analysis.ts";
+import { errorResponse, type ExtensionResult } from "../../messaging/result.ts";
 
-import * as database from './database.ts';
-import * as fairness from './fairness.ts';
-import * as generation from '../../utils/generation.ts';
-import * as lane from './lane.ts';
-import * as priority from './priority.ts';
-import * as session from './session.ts';
-import * as fence from '../../utils/fence.ts';
-import { AnalysisWorkSchema, EXECUTION_SCHEMA_VERSION, type AnalysisSourceType, type AnalysisWorkType, type WorkType } from "./schema.ts";
+import * as background from './background.ts';
+import * as database from '../database.ts';
+import * as fairness from '../fairness.ts';
+import * as generation from '../../../utils/generation.ts';
+import * as lane from '../lane.ts';
+import * as priority from '../priority.ts';
+import * as session from '../session.ts';
+import * as fence from '../../../utils/fence.ts';
+import { AnalysisWorkSchema, EXECUTION_SCHEMA_VERSION, type AnalysisSourceType, type AnalysisWorkType, type WorkType } from '../schema.ts';
+
+export type { BackgroundTaskInput } from './background.ts';
 
 const MAX_PENDING_ANALYSES = 256;
 const CLAIM_CLEANUP_ATTEMPTS = 3;
@@ -22,22 +25,6 @@ export interface AnalysisSchedulerOptions {
 	readonly log?: (event: string, details?: Record<string, unknown>) => void;
 }
 
-/**
- * In-memory background work that shares the analysis lane but has no durable record.
- *
- * Live observation refreshes use this. They are cheap to lose: after a service
- * worker restart the next page mutation schedules another refresh, so persisting
- * them would only add page-derived session ids to IndexedDB.
- */
-export interface BackgroundTaskInput {
-	/** Deduplication key; a second task with the same key joins the queued one. */
-	readonly key: string;
-	/** Tab whose closure or navigation cancels the task. */
-	readonly tabId: number;
-	/** Work to run once the scheduler grants the lane. Errors are logged, never thrown into the lane. */
-	readonly run: () => Promise<void>;
-}
-
 export interface AnalysisScheduler {
 	/** Queue or join one analysis request. */
 	analyze(input: AnalyzeVisibleTabInput, source?: AnalysisSourceType): Promise<ExtensionResult<AnalyzeVisibleTabOutput>>;
@@ -49,7 +36,7 @@ export interface AnalysisScheduler {
 	 * The returned Promise settles when the task ran, failed (the error is rethrown to
 	 * the caller after being logged) or was dropped because its tab was canceled.
 	 */
-	runBackground(task: BackgroundTaskInput): Promise<void>;
+	runBackground(task: background.BackgroundTaskInput): Promise<void>;
 	/** Cancel queued work for a closed tab. Active runtime work is canceled by the background owner. */
 	cancelTab(tabId: number): Promise<void>;
 	/** Recover queued/claimed analysis intent after service-worker replacement without executing it yet. */
@@ -105,21 +92,16 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 	let wake = false;
 	let paused = false;
 
-	/** Queued in-memory background tasks in insertion order, keyed for deduplication. */
-	const backgroundTasks = new Map<string, QueuedBackgroundTask>();
-
-	interface QueuedBackgroundTask {
-		readonly input: BackgroundTaskInput;
-		readonly tabGeneration: number;
-		readonly completion: Promise<void>;
-		readonly resolve: () => void;
-		readonly reject: (error: unknown) => void;
-	}
+	const backgroundTasks = background.create({
+		generations,
+		onEnqueue: () => { void drain(); },
+		log: options.log,
+	});
 
 	/** One lane decision: a durable analysis claim or an in-memory background task. */
 	type NextWork =
 		| Readonly<{ kind: 'analysis'; work: WorkType }>
-		| Readonly<{ kind: 'background'; task: QueuedBackgroundTask }>;
+		| Readonly<{ kind: 'background'; task: background.QueuedTask }>;
 
 	/** Run the lane until nothing is left; work committed while it read an empty store sets `wake`. */
 	async function drain(): Promise<void> {
@@ -139,7 +121,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 				}
 				if (next.kind === 'background') {
 					foregroundDispatches = 0;
-					await runBackgroundTask(next.task);
+					await backgroundTasks.run(next.task);
 					continue;
 				}
 				const claimed = next.work;
@@ -169,13 +151,13 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 		if (foregroundDispatches >= fairness.FOREGROUND_BURST_LIMIT) {
 			const lowerPriority = await claimRange(browserSessionId, 2, 3);
 			if (lowerPriority) return { kind: 'analysis', work: lowerPriority };
-			const task = takeBackgroundTask();
+			const task = backgroundTasks.take();
 			if (task) return { kind: 'background', task };
 		}
 
 		const urgent = await claimRange(browserSessionId, 0, 1);
 		if (urgent) return { kind: 'analysis', work: urgent };
-		const task = takeBackgroundTask();
+		const task = backgroundTasks.take();
 		if (task) return { kind: 'background', task };
 		const rest = await claimRange(browserSessionId, 2, 3);
 		return rest ? { kind: 'analysis', work: rest } : undefined;
@@ -184,34 +166,6 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 	/** Claim analysis work for this scheduler owner within the selected priority range and browser session. */
 	function claimRange(browserSessionId: string, minPriorityRank: number, maxPriorityRank: number): Promise<WorkType | undefined> {
 		return database.claim({ browserSessionId, kind: 'analysis', owner, minPriorityRank, maxPriorityRank });
-	}
-
-	/** Remove and return the oldest queued background task, if any. */
-	function takeBackgroundTask(): QueuedBackgroundTask | undefined {
-		for (const [key, task] of backgroundTasks) {
-			backgroundTasks.delete(key);
-			return task;
-		}
-		return undefined;
-	}
-
-	/** Run one background task; a failure is logged and handed to its caller, never to the lane. */
-	async function runBackgroundTask(task: QueuedBackgroundTask): Promise<void> {
-		if (!generations.isCurrent(task.input.tabId, task.tabGeneration)) {
-			task.resolve();
-			return;
-		}
-		try {
-			await task.input.run();
-			task.resolve();
-		} catch (error) {
-			options.log?.('scheduler-background-task-failed', {
-				key: task.input.key,
-				tabId: task.input.tabId,
-				errorType: error instanceof Error ? error.name : typeof error,
-			});
-			task.reject(error);
-		}
 	}
 
 	/** Resolve and execute a claimed target, then publish completion only if claim cleanup and the tab generation still permit it. */
@@ -415,26 +369,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 			void drain();
 		},
 
-		/** Deduplicate transient background tasks by caller-provided key and retain their tab generation until settlement. */
-		runBackground(input) {
-			const existing = backgroundTasks.get(input.key);
-			if (existing) return existing.completion;
-			let resolve!: () => void;
-			let reject!: (error: unknown) => void;
-			const completion = new Promise<void>((nextResolve, nextReject) => {
-				resolve = nextResolve;
-				reject = nextReject;
-			});
-			backgroundTasks.set(input.key, {
-				input,
-				tabGeneration: generations.capture(input.tabId),
-				completion,
-				resolve,
-				reject,
-			});
-			void drain();
-			return completion;
-		},
+		runBackground: backgroundTasks.enqueue,
 
 		/** Invalidate tab work before serialized durable cleanup, settling local waiters without allowing late admission to revive the tab. */
 		async cancelTab(tabId) {
@@ -442,11 +377,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 				if (activeTabId === tabId) activeTabByWindow.delete(windowId);
 			}
 			generations.invalidate(tabId);
-			for (const [key, task] of backgroundTasks) {
-				if (task.input.tabId !== tabId) continue;
-				backgroundTasks.delete(key);
-				task.resolve();
-			}
+			backgroundTasks.cancelTab(tabId);
 			await tabCleanup.run(tabId, async () => {
 				const browserSessionId = await session.get();
 				const removed = await database.removeTabKind(browserSessionId, tabId, 'analysis');
