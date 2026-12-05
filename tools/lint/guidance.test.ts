@@ -30,6 +30,19 @@ const skills = new Set(
 );
 const vendored = new Set([...paths].flatMap((path) => /^utils\/([^/]+)\/package\.json$/u.exec(path)?.[1] ?? []));
 
+const copiedFolders = new Map(
+	[...paths].flatMap((file) => {
+		const match = /^utils\/(?:kaiju\/)?([^/]+)\/package\.json$/u.exec(file);
+		if (!match) return [];
+		const name = match[1]!;
+		const manifest = JSON.parse(read(file)) as { readonly name: string };
+		if (manifest.name !== `@kaiju-ind/${name}`) return [];
+		return [[name, file.slice(0, -'package.json'.length)] as const];
+	}),
+);
+const copied = new Set(copiedFolders.keys());
+const copiedRoots = [...copiedFolders.values()];
+
 describe('guidance links', () => {
 	it('resolve files and folders relative to the document, and skip external links and examples', () => {
 		const known = new Set(['docs/kaiju/README.md', 'docs/kaiju/start/README.md', '.agents/START.md']);
@@ -83,6 +96,12 @@ describe('guidance routes', () => {
 });
 
 describe('utility authority', () => {
+	it('allows a matching workspace alias only for an actual copied utility', () => {
+		const manifest = '{"dependencies":{"@utils/dispose":"workspace:@kaiju-ind/dispose@*","@utils/other":"workspace:@kaiju-ind/missing@*","@kaiju-ind/dispose":"1.0.0"}}';
+		const found = guidance.authority('apps/extension/package.json', manifest, undefined, new Set(['dispose']));
+		expect(found.map(({ detail }) => detail)).toEqual(['@kaiju-ind/missing', '@kaiju-ind/dispose']);
+		expect(guidance.authority('app.ts', 'import {} from "@kaiju-ind/dispose"', undefined, new Set(['dispose']))).toHaveLength(1);
+	});
 	it('rejects private packages, unknown Okikio names and unvendored @utils packages', () => {
 		const text = [
 			"import { ok } from '@kaiju-ind/result'; the upstream scope `@kaiju-ind/*` is fine;",
@@ -120,8 +139,8 @@ describe('utility authority', () => {
 		// The utils sync script rewrites the upstream `@kaiju-ind/` scope, so it names it.
 		const self = new Set(['tools/lint/guidance.ts', 'tools/lint/guidance.test.ts', 'tools/utils/sync.ts']);
 		const found = [...paths]
-			.filter((path) => guidance.SOURCES.test(path) && !self.has(path))
-			.flatMap((file) => guidance.authority(file, read(file)));
+			.filter((path) => guidance.SOURCES.test(path) && !self.has(path) && !copiedRoots.some((root) => path.startsWith(root)))
+			.flatMap((file) => guidance.authority(file, read(file), undefined, copied));
 		expect(found).toEqual([]);
 	});
 });
