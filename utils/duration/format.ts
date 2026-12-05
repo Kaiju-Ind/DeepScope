@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/format.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /** Explicit locale formatting without installing globals or inventing human parsing. @module */
 import { from } from './units.ts';
 import type { DurationInput, RoundOptions } from './types.ts';

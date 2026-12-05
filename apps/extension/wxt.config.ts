@@ -36,7 +36,7 @@ const OFFSCREEN_BROWSERS = new Set(['chrome', 'edge', 'opera']);
  * no polyfill. Safari ships Temporal from 27.3 and keeps the polyfill.
  */
 const NATIVE_TEMPORAL_BROWSERS = new Set(['chrome', 'edge', 'opera', 'firefox']);
-const nativeTemporal = fileURLToPath(new URL('../../utils/duration/temporal.native.ts', import.meta.url));
+const nativeTemporal = fileURLToPath(new URL('./src/lib/browser/native-temporal.ts', import.meta.url));
 
 /** Repository root: build output and the Firefox sources archive live here, not in this package. */
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));

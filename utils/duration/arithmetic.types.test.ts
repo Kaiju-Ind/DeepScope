@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/arithmetic.types.test.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 import { minimum, sum } from './arithmetic.ts';
 import { create } from './format.ts';
 

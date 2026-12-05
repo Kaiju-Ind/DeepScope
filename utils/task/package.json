@@ -19,7 +19,7 @@
 		"@okikio/observables": "1.4.0"
 	},
 	"devDependencies": {
-		"@utils/duration": "workspace:*",
+		"@utils/duration": "workspace:@kaiju-ind/duration@*",
 		"@std/expect": "npm:@jsr/std__expect@1.0.20"
 	}
 }

@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/temporal.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /**
  * Use Temporal in an application without installing a global.
  *
@@ -9,7 +7,7 @@
  *
  * @example
  * ```ts
- * import { Temporal } from '@utils/duration/temporal';
+ * import { Temporal } from '@kaiju-ind/duration/temporal';
  * const departure = Temporal.Instant.from('2026-01-01T12:00:00Z');
  * console.log(departure.add({ minutes: 15 }).toString());
  * ```

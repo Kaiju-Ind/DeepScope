@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/conversion.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /**
  * Convert and compare durations with an explicit calendar or fixed-time choice.
  *
@@ -9,8 +7,8 @@
  *
  * @example Keep a fixed interval separate from a calendar day
  * ```ts
- * import { days, ns } from '@utils/duration/units';
- * import { elapsed, elapsedNanoseconds, total } from '@utils/duration/conversion';
+ * import { days, ns } from '@kaiju-ind/duration/units';
+ * import { elapsed, elapsedNanoseconds, total } from '@kaiju-ind/duration/conversion';
  * console.log(elapsed(days(1), 'hours')); // 24
  * console.log(total(days(1), 'hours', { relativeTo: '2026-03-08T00:00-05:00[America/New_York]' })); // 23
  * console.log(elapsedNanoseconds(ns(9_007_199_254_740_993n))); // 9007199254740993n

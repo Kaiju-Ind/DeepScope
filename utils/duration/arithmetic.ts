@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/arithmetic.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /** Arithmetic with an explicit fixed-elapsed or calendar reference policy. @module */
 import { elapsedNanoseconds } from './conversion.ts';
 import { from } from './units.ts';

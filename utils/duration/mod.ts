@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/mod.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /**
  * Represent a time setting with its unit, then convert it for the consumer. For example, sec(2.5) creates
  * a Temporal.Duration and elapsed() converts it to 2500 milliseconds.
@@ -10,7 +8,7 @@
  *
  * @example A readable retry setting
  * ```ts
- * import { sec, min, elapsed, total } from '@utils/duration';
+ * import { sec, min, elapsed, total } from '@kaiju-ind/duration';
  * console.log(elapsed(sec(2.5))); // 2500
  * console.log(total(min(90), 'hours')); // 1.5
  * ```
