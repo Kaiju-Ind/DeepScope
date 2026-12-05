@@ -1,0 +1,44 @@
+{
+	"about": "Shared cases for the standard contract rules. TypeScript (packages/schema/contract/shared.test.ts) and Rust (crates/contract/tests/rules.rs) both run every case.",
+	"instant": [
+		{ "input": "2026-11-30T12:00:00Z", "valid": true },
+		{ "input": "2024-02-29T23:59:59.123456789012+05:30", "valid": true },
+		{ "input": "2000-02-29T00:00:00-00:00", "valid": true },
+		{ "input": "2026-02-29T00:00:00Z", "valid": false },
+		{ "input": "1900-02-29T00:00:00Z", "valid": false },
+		{ "input": "2026-04-31T00:00:00Z", "valid": false },
+		{ "input": "2026-13-01T00:00:00Z", "valid": false },
+		{ "input": "2026-00-10T00:00:00Z", "valid": false },
+		{ "input": "2026-11-30T24:00:00Z", "valid": false },
+		{ "input": "2026-11-30T12:00:60Z", "valid": false },
+		{ "input": "2026-11-30T12:00Z", "valid": false },
+		{ "input": "2026-11-30T12:00:00", "valid": false },
+		{ "input": "2026-11-30 12:00:00Z", "valid": false },
+		{ "input": "2026-11-30T12:00:00+24:00", "valid": false }
+	],
+	"decimal": [
+		{ "input": "0", "valid": true },
+		{ "input": "-12.50", "scale": 2, "valid": true },
+		{ "input": "1.234", "scale": 2, "valid": false },
+		{ "input": "1.0", "scale": 0, "valid": false },
+		{ "input": "-1", "signed": false, "valid": false },
+		{ "input": "01", "valid": false },
+		{ "input": "1.", "valid": false },
+		{ "input": "+1", "valid": false },
+		{ "input": "123456789012345678901234567890", "valid": true }
+	],
+	"length": [
+		{ "input": "😀", "unit": "codepoint", "length": 1 },
+		{ "input": "😀", "unit": "utf16", "length": 2 },
+		{ "input": "abc", "unit": "codepoint", "length": 3 },
+		{ "input": "é", "unit": "utf16", "length": 1 }
+	],
+	"json": [
+		{ "input": { "a": [1, "x", null] }, "maximumDepth": 2, "valid": true },
+		{ "input": { "a": { "b": 1 } }, "maximumDepth": 1, "valid": false },
+		{ "input": [1, 2, 3], "maximumNodes": 3, "valid": false },
+		{ "input": [1, 2], "maximumNodes": 3, "valid": true },
+		{ "input": { "ab": "cd" }, "maximumStringCodeUnits": 4, "valid": true },
+		{ "input": { "ab": "cde" }, "maximumStringCodeUnits": 4, "valid": false }
+	]
+}

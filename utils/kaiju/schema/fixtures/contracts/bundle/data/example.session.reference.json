@@ -1,0 +1,290 @@
+{
+	"deprecated": [],
+	"description": "Where a live resource is and who owns it.",
+	"directions": {
+		"decodeInput": {
+			"additionalProperties": true,
+			"properties": {
+				"borrows": {
+					"default": 1,
+					"maximum": 128,
+					"minimum": 1,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"generation": {
+					"maximum": 9007199254740991,
+					"minimum": 0,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"host": {
+					"additionalProperties": true,
+					"properties": {
+						"name": {
+							"minLength": 1,
+							"type": "string",
+							"x-kaiju-length": "codepoint"
+						},
+						"slot": {
+							"maximum": 9007199254740991,
+							"minimum": 0,
+							"type": "integer",
+							"x-kaiju-rule": "safe-integer"
+						}
+					},
+					"required": [
+						"name",
+						"slot"
+					],
+					"type": "object"
+				},
+				"id": {
+					"type": "string",
+					"x-kaiju-length": {
+						"maximum": 64,
+						"minimum": 1,
+						"unit": "codepoint"
+					},
+					"x-kaiju-rule": "length"
+				}
+			},
+			"required": [
+				"id",
+				"generation"
+			],
+			"type": "object"
+		},
+		"decoded": {
+			"additionalProperties": true,
+			"properties": {
+				"borrows": {
+					"default": 1,
+					"maximum": 128,
+					"minimum": 1,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"generation": {
+					"maximum": 9007199254740991,
+					"minimum": 0,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"host": {
+					"additionalProperties": true,
+					"properties": {
+						"name": {
+							"minLength": 1,
+							"type": "string",
+							"x-kaiju-length": "codepoint"
+						},
+						"slot": {
+							"maximum": 9007199254740991,
+							"minimum": 0,
+							"type": "integer",
+							"x-kaiju-rule": "safe-integer"
+						}
+					},
+					"required": [
+						"name",
+						"slot"
+					],
+					"type": "object"
+				},
+				"id": {
+					"type": "string",
+					"x-kaiju-length": {
+						"maximum": 64,
+						"minimum": 1,
+						"unit": "codepoint"
+					},
+					"x-kaiju-rule": "length"
+				}
+			},
+			"required": [
+				"id",
+				"generation",
+				"borrows"
+			],
+			"type": "object"
+		}
+	},
+	"fixtures": {
+		"accept": [
+			{
+				"input": {
+					"generation": 0,
+					"id": "s1"
+				},
+				"normalized": {
+					"borrows": 1,
+					"generation": 0,
+					"id": "s1"
+				},
+				"note": "default fills borrows"
+			},
+			{
+				"input": {
+					"borrows": 4,
+					"generation": 3,
+					"host": {
+						"name": "h",
+						"slot": 1
+					},
+					"id": "s2"
+				}
+			}
+		],
+		"derived": [
+			{
+				"input": {
+					"generation": 0,
+					"id": "s1",
+					"kaijuNewer": {
+						"added": true
+					}
+				},
+				"normalized": {
+					"borrows": 1,
+					"generation": 0,
+					"id": "s1",
+					"kaijuNewer": {
+						"added": true
+					}
+				},
+				"note": "newer writer of accept[0]"
+			},
+			{
+				"input": {
+					"borrows": 4,
+					"generation": 3,
+					"host": {
+						"kaijuNewer": {
+							"added": true
+						},
+						"name": "h",
+						"slot": 1
+					},
+					"id": "s2",
+					"kaijuNewer": {
+						"added": true
+					}
+				},
+				"normalized": {
+					"borrows": 4,
+					"generation": 3,
+					"host": {
+						"kaijuNewer": {
+							"added": true
+						},
+						"name": "h",
+						"slot": 1
+					},
+					"id": "s2",
+					"kaijuNewer": {
+						"added": true
+					}
+				},
+				"note": "newer writer of accept[1]"
+			}
+		],
+		"reject": [
+			{
+				"input": {
+					"generation": 0,
+					"host": null,
+					"id": "s1"
+				},
+				"note": "host may be absent, never null"
+			},
+			{
+				"input": {
+					"generation": 0,
+					"id": ""
+				},
+				"note": "empty id"
+			},
+			{
+				"input": {
+					"generation": -1,
+					"id": "s1"
+				}
+			},
+			{
+				"input": {
+					"borrows": 129,
+					"generation": 0,
+					"id": "s1"
+				}
+			},
+			{
+				"input": {
+					"id": "s1"
+				},
+				"note": "generation is required"
+			}
+		]
+	},
+	"id": "example.session.reference",
+	"kind": "data",
+	"limits": {},
+	"native": "supported",
+	"problems": [],
+	"profile": "portable",
+	"read": "preserve",
+	"rules": [
+		{
+			"direction": "decodeInput",
+			"path": "/properties/borrows",
+			"rule": "default"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/borrows",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/generation",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/host/properties/slot",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/id",
+			"rule": "length"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/borrows",
+			"rule": "default"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/borrows",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/generation",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/host/properties/slot",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/id",
+			"rule": "length"
+		}
+	],
+	"version": 1,
+	"write": "exact"
+}

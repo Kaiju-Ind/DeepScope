@@ -1,0 +1,30 @@
+{
+	"dialect": "draft-2020-12",
+	"digest": "sha256:d13a35b2e8a97e2e2f6ebd6c1500a788886e44709bab5ea368b9dfe01c9722dc",
+	"entries": [
+		{
+			"digest": "sha256:b7f345fd59107228cea7686ec4e1d71dfa9280e1b03cfe8b748d04085a70ed5f",
+			"file": "data/example.reading.json",
+			"id": "example.reading",
+			"kind": "data",
+			"version": 1
+		},
+		{
+			"digest": "sha256:c43c20dc9c34b5a662b4d0e8fcea66509515976edac526c43e11db775958ae33",
+			"file": "data/example.session.reference.json",
+			"id": "example.session.reference",
+			"kind": "data",
+			"version": 1
+		}
+	],
+	"format": "kaiju.contract.bundle.v1",
+	"generator": {
+		"name": "@kaiju-ind/schema/contract",
+		"version": "1"
+	},
+	"source": {
+		"package": "@kaiju-ind/schema",
+		"repository": "Kaiju-Ind/Utils",
+		"version": "fixture"
+	}
+}
