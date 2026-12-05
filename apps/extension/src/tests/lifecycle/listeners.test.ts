@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => {
 			}
 			return node(path ? `${path}.${String(key)}` : String(key));
 		},
-		apply: () => Promise.resolve(undefined),
+		apply: () => Promise.resolve(path === 'tabs.query' ? [] : undefined),
 	});
 	const record = (name: string) => (...args: unknown[]) => {
 		cleanup.push(`${name}(${args.join(',')})`);

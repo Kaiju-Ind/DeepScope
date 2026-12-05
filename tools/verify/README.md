@@ -56,7 +56,8 @@ retains the accepted remote timeout policy.
 | Execute a script after either caller sets its policy | 180 seconds remotely, plus 5 seconds for the response |
 | Firefox navigation | 300 seconds remotely, plus 5 seconds for the response |
 | Safari navigation | 30 seconds remotely, plus 5 seconds for the response |
-| Delete a known session or installed Safari extension | 5 seconds per exchange |
+| Firefox session close | 10 seconds |
+| Shared session close default and Safari extension removal | 5 seconds per exchange |
 | Stop the owned native driver | SIGTERM and a 2-second join, then SIGKILL and a 2-second join if needed |
 
 These are exchange and process budgets, not one deadline for a scenario that
@@ -66,7 +67,9 @@ that browser-side work stopped. The harness requires finite script and
 navigation policies so a failed exchange can reach cleanup. The
 [WebDriver Working Draft](https://www.w3.org/TR/2026/WD-webdriver2-20261126/)
 defines the protocol values and timeout defaults; the table records this
-package's additional transport policy.
+package's additional transport policy. Firefox can take longer than five
+seconds to finish a normal headless shutdown. Its verifier uses the longer
+close deadline before reporting a timeout and proceeding to driver cleanup.
 
 `interrupts.mjs` turns SIGINT or SIGTERM into cancellation of ordinary work.
 The callers retain the live driver long enough to attempt bounded remote
@@ -82,6 +85,11 @@ bytes of the log. Work directories and complete logs remain available for
 diagnosis. On POSIX, the driver owns its new process group and can terminate
 children in that group. On Windows, cleanup owns the direct child. Neither
 contract proves that an independently running Safari process was stopped.
+
+On macOS, Chrome and WebDriver teardown can encounter a process group still
+exiting. If a signal receives `EPERM`, cleanup uses the current shutdown
+deadline to verify that the group disappears. The original failure remains
+if the group is still present or permission remains unknown at the deadline.
 
 `fixtures.mjs` rejects listen failures, cancels delayed responses and joins
 server closure. Native process, HTTP and actual CLI fixtures exercise these
@@ -290,9 +298,11 @@ mise run verify safari -- --only preinstall,active-load,panel-page,reinstall
 ```
 
 The runner prints the paths to its JSON report and Safari driver log. A
-`fixture-discovery` failure means Safari did not return the local test tabs
-before scenarios could start. Tab lookup has a 12-second Safari script
-deadline, after which the verifier attempts installation and session cleanup.
+`fixture-discovery` failure means Safari could not return the run's exact local
+test tabs. The verifier looks for the WordPress tab and also looks for the SPA
+tab when `preinstall` is selected. The lookup has a 12-second Safari script
+deadline. On failure the verifier skips scenarios and attempts installation
+and session cleanup.
 The `restricted` scenario uses an App Store page and a PDF. Safari reports no
 process memory, so reports omit that measurement.
 

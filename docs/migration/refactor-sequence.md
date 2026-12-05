@@ -86,6 +86,21 @@ without entering durable storage.
    fallback, navigation or replacement during a deferred write, and the
    private-tab path.
 
+## Level 2 · Cold background startup
+
+An active page can finish loading before the background adds its tab
+listeners. After registration, the [listener owner](../../apps/extension/src/lib/background/listeners.ts)
+checks the active tab in the last-focused window once. An already-complete
+page takes the same snapshot-first path as tab activation. A loading tab
+still uses its normal completion event, and the runtime revalidates the
+selected tab before admitting analysis.
+
+### Level 3 · Verify startup recovery
+
+Run the background entrypoint and listener tests. In a fresh Chrome profile,
+check detection on an already-loaded active fixture without reloading it.
+Capture page completion and listener registration when diagnosing cold starts.
+
 ## Level 2 · Panel snapshot subscription
 
 The panel listens at the origin until it knows the exact document session.

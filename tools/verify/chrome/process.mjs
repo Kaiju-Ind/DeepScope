@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { signalProcessGroup } from '../process-group.mjs';
 
 /** Keep the final browser diagnostics without retaining an unbounded output stream. */
 const STDERR_TAIL_CHARS = 16_384;
@@ -132,14 +133,15 @@ function own(child) {
 	child.once('close', finishedProcess);
 
 	/** Signal only this owned process group; an already removed group needs no further work. */
-	function terminate(signal) {
-		if (!child.pid) return;
+	async function terminate(signal, deadline) {
+		if (!child.pid) return false;
+		if (process.platform !== 'win32') return signalProcessGroup(child.pid, signal, deadline);
 		try {
-			if (process.platform !== 'win32') process.kill(-child.pid, signal);
-			else if (!finished) child.kill(signal);
+			if (!finished) child.kill(signal);
 		} catch (error) {
 			if (error.code !== 'ESRCH') throw error;
 		}
+		return false;
 	}
 
 	return {
@@ -150,13 +152,18 @@ function own(child) {
 		},
 		/** Await SIGKILL fallback as well as graceful exit before releasing the profile. */
 		async stop(timeoutMs) {
-			terminate('SIGTERM');
-			if (!await within(closed, timeoutMs)) {
-				terminate('SIGKILL');
-				if (!await within(closed, timeoutMs)) throw new Error('Chrome did not close after SIGKILL; its profile was retained.');
+			let deadline = performance.now() + timeoutMs;
+			let groupGone = await terminate('SIGTERM', deadline);
+			if (!await within(closed, groupGone ? Math.max(0, deadline - performance.now()) : timeoutMs)) {
+				if (groupGone) throw new Error('Chrome process group exited but its native close did not finish; its profile was retained.');
+				deadline = performance.now() + timeoutMs;
+				groupGone = await terminate('SIGKILL', deadline);
+				if (!await within(closed, groupGone ? Math.max(0, deadline - performance.now()) : timeoutMs)) {
+					throw new Error('Chrome did not close after SIGKILL; its profile was retained.');
+				}
 			}
 			// A browser may exit before a child. Remove any remaining members of its group.
-			if (process.platform !== 'win32') terminate('SIGKILL');
+			if (process.platform !== 'win32' && !groupGone) await terminate('SIGKILL', deadline);
 		},
 	};
 }

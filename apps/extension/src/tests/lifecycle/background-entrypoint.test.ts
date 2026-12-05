@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 	onUpdated: vi.fn(),
 	onActivated: vi.fn(),
 	getTab: vi.fn(),
+	queryTabs: vi.fn(async (): Promise<unknown[]> => []),
 	debug: vi.fn(),
 	onTabNavigation: vi.fn(),
 	getVisibleTabIdentity: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock('wxt/browser', () => ({
 		tabs: {
 			onUpdated: { addListener: mocks.onUpdated },
 			get: mocks.getTab,
+			query: mocks.queryTabs,
 			onActivated: { addListener: mocks.onActivated },
 			onRemoved: { addListener: vi.fn() },
 			onReplaced: { addListener: vi.fn() },
@@ -97,6 +99,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.resetAllMocks();
 	mocks.reconcileAnalysis.mockImplementation(async () => undefined);
+	mocks.queryTabs.mockImplementation(async () => []);
 	vi.resetModules();
 });
 
@@ -112,6 +115,57 @@ const firstDocument: VisibleTabIdentity = {
 };
 
 describe('background entrypoint navigation wiring', () => {
+	it('scans an already-complete active tab after registering its listeners', async () => {
+		mocks.queryTabs.mockResolvedValue([{ id: firstDocument.tabId, windowId: firstDocument.windowId, active: true, status: 'complete' }]);
+		mocks.getVisibleTabIdentity.mockResolvedValue(ok(firstDocument));
+		mocks.analyzeVisibleTab.mockResolvedValue(ok({ analysis: { results: [] }, snapshot: { status: 'bypassed' } }));
+		vi.stubGlobal('defineBackground', (start: () => void) => start());
+
+		await import('../../entrypoints/background.ts');
+
+		expect(mocks.queryTabs).toHaveBeenCalledExactlyOnceWith({ active: true, lastFocusedWindow: true });
+		const [startupQuery] = mocks.queryTabs.mock.invocationCallOrder;
+		expect(mocks.onUpdated).toHaveBeenCalledTimes(2);
+		expect(mocks.onUpdated.mock.invocationCallOrder.at(-1)!).toBeLessThan(startupQuery!);
+		expect(mocks.onActivated.mock.invocationCallOrder[0]!).toBeLessThan(startupQuery!);
+		await vi.waitFor(() => expect(mocks.analyzeVisibleTab).toHaveBeenCalledExactlyOnceWith({
+			target: firstDocument, mode: 'snapshot-first', observe: 'none',
+		}));
+	});
+
+	it('leaves a loading startup tab to its normal completion event', async () => {
+		const activeTab = { id: firstDocument.tabId, windowId: firstDocument.windowId, active: true };
+		const query = Promise.withResolvers<unknown[]>();
+		mocks.queryTabs.mockReturnValueOnce(query.promise);
+		mocks.getVisibleTabIdentity.mockResolvedValue(ok(firstDocument));
+		mocks.analyzeVisibleTab.mockResolvedValue(ok({ analysis: { results: [] }, snapshot: { status: 'bypassed' } }));
+		vi.stubGlobal('defineBackground', (start: () => void) => start());
+
+		await import('../../entrypoints/background.ts');
+		expect(mocks.queryTabs).toHaveBeenCalledOnce();
+		query.resolve([{ ...activeTab, status: 'loading' }]);
+		await query.promise;
+		expect(mocks.getVisibleTabIdentity).not.toHaveBeenCalled();
+
+		for (const [listener] of mocks.onUpdated.mock.calls) listener(activeTab.id, { status: 'complete' }, { ...activeTab, status: 'complete' });
+
+		await vi.waitFor(() => expect(mocks.analyzeVisibleTab).toHaveBeenCalledExactlyOnceWith({
+			target: firstDocument, mode: 'refresh', observe: 'none',
+		}));
+	});
+
+	it('classifies a startup query failure without exposing the tab URL', async () => {
+		mocks.queryTabs.mockRejectedValueOnce(new Error('Could not read https://private.example/target'));
+		vi.stubGlobal('defineBackground', (start: () => void) => start());
+
+		await import('../../entrypoints/background.ts');
+
+		await vi.waitFor(() => expect(mocks.debug).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+			event: 'auto-scan-startup-read-failed', errorType: 'Error',
+		})));
+		expect(JSON.stringify(mocks.debug.mock.calls)).not.toContain('private.example');
+	});
+
 	it('classifies an activation lookup failure before the tab privacy mode is known', async () => {
 		mocks.getTab.mockRejectedValue(new Error('Could not read https://private.example/target'));
 		vi.stubGlobal('defineBackground', (setup: () => void) => setup());

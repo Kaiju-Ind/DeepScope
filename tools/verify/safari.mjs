@@ -352,10 +352,23 @@ try {
 	// Bound the script in Safari itself so a stalled tab query reaches teardown promptly.
 	failureStage = 'fixture-discovery';
 	await session.setTimeouts({ script: FIXTURE_DISCOVERY_TIMEOUT_MS });
-	const tabs = await ext(`async () => (await browser.tabs.query({})).map((t) => ({ id: t.id, url: t.url, active: t.active, windowId: t.windowId }))`);
-	const wpTab = tabs.find((tab) => tab.url === `${origin}/wp.html`);
-	const preinstallTab = tabs.find((tab) => tab.url === `${origin}/spa.html`);
-	if (!wpTab || (want('preinstall') && !preinstallTab)) {
+	const needsPreinstallTab = want('preinstall');
+	const { wpTab, preinstallTab } = await ext(`async (wpUrl, preinstallUrl) => {
+		const findFixture = async (expectedUrl) => {
+			const { protocol, hostname, pathname } = new URL(expectedUrl);
+			// Match patterns need only the host and path. Exact equality also checks the
+			// fixture server's ephemeral port and rejects query or fragment variants.
+			const tabs = await browser.tabs.query({ url: protocol + '//' + hostname + pathname });
+			const tab = tabs.find((candidate) => candidate.url === expectedUrl);
+			if (tab) return { id: tab.id, windowId: tab.windowId };
+		};
+		const [wpTab, preinstallTab] = await Promise.all([
+			findFixture(wpUrl),
+			preinstallUrl ? findFixture(preinstallUrl) : undefined,
+		]);
+		return { wpTab, preinstallTab };
+	}`, `${origin}/wp.html`, needsPreinstallTab ? `${origin}/spa.html` : null);
+	if (!wpTab || (needsPreinstallTab && !preinstallTab)) {
 		throw new Error('Safari did not expose the required local fixture tabs to the extension.');
 	}
 
