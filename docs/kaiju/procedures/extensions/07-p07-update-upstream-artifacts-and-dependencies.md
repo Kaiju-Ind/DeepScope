@@ -16,10 +16,8 @@
 immediately and holds the Solid 2 major until Kobalte, Corvu and the Solid plugins support it. A Renovate pull request
 proposes versions; it does not prove compatibility.
 
-**Vendored utilities.** Change `utils/sync.json` (base commit, overlays, entries), run
-`node tools/utils/sync.ts --source <path to Kaiju-Ind/Utils checkout>`, then `pnpm install`, `pnpm compile` and
-`pnpm vitest run --project utils`. Drop an overlay once its upstream pull request merges. See
-[`utils/README.md`](../../../../utils/README.md#resync).
+**Kaiju Utils.** Use the [complete package update procedure](../../../../utils/README.md#update-a-complete-package).
+Verify the caller, frozen install and reviewer source build against the proposed package revision.
 
 **Detection catalog.** The catalog appears to derive from Wappalyzer data. Before taking more upstream data, confirm
 which upstream and licence it comes from (the MIT-era Wappalyzer data and the GPL-3.0 fork have different terms); see

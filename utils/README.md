@@ -1,51 +1,53 @@
-# `utils/`: vendored Kaiju Utils
+# Utilities in DeepScope
+
+To change an RPC timeout, start at
+[the messaging caller](../apps/extension/src/lib/messaging/rpc.ts). It imports
+`@utils/context`. The [extension manifest](../apps/extension/package.json)
+maps that name to the complete local Context package at
+[`utils/kaiju/context/`](./kaiju/context/README.md).
 
 ## Complete package copies
 
-`dispose/` is the full Kaiju Utils package from
-`f7135abf954c6d75d6feba0514d2a85b75570e11`. Every file in the directory
-retains its upstream content. The workspace links existing
-`@utils/dispose` consumers to the local `@kaiju-ind/dispose` package.
-Use the DeepScope test runner for the copied tests.
+The extension resolves the following imports through local pnpm workspace
+aliases. Upstream manifests and internal package imports retain their names.
 
-Duration is also copied in full from the same revision. The extension owns
-its native Temporal adapter in `apps/extension/src/lib/browser/native-temporal.ts`.
-Browsers that require the polyfill still use the copied package’s fallback.
-
-The remaining complete Kaiju Utils packages live in `utils/kaiju/`. They
-were copied from the same revision. Open each package manifest for its
-exports and dependencies. The extension uses the local Workspace aliases for
-Result, Context, and Scheduler. The older workspace packages still own the
-browser adapters, including the IndexedDB stores and the queue extensions.
-Their imports remain available while we move callers in focused slices.
-
-DeepScope’s type and test commands check the extension and its imports from
-the copied packages. The full copied tree also carries original Deno, server,
-and benchmark entry points with their own runtime requirements. The package
-folders retain those files and their upstream tests.
-
-The remaining sections record the earlier shared utility layout. The old
-sync command stops if it encounters a complete package copy.
-
-DeepScope uses a subset of [Kaiju-Ind/Utils](https://github.com/Kaiju-Ind/Utils)
-(MIT, © 2026 Okikio; the licence is in [`LICENSE`](./LICENSE)). The packages are
-copied here, renamed from `@kaiju-ind/<package>` to `@utils/<package>`, so this
-repository builds and publishes without access to the Utils repository or its
-registry.
-
-The extension declares the local packages it imports. The paths below are
-relative to `apps/extension/src/`.
-
-| Import | Where to look | What it owns |
+| Extension import | Complete source directory | Example caller |
 | --- | --- | --- |
-| `@utils/result` | `lib/messaging/result.ts` | The success and failure values returned by extension calls |
-| `@utils/context` | `lib/messaging/rpc.ts`, `lib/background/injection.ts` | Cancellable RPC waits and injection retry delays |
-| `@utils/dispose` | `lib/messaging/rpc.ts`, `lib/matcher/workers/pool.ts` | Disposing listeners, timers, and worker resources |
-| `@utils/scheduler/capacity` | `lib/scheduler/budget.ts` | Matcher admission limits for jobs and estimated bytes |
-| `@utils/duration/temporal` | `lib/browser/native-temporal.ts` | The implementation type used by the native browser adapter |
+| `@utils/context` | `utils/kaiju/context/` | `apps/extension/src/lib/messaging/rpc.ts` |
+| `@utils/dispose` | `utils/dispose/` | `apps/extension/src/lib/matcher/workers/pool.ts` |
+| `@utils/duration/temporal` | `utils/duration/` | `apps/extension/src/lib/browser/native-temporal.ts` |
+| `@utils/result` | `utils/kaiju/result/` | `apps/extension/src/lib/messaging/result.ts` |
+| `@utils/scheduler/capacity` | `utils/kaiju/scheduler/` | `apps/extension/src/lib/scheduler/budget.ts` |
 
-Other packages remain workspace members. They are available to the utilities
-that declare them and to the relevant workspace tests.
+These packages and their copied workspace dependencies come from
+Kaiju Utils commit `f7135abf954c6d75d6feba0514d2a85b75570e11`. The copy includes
+upstream package tests, build entrypoints and notices. [The MIT licence](./LICENSE)
+covers the Kaiju Utils source. Browser policy, including matcher limits,
+IndexedDB data ownership and the native Temporal adapter, belongs to DeepScope.
+
+### Update a complete package
+
+1. Read the caller and the package's export map. Pick an exact upstream commit.
+2. Extract the package directory from that commit to an empty staging directory
+   with `git archive`. Trace workspace dependencies from the manifests and
+   include their complete package directories if they change or are newly
+   needed. Compare the staging directories with the proposed copies using
+   `git diff --no-index`. Keep the source files, manifests and notices intact.
+3. Update the local workspace aliases or lockfile where the graph changes.
+   Verify a credential-free frozen install, affected package and browser
+   behavior, and the packaged extension in the benchmark environment. Include
+   the exact source revision and verification evidence in the change.
+
+The copied packages retain their original test and build entrypoints. DeepScope
+runs supported copied tests through its own Vitest setup. Upstream-only
+entrypoints can require the Deno or server setup in Kaiju Utils.
+
+## Legacy selective copies
+
+The following sections record the older selective copy and the browser stores
+already in this repository. Use the table above to locate current extension
+imports. The historical sync tool refuses a destination that contains a
+complete package copy. Use the complete-package procedure for updates.
 
 ## Layout
 
@@ -165,6 +167,8 @@ left upstream need code that was not copied (`worker/process`, `schema/time`,
 sync script prints the list with the reason for each.
 
 ## Resync
+
+This recipe applies to a historical checkout with the selective layout only.
 
 ```sh
 git -C ../kaiju-utils fetch origin

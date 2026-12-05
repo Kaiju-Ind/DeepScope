@@ -193,7 +193,7 @@ If you prefer `mise`, it keeps the repo's Node and pnpm versions aligned before 
 | `packages/dom/` | Portable selector planning, routing and matching |
 | `packages/registry/` | Authoring types, schema, categories and technology catalog |
 | `packages/detection/` | Portable detector, compiler and artifact contracts |
-| `utils/` | Recorded vendored Kaiju Utils closure |
+| `utils/` | Complete Kaiju Utils package copies, browser utilities and the legacy selective copy |
 | `tools/{lint,utils,registry,release,verify}/` | Five declared private tool packages |
 | `apps/extension/public/icons/` | Manifest icons |
 
