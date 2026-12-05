@@ -82,7 +82,7 @@ bag while retaining the diagnostic field names and save-mode decisions.
 | `apps/extension/src/lib/collectors/background/` | Privileged globals and bounded same-origin fetches |
 | `apps/extension/src/lib/storage/snapshots/` | Snapshot schema, cloning, rank, reads, ordered writes, session index and lifecycle operations |
 | `apps/extension/src/lib/diagnostics/journal/` | One shared journal state, sanitization, rate policy, write queue, retention and reads |
-| `apps/extension/src/lib/scheduler/analysis.ts` | Analysis admission, one process-local completion per durable work ID, claim settlement and restart recovery |
+| `apps/extension/src/lib/scheduler/analysis/` | `index.ts` owns admission, lane ordering, durable claims and restart recovery. `background.ts` owns in-memory refresh deduplication, cancellation and settlement. |
 | `apps/extension/src/lib/scheduler/matcher/` | Admission and dispatch in `index.ts`, including the startup and tab-cleanup wait before the queue takes ownership. Selection lives in `select.ts`, job records in `record.ts`, and startup pause/resume in `reconciliation.ts`. |
 
 DOM plans belong to `packages/dom/`. Content owns the actual `Document`,

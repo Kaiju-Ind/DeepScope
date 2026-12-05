@@ -37,7 +37,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('wxt/browser', () => ({ browser: mocks.browser }));
 vi.mock('comctx', () => ({ defineProxy: () => [vi.fn(), vi.fn()] }));
 vi.mock('../../lib/background/reconcile-matcher-jobs.ts', () => ({ reconcileInterruptedMatcherJobs: vi.fn(async () => []) }));
-vi.mock('../../lib/scheduler/analysis.ts', () => ({
+vi.mock('../../lib/scheduler/analysis/index.ts', () => ({
 	create: () => ({
 		analyze: vi.fn(async () => ({ ok: true, value: {} })),
 		activateTab: vi.fn(async () => undefined),

@@ -41,7 +41,7 @@ vi.mock('../../lib/background/reconcile-matcher-jobs.ts', () => ({
 	reconcileInterruptedMatcherJobs: vi.fn(async () => []),
 }));
 // Schedulers pass analysis straight through so these tests observe entrypoint wiring only.
-vi.mock('../../lib/scheduler/analysis.ts', () => ({
+vi.mock('../../lib/scheduler/analysis/index.ts', () => ({
 	create: () => ({
 		analyze: (input: AnalyzeVisibleTabInput) => mocks.analyzeVisibleTab(input),
 		activateTab: vi.fn(async () => undefined),

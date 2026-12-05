@@ -1,4 +1,4 @@
-export * as analysis from './analysis.ts';
+export * as analysis from './analysis/index.ts';
 export * as database from './database.ts';
 export * as matcher from './matcher/index.ts';
 export * as priority from './priority.ts';

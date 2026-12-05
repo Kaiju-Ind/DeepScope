@@ -47,7 +47,7 @@ describe('scheduler active-tab cleanup', { concurrent: false }, () => {
 			get: vi.fn(async () => 'browser-session'),
 		}));
 
-		const analysis = await import('../../lib/scheduler/analysis.ts');
+		const analysis = await import('../../lib/scheduler/analysis/index.ts');
 		const scheduler = analysis.create({
 			resolveTarget: vi.fn(),
 			analyze: vi.fn(),

@@ -77,7 +77,7 @@ describe('analysis claim fencing', { concurrent: false }, () => {
 			get: vi.fn(async () => 'browser-session'),
 		}));
 
-		const analysis = await import('../../lib/scheduler/analysis.ts');
+		const analysis = await import('../../lib/scheduler/analysis/index.ts');
 		let finishOld!: (value: { ok: false; failure: { code: 'VALIDATION_ERROR'; message: string } }) => void;
 		const oldResult = new Promise<{ ok: false; failure: { code: 'VALIDATION_ERROR'; message: string } }>((resolve) => {
 			finishOld = resolve;

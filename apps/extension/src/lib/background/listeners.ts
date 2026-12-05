@@ -10,7 +10,7 @@ import { persistTransportedDiagnosticMessage } from "../diagnostics/journal/writ
 
 import { diagnosticErrorType } from "@deepscope/detection/privacy/redaction";
 
-import type * as analysisScheduler from '../scheduler/analysis.ts';
+import type * as analysisScheduler from '../scheduler/analysis/index.ts';
 import type * as matcherScheduler from '../scheduler/matcher/types.ts';
 import { isSidePanelTabUpdateChange, type SidePanelTabNotificationReason, SIDE_PANEL_TAB_NOTIFICATION_TYPE } from "../messaging/index.ts";
 import { browserDetectionSnapshotStore } from "../persistence/index.ts";
