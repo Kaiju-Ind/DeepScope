@@ -20,7 +20,7 @@ import type { Type as Revisions } from '../revisions.ts';
 
 /** Explicit state accessors, browser capabilities and peer operations used by this owner. */
 export interface Dependencies {
-  readonly state: Pick<State, 'status' | 'setWorkflow' | 'setLiveUpdateMode' | 'setNotice' | 'analysis' | 'setAnalysis' | 'setLateAddedIds' | 'setExplanationsByTechnologyId' | 'setMatcherStatus' | 'setReplayHistory' | 'setLatestReplaySummary' | 'setEvidenceState' | 'setSessionTarget' | 'visibleTabIdentity' | 'visibleDetectorSnapshotRevision' | 'setVisibleDetectorSnapshotRevision' | 'resultCount' | 'isDisposed'>;
+  readonly state: Pick<State, 'status' | 'setWorkflow' | 'setLiveUpdateMode' | 'setStoppedObservationSessionId' | 'setNotice' | 'analysis' | 'setAnalysis' | 'setLateAddedIds' | 'setExplanationsByTechnologyId' | 'setMatcherStatus' | 'setReplayHistory' | 'setLatestReplaySummary' | 'setEvidenceState' | 'setSessionTarget' | 'visibleTabIdentity' | 'visibleDetectorSnapshotRevision' | 'setVisibleDetectorSnapshotRevision' | 'resultCount' | 'isDisposed'>;
   readonly browser: Pick<Browser, 'getStoredAnalysis' | 'subscribeToSnapshotRevisions'>;
   readonly logPanelEvent: Log;
   readonly refreshStatus: Settings['refreshStatus'];
@@ -37,7 +37,7 @@ export interface Type {
 
 /** Create the panel's snapshots owner without starting asynchronous work. */
 export function create(dependencies: Dependencies): Type {
-  const { status, setWorkflow, setLiveUpdateMode, setNotice, analysis, setAnalysis, setLateAddedIds, setExplanationsByTechnologyId, setMatcherStatus, setReplayHistory, setLatestReplaySummary, setEvidenceState, setSessionTarget, visibleTabIdentity, visibleDetectorSnapshotRevision, setVisibleDetectorSnapshotRevision, resultCount, isDisposed } = dependencies.state;
+  const { status, setWorkflow, setLiveUpdateMode, setStoppedObservationSessionId, setNotice, analysis, setAnalysis, setLateAddedIds, setExplanationsByTechnologyId, setMatcherStatus, setReplayHistory, setLatestReplaySummary, setEvidenceState, setSessionTarget, visibleTabIdentity, visibleDetectorSnapshotRevision, setVisibleDetectorSnapshotRevision, resultCount, isDisposed } = dependencies.state;
 
   const { getStoredAnalysis, subscribeToSnapshotRevisions } = dependencies.browser;
 
@@ -77,6 +77,11 @@ export function create(dependencies: Dependencies): Type {
 
     if (snapshot.source !== "content") {
       subscribeSnapshots(identity, snapshot.key);
+    }
+
+    if (snapshot.source === "content" && snapshot.status === "stopped") {
+      setStoppedObservationSessionId(snapshot.key.documentId);
+      setSessionTarget(null);
     }
 
     if (!shouldApplySnapshotRevision({ currentAnalysis: analysis(), snapshot })) {

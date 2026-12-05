@@ -21,7 +21,7 @@ import type { Type as Revisions } from './revisions.ts';
 
 /** Explicit state accessors, browser capabilities and peer operations used by this owner. */
 export interface Dependencies {
-  readonly state: Pick<State, 'status' | 'workflow' | 'setWorkflow' | 'liveUpdateMode' | 'setLiveUpdateMode' | 'setNotice' | 'setErrorMessage' | 'analysis' | 'setLateAddedIds' | 'setMatcherStatus' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'analysisRequestTarget' | 'setAnalysisRequestTarget' | 'queuedAnalysisIdentity' | 'setQueuedAnalysisIdentity' | 'queuedManualRefreshIdentity' | 'setQueuedManualRefreshIdentity' | 'visibleDetectorSnapshotRevision' | 'analysisRequestInFlight' | 'isDisposed'>;
+  readonly state: Pick<State, 'status' | 'workflow' | 'setWorkflow' | 'liveUpdateMode' | 'setLiveUpdateMode' | 'stoppedObservationSessionId' | 'setStoppedObservationSessionId' | 'setNotice' | 'setErrorMessage' | 'analysis' | 'setLateAddedIds' | 'setMatcherStatus' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'analysisRequestTarget' | 'setAnalysisRequestTarget' | 'queuedAnalysisIdentity' | 'setQueuedAnalysisIdentity' | 'queuedManualRefreshIdentity' | 'setQueuedManualRefreshIdentity' | 'visibleDetectorSnapshotRevision' | 'analysisRequestInFlight' | 'isDisposed'>;
   readonly browser: Pick<Browser, 'backgroundApi'>;
   readonly logPanelEvent: Log;
   readonly targetFollow: Pick<AnalyzeVisibleTabInput, 'follow'>;
@@ -46,7 +46,7 @@ export interface Type {
 
 /** Create the panel's analysis owner without starting asynchronous work. */
 export function create(dependencies: Dependencies): Type {
-  const { status, workflow, setWorkflow, liveUpdateMode, setLiveUpdateMode, setNotice, setErrorMessage, analysis, setLateAddedIds, setMatcherStatus, sessionTarget, setSessionTarget, visibleTabIdentity, analysisRequestTarget, setAnalysisRequestTarget, queuedAnalysisIdentity, setQueuedAnalysisIdentity, queuedManualRefreshIdentity, setQueuedManualRefreshIdentity, visibleDetectorSnapshotRevision, analysisRequestInFlight, isDisposed } = dependencies.state;
+  const { status, workflow, setWorkflow, liveUpdateMode, setLiveUpdateMode, stoppedObservationSessionId, setStoppedObservationSessionId, setNotice, setErrorMessage, analysis, setLateAddedIds, setMatcherStatus, sessionTarget, setSessionTarget, visibleTabIdentity, analysisRequestTarget, setAnalysisRequestTarget, queuedAnalysisIdentity, setQueuedAnalysisIdentity, queuedManualRefreshIdentity, setQueuedManualRefreshIdentity, visibleDetectorSnapshotRevision, analysisRequestInFlight, isDisposed } = dependencies.state;
 
   const { backgroundApi } = dependencies.browser;
 
@@ -119,6 +119,7 @@ export function create(dependencies: Dependencies): Type {
       subscribeSnapshots(identity, null);
     }
 
+    const stoppedAtRequest = stoppedObservationSessionId();
     setAnalysisRequestTarget(identity);
     const isUserVisibleRefresh = options.source !== "auto" && !(options.source === "initial" && analysis());
     const requestWorkflow: WorkflowStateType | null = isUserVisibleRefresh
@@ -138,7 +139,7 @@ export function create(dependencies: Dependencies): Type {
       setLateAddedIds([]);
     }
     if (options.source !== "auto") {
-      setNotice(null);
+      if (!stoppedAtRequest) setNotice(null);
       setErrorMessage("");
     }
 
@@ -190,18 +191,34 @@ export function create(dependencies: Dependencies): Type {
         return;
       }
 
-      if (response.value.sessionTarget && !response.value.sessionTarget.incognito) {
+      const { session, sessionTarget: nextTarget } = response.value;
+      const stoppedSessionId = stoppedObservationSessionId();
+      if (stoppedSessionId && options.source === "manual" && options.input.mode === "refresh" &&
+          nextTarget && nextTarget.tabId === identity.tabId && nextTarget.expectedUrl === identity.url &&
+          nextTarget.sessionId !== stoppedSessionId && session?.sessionId === nextTarget.sessionId &&
+          getObservationModeFromSession(session) === "active") {
+        if (stoppedAtRequest === stoppedSessionId) {
+          setStoppedObservationSessionId(null);
+          setNotice(null);
+        } else {
+          // This request started its own observer before Stop took effect.
+          void releaseObservationTarget(nextTarget, "stale-response");
+        }
+      }
+
+      const observationTarget = stoppedObservationSessionId() ? undefined : nextTarget;
+      if (observationTarget && !observationTarget.incognito) {
         subscribeSnapshots(identity, {
-          tabId: response.value.sessionTarget.tabId,
+          tabId: observationTarget.tabId,
           frameId: identity.frameId,
-          documentId: response.value.sessionTarget.sessionId,
+          documentId: observationTarget.sessionId,
           originHash: identity.originHash,
         });
       }
 
       if (shouldKeepAnalysis(response.value, identity, analysis())) {
         setMatcherStatus("matching");
-        setSessionTarget(response.value.sessionTarget ?? sessionTarget());
+        setSessionTarget(observationTarget ?? sessionTarget());
         setLiveUpdateMode(
           response.value.session
             ? getObservationModeFromSession(response.value.session)

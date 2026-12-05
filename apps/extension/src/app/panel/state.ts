@@ -38,7 +38,12 @@ export function create(autoScanDefault: boolean) {
    */
   const [workflow, setWorkflow] = createSignal<WorkflowStateType>({ kind: "idle" });
 
-  const [liveUpdateMode, setLiveUpdateMode] = createSignal<ObservationMode>("unknown");
+  const [reportedLiveUpdateMode, setLiveUpdateMode] = createSignal<ObservationMode>("unknown");
+  // Detector work can finish after Stop, but it does not restart the page observer.
+  const [stoppedObservationSessionId, setStoppedObservationSessionId] = createSignal<string | null>(null);
+  const liveUpdateMode = createMemo<ObservationMode>(() =>
+    stoppedObservationSessionId() ? "stopped" : reportedLiveUpdateMode(),
+  );
 
   const [notice, setNotice] = createSignal<Notice | null>(null);
 
@@ -122,5 +127,5 @@ export function create(autoScanDefault: boolean) {
   const isDisposed = (): boolean => disposed;
   /** Revoke every asynchronous UI apply path before releasing browser listeners. */
   const dispose = (): void => { disposed = true; };
-  return { status, setStatus, workflow, setWorkflow, liveUpdateMode, setLiveUpdateMode, notice, setNotice, errorMessage, setErrorMessage, analysis, setAnalysis, lateAddedIds, setLateAddedIds, explanationsByTechnologyId, setExplanationsByTechnologyId, matcherStatus, setMatcherStatus, replayHistory, setReplayHistory, latestReplaySummary, setLatestReplaySummary, evidenceState, setEvidenceState, sessionTarget, setSessionTarget, visibleTabIdentity, setVisibleTabIdentity, analysisRequestTarget, setAnalysisRequestTarget, queuedAnalysisIdentity, setQueuedAnalysisIdentity, queuedManualRefreshIdentity, setQueuedManualRefreshIdentity, clearStoredDataInFlight, setClearStoredDataInFlight, autoScanEnabled, setAutoScanEnabled, autoScanSettingInFlight, setAutoScanSettingInFlight, pendingVisibleTabIdentitySync, setPendingVisibleTabIdentitySync, visibleDetectorSnapshotRevision, setVisibleDetectorSnapshotRevision, analysisRequestInFlight, visibleAnalysisRequestInFlight, queuedVisibleAnalysis, workflowBusy, busy, matcherProgress, analysisActivity, resultCount, groupedResults, hasLateDetections, liveUpdateChipLabel, evidenceCompletenessLabel, isDisposed, dispose };
+  return { status, setStatus, workflow, setWorkflow, liveUpdateMode, setLiveUpdateMode, stoppedObservationSessionId, setStoppedObservationSessionId, notice, setNotice, errorMessage, setErrorMessage, analysis, setAnalysis, lateAddedIds, setLateAddedIds, explanationsByTechnologyId, setExplanationsByTechnologyId, matcherStatus, setMatcherStatus, replayHistory, setReplayHistory, latestReplaySummary, setLatestReplaySummary, evidenceState, setEvidenceState, sessionTarget, setSessionTarget, visibleTabIdentity, setVisibleTabIdentity, analysisRequestTarget, setAnalysisRequestTarget, queuedAnalysisIdentity, setQueuedAnalysisIdentity, queuedManualRefreshIdentity, setQueuedManualRefreshIdentity, clearStoredDataInFlight, setClearStoredDataInFlight, autoScanEnabled, setAutoScanEnabled, autoScanSettingInFlight, setAutoScanSettingInFlight, pendingVisibleTabIdentitySync, setPendingVisibleTabIdentitySync, visibleDetectorSnapshotRevision, setVisibleDetectorSnapshotRevision, analysisRequestInFlight, visibleAnalysisRequestInFlight, queuedVisibleAnalysis, workflowBusy, busy, matcherProgress, analysisActivity, resultCount, groupedResults, hasLateDetections, liveUpdateChipLabel, evidenceCompletenessLabel, isDisposed, dispose };
 }

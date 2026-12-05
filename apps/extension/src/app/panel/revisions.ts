@@ -16,7 +16,7 @@ import type { Type as Browser } from '../browser/panel.ts';
 
 /** Explicit state accessors, browser capabilities and peer operations used by this owner. */
 export interface Dependencies {
-  readonly state: Pick<State, 'status' | 'setLiveUpdateMode' | 'notice' | 'setNotice' | 'analysis' | 'setAnalysis' | 'lateAddedIds' | 'setLateAddedIds' | 'explanationsByTechnologyId' | 'setExplanationsByTechnologyId' | 'matcherStatus' | 'setMatcherStatus' | 'replayHistory' | 'setReplayHistory' | 'latestReplaySummary' | 'setLatestReplaySummary' | 'setEvidenceState' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'resultCount' | 'isDisposed'>;
+  readonly state: Pick<State, 'status' | 'setLiveUpdateMode' | 'stoppedObservationSessionId' | 'notice' | 'setNotice' | 'analysis' | 'setAnalysis' | 'lateAddedIds' | 'setLateAddedIds' | 'explanationsByTechnologyId' | 'setExplanationsByTechnologyId' | 'matcherStatus' | 'setMatcherStatus' | 'replayHistory' | 'setReplayHistory' | 'latestReplaySummary' | 'setLatestReplaySummary' | 'setEvidenceState' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'resultCount' | 'isDisposed'>;
   readonly browser: Pick<Browser, 'backgroundApi'>;
   readonly logPanelEvent: Log;
 }
@@ -38,7 +38,7 @@ export interface Type {
 
 /** Create the panel's revisions owner without starting asynchronous work. */
 export function create(dependencies: Dependencies): Type {
-  const { status, setLiveUpdateMode, notice, setNotice, analysis, setAnalysis, lateAddedIds, setLateAddedIds, explanationsByTechnologyId, setExplanationsByTechnologyId, matcherStatus, setMatcherStatus, replayHistory, setReplayHistory, latestReplaySummary, setLatestReplaySummary, setEvidenceState, sessionTarget, setSessionTarget, visibleTabIdentity, resultCount, isDisposed } = dependencies.state;
+  const { status, setLiveUpdateMode, stoppedObservationSessionId, notice, setNotice, analysis, setAnalysis, lateAddedIds, setLateAddedIds, explanationsByTechnologyId, setExplanationsByTechnologyId, matcherStatus, setMatcherStatus, replayHistory, setReplayHistory, latestReplaySummary, setLatestReplaySummary, setEvidenceState, sessionTarget, setSessionTarget, visibleTabIdentity, resultCount, isDisposed } = dependencies.state;
 
   const { backgroundApi } = dependencies.browser;
 
@@ -147,7 +147,7 @@ export function create(dependencies: Dependencies): Type {
         : revision.replaySummary ?? preservedReplaySummary,
     );
     setEvidenceState(revision.evidence ?? null);
-    setSessionTarget(revision.sessionTarget ?? sessionTarget());
+    if (!stoppedObservationSessionId()) setSessionTarget(revision.sessionTarget ?? sessionTarget());
     logPanelEvent("analysis-applied", {
       source: options.source,
       analysisSource: update.analysis.source,
@@ -159,7 +159,7 @@ export function create(dependencies: Dependencies): Type {
     });
 
     setLiveUpdateMode(update.observationMode);
-    if (update.shouldKeepLiveUpdatesActive) {
+    if (update.shouldKeepLiveUpdatesActive && !stoppedObservationSessionId()) {
       logPanelEvent("snapshot-stream-awaiting-revisions", {
         observationMode: update.observationMode,
       });
@@ -172,7 +172,7 @@ export function create(dependencies: Dependencies): Type {
       });
     }
 
-    if (update.notice) {
+    if (update.notice && !stoppedObservationSessionId()) {
       setNotice(update.notice);
     }
 

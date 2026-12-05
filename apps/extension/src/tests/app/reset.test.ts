@@ -15,7 +15,7 @@ import { usePanel, type PanelContextType } from "../../app/panel/context.ts";
 import { PanelProvider } from "../../app/panel/provider.tsx";
 import { makeAnalysis, makeDetection, makeDetectionReplayTrace } from "@deepscope/detection/testing/fixtures";
 import type { DetectionSessionSnapshot } from '../../lib/storage/session.ts';
-import { makeDetectionSessionSnapshot } from '../support/factories.ts';
+import { makeDetectionSessionSnapshot, makeObservationSession } from '../support/factories.ts';
 
 const calls = vi.hoisted(() => ({
 	log: vi.fn(), identity: vi.fn(), analyze: vi.fn(), history: vi.fn(), stop: vi.fn(), stored: vi.fn(),
@@ -203,6 +203,72 @@ describe('panel reset paths', () => {
 		expect(app.panel.errorMessage()).toBe('');
 		expect(app.panel.notice()).toEqual({ variant: 'success', text: 'Cleared 3 stored detector records.' });
 		expect(app.panel.clearStoredDataInFlight()).toBe(false);
+	});
+});
+
+describe('stopped observation ownership', () => {
+	function observedCommand(target: VisibleTabIdentity, sessionId: string): AnalyzeVisibleTabOutput {
+		return {
+			...command(target),
+			session: makeObservationSession('observing', { sessionId, expectedUrl: target.url }),
+			sessionTarget: { tabId: target.tabId, sessionId, expectedUrl: target.url },
+		};
+	}
+
+	it('keeps stopped controls when late detector revisions arrive for that observation', async () => {
+		const first = identity(7);
+		const app = await mount(first);
+		calls.analyze.mockResolvedValueOnce({ ok: true, value: observedCommand(first, 'document-1') });
+		await app.panel.refresh();
+		expect(app.panel.liveUpdateMode()).toBe('active');
+
+		const exactRevision = calls.subscribe.mock.lastCall![2] as SnapshotCallback;
+		const detector = detectorSnapshot(first, 'solidjs', 3);
+		exactRevision({ ...detector, source: 'content', status: 'stopped' });
+		expect(app.panel.liveUpdateMode()).toBe('stopped');
+
+		exactRevision({ ...detector, status: 'observing', analysis: { ...detector.analysis, results: [] }, detectionCount: 0 });
+		expect(app.panel.liveUpdateMode()).toBe('stopped');
+		exactRevision({ ...detector, status: 'observing', revision: 4 });
+		expect(app.panel.analysis()?.results[0]?.technologyId).toBe('solidjs');
+		expect(app.panel.liveUpdateMode()).toBe('stopped');
+		expect(app.panel.notice()?.text).toContain('Observation stopped');
+
+		calls.analyze.mockResolvedValueOnce({ ok: true, value: observedCommand(first, 'document-2') });
+		await app.panel.refresh();
+		expect(app.panel.liveUpdateMode()).toBe('active');
+		expect(app.panel.notice()?.text).not.toContain('Observation stopped');
+	});
+
+	it('does not reopen observation from a refresh reply already pending when Stop succeeded', async () => {
+		const first = identity(7);
+		const app = await mount(first);
+		calls.analyze.mockResolvedValueOnce({ ok: true, value: observedCommand(first, 'document-1') });
+		await app.panel.refresh();
+		expect(app.panel.liveUpdateMode()).toBe('active');
+
+		const pending = Promise.withResolvers<{ ok: true; value: AnalyzeVisibleTabOutput }>();
+		calls.analyze.mockClear();
+		calls.analyze.mockReturnValueOnce(pending.promise);
+		const earlierRefresh = app.panel.refresh();
+		await vi.waitFor(() => expect(calls.analyze).toHaveBeenCalledOnce());
+		calls.stop.mockResolvedValue({
+			ok: true,
+			value: makeObservationSession('stopped', { sessionId: 'document-1', expectedUrl: first.url, stopReason: 'manual' }),
+		});
+		await app.panel.stopObservation();
+		expect(app.panel.liveUpdateMode()).toBe('stopped');
+
+		pending.resolve({ ok: true, value: observedCommand(first, 'document-2') });
+		await earlierRefresh;
+		expect(app.panel.liveUpdateMode()).toBe('stopped');
+		expect(app.panel.notice()?.text).toContain('Observation stopped');
+		expect(calls.stop.mock.calls.map(([target]) => target.sessionId)).toEqual(['document-1', 'document-2']);
+
+		calls.analyze.mockResolvedValueOnce({ ok: true, value: observedCommand(first, 'document-3') });
+		await app.panel.refresh();
+		expect(app.panel.liveUpdateMode()).toBe('active');
+		expect(calls.stop.mock.calls.map(([target]) => target.sessionId)).toEqual(['document-1', 'document-2']);
 	});
 });
 
