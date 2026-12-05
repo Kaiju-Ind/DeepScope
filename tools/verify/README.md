@@ -23,7 +23,10 @@ reports a failed start when the host cannot support them.
 `chrome/cdp.mjs` owns the debugging connection. Opening the socket and each command have a 15-second deadline. A transport error, browser closure or explicit disposal rejects outstanding commands and releases their timers and event subscriptions. The `verify` Vitest project tests these failure paths without claiming that a generated extension loaded in a real browser.
 
 `chrome/process.mjs` owns the browser process, temporary profile and DevTools
-HTTP reads. Startup has one 15-second budget, including response bodies. Target
+HTTP reads. Chromium selects its loopback port and writes the port and browser
+target to `DevToolsActivePort` in the temporary profile. The verifier matches
+that target against the HTTP version response. Startup has one 15-second
+budget for both discovery and response bodies. Target
 requests have a separate 15-second deadline and honor caller cancellation.
 Process closure aborts active reads. Cleanup sends SIGTERM, waits two seconds,
 then awaits a SIGKILL fallback before removing the profile. POSIX launches own

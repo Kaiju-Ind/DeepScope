@@ -23,9 +23,13 @@ async function executable(mode = 'normal'): Promise<string> {
 	const path = join(directory, 'browser.mjs');
 	await writeFile(path, `#!/usr/bin/env node
 import { createServer } from 'node:http';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 const mode = ${JSON.stringify(mode)};
-const port = Number(process.argv.find((arg) => arg.startsWith('--remote-debugging-port=')).split('=')[1]);
+const requestedPort = Number(process.argv.find((arg) => arg.startsWith('--remote-debugging-port=')).split('=')[1]);
+const profile = process.argv.find((arg) => arg.startsWith('--user-data-dir=')).slice('--user-data-dir='.length);
+const target = '/devtools/browser/fixture';
 if (mode === 'exit') {
   process.stderr.write('x'.repeat(20_000) + 'launch rejected', () => process.exit(7));
 } else {
@@ -41,7 +45,8 @@ if (mode === 'exit') {
   const server = createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'application/json' });
     if (request.url === '/json/version' && mode !== 'stall-startup') {
-      response.end(JSON.stringify({ webSocketDebuggerUrl: 'ws://127.0.0.1:' + port + '/devtools/browser/fixture' }));
+      const reportedTarget = mode === 'different-target' ? '/devtools/browser/different' : target;
+      response.end(JSON.stringify({ webSocketDebuggerUrl: 'ws://127.0.0.1:' + server.address().port + reportedTarget }));
     } else if (request.url === '/hang' || mode === 'stall-startup') {
       process.stderr.write('response body left open\\n');
       response.write('{');
@@ -52,10 +57,12 @@ if (mode === 'exit') {
       response.end('{}');
       setTimeout(() => process.kill(process.pid, 'SIGTERM'), 25);
     } else {
-      response.end(JSON.stringify({ method: request.method, url: request.url, childPid: child?.pid }));
+      response.end(JSON.stringify({ method: request.method, url: request.url, childPid: child?.pid, requestedPort }));
     }
   });
-  server.listen(port, '127.0.0.1');
+  server.listen(requestedPort, '127.0.0.1', () => {
+  if (requestedPort === 0) writeFileSync(join(profile, 'DevToolsActivePort'), server.address().port + String.fromCharCode(10) + target);
+});
 }
 `);
 	await chmod(path, 0o755);
@@ -80,16 +87,24 @@ function expectStopped(pid: number): void {
 
 // The fixture uses a POSIX executable and tests POSIX process-group termination.
 describe.skipIf(process.platform === 'win32')('Chrome process ownership', () => {
-	it('owns requests and deletes the profile only after an idempotent close', async () => {
+	it('uses the browser-assigned port and deletes the profile only after an idempotent close', async () => {
 		const browser = await open();
 		const before = browser.diagnostics();
 		await expect(access(before.profileDirectory)).resolves.toBeUndefined();
-		await expect(browser.request('/json/new?fixture', { method: 'PUT' })).resolves.toMatchObject({ method: 'PUT' });
+		await expect(browser.request('/json/new?fixture', { method: 'PUT' })).resolves.toMatchObject({ method: 'PUT', requestedPort: 0 });
 		const closed = browser.close();
 		expect(browser.close()).toBe(closed);
 		await closed;
 		expectStopped(before.pid);
 		await expect(access(before.profileDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
+	});
+
+	it('rejects a DevTools browser target that differs from the profile record', async () => {
+		const error = await open('different-target', { startupTimeoutMs: 600 }).catch((failure) => failure);
+		expect(error).toBeInstanceOf(StartupError);
+		expect(error.message).toContain('DevTools browser target does not match its profile');
+		expectStopped(error.diagnostics.pid);
+		await expect(access(error.diagnostics.profileDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
 	});
 
 	it('preserves failed-launch exit status and a bounded final stderr tail', async () => {

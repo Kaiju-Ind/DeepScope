@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -55,9 +54,8 @@ export async function launch({
 
 	try {
 		profileDirectory = await mkdtemp(join(tmpdir(), 'kaiju-deepscope-chrome-'));
-		const port = await availablePort();
 		const args = [
-			`--remote-debugging-port=${port}`,
+			'--remote-debugging-port=0',
 			`--user-data-dir=${profileDirectory}`,
 			`--disable-extensions-except=${artifactDirectory}`,
 			`--load-extension=${artifactDirectory}`,
@@ -77,8 +75,8 @@ export async function launch({
 			stdio: ['ignore', 'ignore', 'pipe'],
 			detached: process.platform !== 'win32',
 		}));
+		const { port, version } = await waitForDevTools(profileDirectory, processOwner.signal, startupTimeoutMs);
 		const endpoint = `http://127.0.0.1:${port}`;
-		const version = await ready(endpoint, processOwner.signal, startupTimeoutMs);
 		return {
 			port,
 			version,
@@ -181,18 +179,29 @@ async function within(closed, timeoutMs) {
 	}
 }
 
-/** Poll within one monotonic startup budget, including stalled response bodies. */
-async function ready(endpoint, signal, timeoutMs) {
+/** Discover the browser-selected port from its profile and verify its advertised target within one deadline. */
+async function waitForDevTools(profileDirectory, signal, timeoutMs) {
+	const record = join(profileDirectory, 'DevToolsActivePort');
 	const expires = performance.now() + timeoutMs;
 	let lastError;
 	while (performance.now() < expires) {
 		signal.throwIfAborted();
 		try {
-			const version = await fetchJson(`${endpoint}/json/version`, undefined, signal, Math.ceil(expires - performance.now()));
-			if (typeof version?.webSocketDebuggerUrl !== 'string' || !version.webSocketDebuggerUrl) {
-				throw new Error('Chrome returned no browser debugger URL.');
+			const discoverySignal = AbortSignal.any([signal, AbortSignal.timeout(Math.max(1, Math.ceil(expires - performance.now())))]);
+			const published = await readFile(record, { encoding: 'utf8', signal: discoverySignal });
+			const [portText, target] = published.trim().split(/\r?\n/, 2);
+			const port = Number(portText);
+			if (!Number.isInteger(port) || port < 1 || port > 65_535 || !target?.startsWith('/devtools/browser/')) {
+				throw new Error('Chrome DevToolsActivePort record is incomplete or invalid.');
 			}
-			return version;
+			const remaining = Math.ceil(expires - performance.now());
+			if (remaining <= 0) break;
+			const host = `127.0.0.1:${port}`;
+			const version = await fetchJson(`http://${host}/json/version`, undefined, signal, remaining);
+			if (version?.webSocketDebuggerUrl !== `ws://${host}${target}`) {
+				throw new Error('Chrome DevTools browser target does not match its profile.');
+			}
+			return { port, version };
 		} catch (error) {
 			lastError = error;
 			signal.throwIfAborted();
@@ -224,20 +233,4 @@ async function fetchJson(url, init, lifetime, timeoutMs) {
 		throw new Error(`${response.status} ${response.statusText} for ${url}`);
 	}
 	return await response.json();
-}
-
-/** Release the loopback probe before launch; Chromium will bind the selected port itself. */
-async function availablePort() {
-	return await new Promise((resolvePort, reject) => {
-		const server = createServer();
-		server.once('error', reject);
-		server.listen(0, '127.0.0.1', () => {
-			const address = server.address();
-			if (!address || typeof address === 'string') {
-				server.close(() => reject(new Error('Could not reserve a Chrome debugging port.')));
-				return;
-			}
-			server.close((error) => error ? reject(error) : resolvePort(address.port));
-		});
-	});
 }
