@@ -197,24 +197,46 @@ export async function runScenarios(session, harness, context) {
 		record('active-tab-load', !loaded.timedOut, summarize(loaded.state, loaded.timedOut));
 	}
 
-	if (want('background-tab')) {
+	const checkInactiveTab = want('background-tab');
+	const checkSpaNavigation = want('spa');
+	if (checkInactiveTab || checkSpaNavigation) {
+		const url = `${origin}/spa.html`;
 		const since = Date.now();
-		const tab = await ext(`async (windowId, url) => browser.tabs.create({ windowId, url, active: false })`, mainWindowId, `${origin}/spa.html`);
-		await delay(4000);
-		const hidden = await tabState(tab.id, since);
-		record('background-tab-load (no scan expected until active)', true, { scanned: hidden.names.length > 0, ...summarize(hidden) });
-		const since2 = Date.now();
-		await activate(tab.id);
-		const shown = await waitForResults(tab.id, since2);
-		record('background-tab-then-activated', !shown.timedOut, summarize(shown.state, shown.timedOut));
+		const tab = await ext(`async (windowId, url) => browser.tabs.create({ windowId, url, active: false })`, mainWindowId, url);
+		if (checkInactiveTab) {
+			await delay(4000);
+			const hidden = await tabState(tab.id, since);
+			const scanned = Boolean(hidden.snapshotUrl || hidden.names.length || hidden.badge);
+			const stayedUnscanned = hidden.url === url && hidden.status === 'complete' && hidden.active === false && !scanned;
+			record('background-tab-load (no scan expected until active)', stayedUnscanned, { scanned, ...summarize(hidden, !stayedUnscanned) });
+		}
 
-		if (want('spa')) {
-			const since3 = Date.now();
+		const matchesFixture = (result, expectedUrl) => !result.timedOut && result.state.url === expectedUrl
+			&& result.state.snapshotUrl === expectedUrl && result.state.names.includes('Docusaurus') && Boolean(result.state.badge);
+		const activatedAt = Date.now();
+		await activate(tab.id);
+		const shown = await waitForResults(tab.id, activatedAt, { url, expect: ['Docusaurus'] });
+		const scannedAfterActivation = matchesFixture(shown, url);
+		if (checkInactiveTab) {
+			record('background-tab-then-activated', scannedAfterActivation, summarize(shown.state, !scannedAfterActivation));
+		}
+
+		if (checkSpaNavigation && !scannedAfterActivation) {
+			record('spa-pushState', false, { phase: 'scan-before-navigation', ...summarize(shown.state, true) });
+		} else if (checkSpaNavigation) {
+			const changedAt = Date.now();
+			const pushedUrl = `${origin}/spa.html?route=2`;
 			await ext(`async (id) => { await browser.scripting.executeScript({ target: { tabId: id }, world: 'MAIN', func: () => window.go('/spa.html?route=2') }); }`, tab.id);
 			await delay(1500);
-			const afterPush = await tabState(tab.id, since3);
-			const recovered = await waitForResults(tab.id, since3, { timeoutMs: 15_000 });
-			record('spa-pushState', true, { note: 'informational: badge after pushState', badgeRightAfter: afterPush.badge, ...summarize(recovered.state, recovered.timedOut), timedOut: Boolean(recovered.timedOut) });
+			const afterPush = await tabState(tab.id, changedAt);
+			const recovered = await waitForResults(tab.id, changedAt, { url: pushedUrl, expect: ['Docusaurus'], timeoutMs: 15_000 });
+			const replacedSnapshot = matchesFixture(recovered, pushedUrl);
+			record('spa-pushState', replacedSnapshot, {
+				expectedUrl: pushedUrl,
+				badgeRightAfter: afterPush.badge,
+				...summarize(recovered.state, !replacedSnapshot),
+				timedOut: Boolean(recovered.timedOut),
+			});
 		}
 	}
 

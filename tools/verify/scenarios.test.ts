@@ -78,3 +78,91 @@ it.each([
     clock.mockRestore();
   }
 });
+
+const fixtureOrigin = 'http://fixture';
+const spaUrl = fixtureOrigin + '/spa.html';
+const pushedUrl = spaUrl + '?route=2';
+
+const inactive = {
+	url: spaUrl,
+	snapshotUrl: null as string | null,
+	names: [] as string[],
+	badge: '',
+	active: false,
+	status: 'complete',
+	events: [],
+};
+const activated = {
+	url: spaUrl,
+	snapshotUrl: spaUrl,
+	names: ['Docusaurus'],
+	badge: '1',
+	active: true,
+	status: 'complete',
+	events: [],
+};
+const pushed = { ...activated, url: pushedUrl, snapshotUrl: pushedUrl };
+
+async function runTabFixture(
+	scenarios: string[],
+	{
+		hidden = inactive,
+		initial = { state: activated, timedOut: false },
+		recovered = { state: pushed, timedOut: false },
+	} = {},
+) {
+	const harness = {
+		ext: vi.fn().mockResolvedValueOnce({ id: 17 }).mockResolvedValue(undefined),
+		tabState: vi.fn().mockResolvedValueOnce(hidden).mockResolvedValue(activated),
+		waitForResults: vi.fn().mockResolvedValueOnce(initial).mockResolvedValue(recovered),
+		record: vi.fn(),
+	};
+	await runScenarios({}, harness, {
+		origin: fixtureOrigin,
+		want: (name: string) => scenarios.includes(name),
+		wpTab: { id: 42, windowId: 1 },
+		hooks: {},
+	});
+	return harness;
+}
+
+it.each([
+	['published a result while inactive', { ...inactive, snapshotUrl: spaUrl, names: ['Docusaurus'] }],
+	['left a badge while inactive', { ...inactive, badge: '1' }],
+	['never finished loading', { ...inactive, status: 'loading' }],
+] as const)('fails the background-tab oracle if the tab %s', async (_label, hidden) => {
+	const evidence = await runTabFixture(['background-tab'], { hidden: { ...hidden, names: [...hidden.names] } });
+	expect(evidence.record).toHaveBeenCalledWith('background-tab-load (no scan expected until active)', false, expect.anything());
+	expect(evidence.record).toHaveBeenCalledWith('background-tab-then-activated', true, expect.anything());
+});
+
+it('runs the selected SPA scenario without requiring the background-tab scenario', async () => {
+	const evidence = await runTabFixture(['spa']);
+	expect(evidence.record.mock.calls).toEqual([
+		['spa-pushState', true, expect.objectContaining({ url: pushedUrl, timedOut: false })],
+	]);
+	expect(evidence.ext.mock.calls).toHaveLength(3);
+	expect(evidence.ext).toHaveBeenLastCalledWith(expect.stringContaining('window.go'), 17);
+	expect(evidence.waitForResults).toHaveBeenLastCalledWith(17, expect.any(Number), expect.objectContaining({
+		url: pushedUrl,
+		expect: ['Docusaurus'],
+	}));
+});
+
+it.each([
+	['the post-navigation scan timed out', { state: pushed, timedOut: true }],
+	['only a stale snapshot remained', { state: { ...pushed, snapshotUrl: spaUrl }, timedOut: false }],
+	['a different query string received the scan', { state: { ...pushed, url: spaUrl + '?route=20', snapshotUrl: spaUrl + '?route=20' }, timedOut: false }],
+] as const)('fails the SPA oracle when %s', async (_label, recovered) => {
+	const evidence = await runTabFixture(['background-tab', 'spa'], { recovered });
+	expect(evidence.record).toHaveBeenCalledWith('background-tab-load (no scan expected until active)', true, expect.anything());
+	expect(evidence.record).toHaveBeenCalledWith('spa-pushState', false, expect.anything());
+});
+
+it('reports a missed prerequisite scan without claiming an SPA recovery', async () => {
+	const evidence = await runTabFixture(['spa'], { initial: { state: activated, timedOut: true } });
+	expect(evidence.record).toHaveBeenCalledWith('spa-pushState', false, expect.objectContaining({
+		phase: 'scan-before-navigation',
+	}));
+	expect(evidence.ext).toHaveBeenCalledTimes(2);
+});
