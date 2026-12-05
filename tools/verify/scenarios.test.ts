@@ -166,3 +166,28 @@ it('reports a missed prerequisite scan without claiming an SPA recovery', async 
 	}));
 	expect(evidence.ext).toHaveBeenCalledTimes(2);
 });
+
+it.each([
+	['the default matrix', false, null],
+	['an explicit close-mid-scan request', true, false],
+] as const)('reports missing active matcher evidence for %s', async (_label, explicit, pass) => {
+	const ext = vi.fn().mockResolvedValueOnce({ id: 17 }).mockResolvedValueOnce(undefined)
+		.mockResolvedValueOnce([]).mockResolvedValueOnce(undefined);
+	const record = vi.fn();
+	const tabState = vi.fn().mockResolvedValue({ events: [] });
+
+	await runScenarios({}, { ext, record, tabState }, {
+		origin: fixtureOrigin,
+		wpTab: { id: 42, windowId: 1 },
+		want: (name: string) => name === 'close-mid-scan',
+		closeMidScanRequired: explicit,
+		hooks: {},
+	});
+
+	expect(record).toHaveBeenCalledExactlyOnceWith('close-tab-mid-scan', pass, {
+		outcome: 'inconclusive',
+		reason: 'active-matcher-witness-unavailable',
+	});
+	expect(ext).not.toHaveBeenCalled();
+	expect(tabState).not.toHaveBeenCalled();
+});
