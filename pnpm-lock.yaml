@@ -192,7 +192,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
 
   apps/extension:
     dependencies:
@@ -245,8 +245,8 @@ importers:
         specifier: workspace:*
         version: link:../../utils/activity
       '@utils/context':
-        specifier: workspace:*
-        version: link:../../utils/context
+        specifier: workspace:@kaiju-ind/context@*
+        version: link:../../utils/kaiju/context
       '@utils/dispose':
         specifier: workspace:@kaiju-ind/dispose@*
         version: link:../../utils/dispose
@@ -257,11 +257,11 @@ importers:
         specifier: workspace:*
         version: link:../../utils/pool
       '@utils/result':
-        specifier: workspace:*
-        version: link:../../utils/result
+        specifier: workspace:@kaiju-ind/result@*
+        version: link:../../utils/kaiju/result
       '@utils/scheduler':
-        specifier: workspace:*
-        version: link:../../utils/scheduler
+        specifier: workspace:@kaiju-ind/scheduler@*
+        version: link:../../utils/kaiju/scheduler
       '@utils/worker':
         specifier: workspace:*
         version: link:../../utils/worker
@@ -310,7 +310,7 @@ importers:
     devDependencies:
       '@fast-check/vitest':
         specifier: 0.5.0
-        version: 0.5.0(vitest@5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)))
+        version: 0.5.0(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)))
       '@fontsource-variable/space-grotesk':
         specifier: 5.3.0
         version: 5.3.0
@@ -337,7 +337,7 @@ importers:
         version: 6.2.8
       jsdom:
         specifier: ^31.0.1
-        version: 31.0.1
+        version: 31.0.1(@noble/hashes@2.4.0)
       oxc-parser:
         specifier: 0.158.0
         version: 0.158.0
@@ -364,7 +364,7 @@ importers:
         version: 2.11.14(solid-js@1.9.18)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
       wxt:
         specifier: 0.21.5
         version: 0.21.5(oxc-parser@0.158.0)(rolldown@1.2.18)(typescript@7.0.2)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
@@ -383,7 +383,7 @@ importers:
     devDependencies:
       '@fast-check/vitest':
         specifier: 0.5.0
-        version: 0.5.0(vitest@5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)))
+        version: 0.5.0(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)))
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
@@ -392,7 +392,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
 
   packages/dom:
     dependencies:
@@ -408,13 +408,13 @@ importers:
         version: 26.6.6
       jsdom:
         specifier: ^31.0.1
-        version: 31.0.1
+        version: 31.0.1(@noble/hashes@2.4.0)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
 
   packages/registry:
     dependencies:
@@ -430,7 +430,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
 
   tools/lint:
     devDependencies:
@@ -442,7 +442,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
 
   tools/registry:
     dependencies:
@@ -471,7 +471,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
 
   utils/activity:
     dependencies:
@@ -656,6 +656,873 @@ importers:
       '@std/expect':
         specifier: npm:@jsr/std__expect@1.0.20
         version: '@jsr/std__expect@1.0.20'
+
+  utils/kaiju/activity:
+    dependencies:
+      '@kaiju-ind/authz':
+        specifier: workspace:^0.1.4
+        version: link:../authz
+      '@kaiju-ind/capability':
+        specifier: workspace:^1.1.0
+        version: link:../capability
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/pool':
+        specifier: workspace:^0.1.4
+        version: link:../pool
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/streams':
+        specifier: workspace:^0.1.4
+        version: link:../streams
+      '@kaiju-ind/worker':
+        specifier: workspace:^1.2.0
+        version: link:../worker
+      '@kaiju-ind/workflow':
+        specifier: workspace:^1.1.0
+        version: link:../workflow
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+    devDependencies:
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/activity
+
+  utils/kaiju/authz:
+    dependencies:
+      '@kaiju-ind/capability':
+        specifier: workspace:^1.1.0
+        version: link:../capability
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/authz
+
+  utils/kaiju/capability:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/env':
+        specifier: workspace:^1.0.4
+        version: link:../env
+      '@kaiju-ind/scheduler':
+        specifier: workspace:^1.1.0
+        version: link:../scheduler
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+      '@std/encoding':
+        specifier: npm:@jsr/std__encoding@^1.0.11
+        version: '@jsr/std__encoding@1.0.11'
+    devDependencies:
+      '@kaiju-ind/authz':
+        specifier: workspace:^0.1.4
+        version: link:../authz
+      '@kaiju-ind/workflow':
+        specifier: workspace:^1.1.0
+        version: link:../workflow
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/capability
+
+  utils/kaiju/collection:
+    devDependencies:
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/collection
+
+  utils/kaiju/context:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+      '@std/async':
+        specifier: npm:@jsr/std__async@^1.5.1
+        version: '@jsr/std__async@1.5.1'
+    devDependencies:
+      '@kaiju-ind/storage':
+        specifier: workspace:^1.2.0
+        version: link:../storage
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/context
+
+  utils/kaiju/env:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+    devDependencies:
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@7.0.2)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/env
+
+  utils/kaiju/hash:
+    dependencies:
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/streams':
+        specifier: workspace:^0.1.4
+        version: link:../streams
+      '@kaiju-ind/worker':
+        specifier: workspace:^1.2.0
+        version: link:../worker
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
+      '@std/encoding':
+        specifier: npm:@jsr/std__encoding@^1.0.11
+        version: '@jsr/std__encoding@1.0.11'
+      '@std/uuid':
+        specifier: npm:@jsr/std__uuid@^1.1.2
+        version: '@jsr/std__uuid@1.1.2'
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/hash
+
+  utils/kaiju/hono:
+    dependencies:
+      '@kaiju-ind/server':
+        specifier: workspace:^1.0.4
+        version: link:../server
+      hono:
+        specifier: ^4.13.19
+        version: 4.13.23
+    devDependencies:
+      '@kaiju-ind/capability':
+        specifier: workspace:^1.1.0
+        version: link:../capability
+      '@kaiju-ind/http':
+        specifier: workspace:^1.0.4
+        version: link:../http
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/hono
+
+  utils/kaiju/http:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/hash':
+        specifier: workspace:^0.2.3
+        version: link:../hash
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/streams':
+        specifier: workspace:^0.1.4
+        version: link:../streams
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@std/encoding':
+        specifier: npm:@jsr/std__encoding@^1.0.11
+        version: '@jsr/std__encoding@1.0.11'
+      '@std/http':
+        specifier: npm:@jsr/std__http@^1.1.4
+        version: '@jsr/std__http@1.1.4'
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/http
+
+  utils/kaiju/pool:
+    dependencies:
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/pool
+
+  utils/kaiju/query:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/hash':
+        specifier: workspace:^0.2.3
+        version: link:../hash
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/query
+
+  utils/kaiju/result:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+    devDependencies:
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/result
+
+  utils/kaiju/runtime:
+    dependencies:
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/streams':
+        specifier: workspace:^0.1.4
+        version: link:../streams
+      '@kaiju-ind/worker':
+        specifier: workspace:^1.2.0
+        version: link:../worker
+      '@std/path':
+        specifier: npm:@jsr/std__path@^1.1.6
+        version: '@jsr/std__path@1.1.6'
+    devDependencies:
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/runtime
+
+  utils/kaiju/scheduler:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@std/async':
+        specifier: npm:@jsr/std__async@^1.5.1
+        version: '@jsr/std__async@1.5.1'
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/scheduler
+
+  utils/kaiju/schema:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+    devDependencies:
+      '@kaiju-ind/hono':
+        specifier: workspace:^0.1.4
+        version: link:../hono
+      '@kaiju-ind/http':
+        specifier: workspace:^1.0.4
+        version: link:../http
+      '@kaiju-ind/query':
+        specifier: workspace:^1.0.4
+        version: link:../query
+      '@kaiju-ind/server':
+        specifier: workspace:^1.0.4
+        version: link:../server
+      '@sinclair/typebox':
+        specifier: 0.34.52
+        version: 0.34.52
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+      ajv-formats:
+        specifier: 3.0.1
+        version: 3.0.1(ajv@8.20.0)
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+      typebox:
+        specifier: 1.4.7
+        version: 1.4.7
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/schema
+
+  utils/kaiju/server:
+    dependencies:
+      '@kaiju-ind/capability':
+        specifier: workspace:^1.1.0
+        version: link:../capability
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/env':
+        specifier: workspace:^1.0.4
+        version: link:../env
+      '@kaiju-ind/http':
+        specifier: workspace:^1.0.4
+        version: link:../http
+      '@kaiju-ind/query':
+        specifier: workspace:^1.0.4
+        version: link:../query
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/streams':
+        specifier: workspace:^0.1.4
+        version: link:../streams
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@kaiju-ind/workflow':
+        specifier: workspace:^1.1.0
+        version: link:../workflow
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@std/async':
+        specifier: npm:@jsr/std__async@^1.5.1
+        version: '@jsr/std__async@1.5.1'
+    devDependencies:
+      '@kaiju-ind/authz':
+        specifier: workspace:^0.1.4
+        version: link:../authz
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/server
+
+  utils/kaiju/sql:
+    dependencies:
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/sql
+
+  utils/kaiju/storage:
+    dependencies:
+      '@kaiju-ind/capability':
+        specifier: workspace:^1.1.0
+        version: link:../capability
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/scheduler':
+        specifier: workspace:^1.1.0
+        version: link:../scheduler
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/sql':
+        specifier: workspace:^0.2.1
+        version: link:../sql
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@kaiju-ind/workflow':
+        specifier: workspace:^1.1.0
+        version: link:../workflow
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+      postgres:
+        specifier: 4.1.1
+        version: 4.1.1
+    devDependencies:
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/storage
+
+  utils/kaiju/streams:
+    dependencies:
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+    devDependencies:
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/streams
+
+  utils/kaiju/task:
+    dependencies:
+      '@kaiju-ind/capability':
+        specifier: workspace:^1.1.0
+        version: link:../capability
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/scheduler':
+        specifier: workspace:^1.1.0
+        version: link:../scheduler
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+    devDependencies:
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/task
+
+  utils/kaiju/telemetry:
+    dependencies:
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+    devDependencies:
+      '@kaiju-ind/pool':
+        specifier: workspace:^0.1.4
+        version: link:../pool
+      '@kaiju-ind/scheduler':
+        specifier: workspace:^1.1.0
+        version: link:../scheduler
+      '@kaiju-ind/server':
+        specifier: workspace:^1.0.4
+        version: link:../server
+      '@kaiju-ind/worker':
+        specifier: workspace:^1.2.0
+        version: link:../worker
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    optionalDependencies:
+      '@logtape/logtape':
+        specifier: 2.4.2
+        version: 2.4.2
+      '@logtape/otel':
+        specifier: 2.4.2
+        version: 2.4.2(@logtape/logtape@2.4.2)
+      '@opentelemetry/api':
+        specifier: 1.10.0
+        version: 1.10.0
+      '@opentelemetry/context-async-hooks':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-logs-otlp-http':
+        specifier: 0.301.2
+        version: 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-metrics-otlp-http':
+        specifier: 0.301.2
+        version: 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-trace-otlp-http':
+        specifier: 0.301.2
+        version: 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+    publishDirectory: ../../.tmp/artifacts/npm/telemetry
+
+  utils/kaiju/worker:
+    dependencies:
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+    devDependencies:
+      '@kaiju-ind/runtime':
+        specifier: workspace:^1.2.0
+        version: link:../runtime
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/worker
+
+  utils/kaiju/workflow:
+    dependencies:
+      '@kaiju-ind/authz':
+        specifier: workspace:^0.1.4
+        version: link:../authz
+      '@kaiju-ind/capability':
+        specifier: workspace:^1.1.0
+        version: link:../capability
+      '@kaiju-ind/collection':
+        specifier: workspace:^1.0.4
+        version: link:../collection
+      '@kaiju-ind/context':
+        specifier: workspace:^1.0.4
+        version: link:../context
+      '@kaiju-ind/duration':
+        specifier: workspace:^0.1.1
+        version: link:../../duration
+      '@kaiju-ind/result':
+        specifier: workspace:^1.0.4
+        version: link:../result
+      '@kaiju-ind/schema':
+        specifier: workspace:^1.1.0
+        version: link:../schema
+      '@kaiju-ind/task':
+        specifier: workspace:^0.1.4
+        version: link:../task
+      '@kaiju-ind/telemetry':
+        specifier: workspace:^0.3.0
+        version: link:../telemetry
+      '@okikio/observables':
+        specifier: ^1.4.0
+        version: 1.4.0
+      '@std/encoding':
+        specifier: npm:@jsr/std__encoding@^1.0.11
+        version: '@jsr/std__encoding@1.0.11'
+    devDependencies:
+      '@kaiju-ind/activity':
+        specifier: workspace:^1.0.4
+        version: link:../activity
+      '@kaiju-ind/dispose':
+        specifier: workspace:^0.1.0
+        version: link:../../dispose
+      '@kaiju-ind/scheduler':
+        specifier: workspace:^1.1.0
+        version: link:../scheduler
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@std/expect':
+        specifier: npm:@jsr/std__expect@^1.0.20
+        version: '@jsr/std__expect@1.0.20'
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/workflow
 
   utils/pool:
     dependencies:
@@ -1137,6 +2004,15 @@ packages:
   '@fontsource/space-mono@5.3.0':
     resolution: {integrity: sha512-FrpBMOVWn3PRdRHlrZWC55X3kZG/2BTH7SM5ZyS/bky3iKya2BturI5lk+t0RoDQL2JyHzURsVq/EisCsxpI5A==}
 
+  '@grpc/grpc-js@1.14.7':
+    resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
+    engines: {node: '>=12.10.0'}
+
+  '@grpc/proto-loader@0.8.1':
+    resolution: {integrity: sha512-wtF6h+DY6M3YaDBPAmvuuA6jV8Sif9MjtOI5euKFWRgCDl5PeDpPsHR9u2l6St5ceY8AZgoNDww5+HvEsXFsGg==}
+    engines: {node: '>=6'}
+    hasBin: true
+
   '@iconify/json@2.2.555':
     resolution: {integrity: sha512-ZUDnGWRayaBwXW8YuzxWFrvbBy620zjWqMAp4aPwb3mwsjO9gyWiTX0knK3spKZCFOpOfuWc8KXlCmU27LogNw==}
 
@@ -1168,6 +2044,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
+  '@js-sdsl/ordered-map@4.4.2':
+    resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
+
   '@jsr/std__assert@1.0.19':
     resolution: {integrity: sha512-pEj6RPkGbqlgRmyKwATp4cUs6+ijxtdrv3bq8v1d2I2CEcMEyPaO8cVKro61wGRDH4cNg8Zx6haztvK/9m7gkA==, tarball: https://npm.jsr.io/~/11/@jsr/std__assert/1.0.19.tgz}
 
@@ -1176,6 +2055,12 @@ packages:
 
   '@jsr/std__bytes@1.0.6':
     resolution: {integrity: sha512-St6yKggjFGhxS52IFLJWvkchRFbAKg2Xh8UxA4S1EGz7GJ2Ui+ssDDldj/w2c8vCxvl6qgR0HaYbKeFJNqujmA==, tarball: https://npm.jsr.io/~/11/@jsr/std__bytes/1.0.6.tgz}
+
+  '@jsr/std__cli@1.0.32':
+    resolution: {integrity: sha512-piaFso6urosCHGLkmy49pXXBJrW8zf1FlXXF4Zj0R2FGQdOGeoDDIfBejMzh+5W/GfJy3kbZGKqP8V2XHzZobQ==, tarball: https://npm.jsr.io/~/11/@jsr/std__cli/1.0.32.tgz}
+
+  '@jsr/std__crypto@1.1.0':
+    resolution: {integrity: sha512-3k5X+V01YqCgIu3tuvS6saFVUn39p+Xe0ITMigwyoDDZsRMUsZcyjwxJpyL6TZF7NFI5Do7alSsHQElZQH1OJg==, tarball: https://npm.jsr.io/~/11/@jsr/std__crypto/1.1.0.tgz}
 
   '@jsr/std__data-structures@1.1.3':
     resolution: {integrity: sha512-crPd/DvrElv0WDxCuDIlA4PDLvBgVbo+Ry3/XgOFKQTnWTNnpi/XC4znW6awQQZ0nbJLpWoo9AYc/+CxTYfUpQ==, tarball: https://npm.jsr.io/~/11/@jsr/std__data-structures/1.1.3.tgz}
@@ -1189,11 +2074,32 @@ packages:
   '@jsr/std__fmt@1.0.10':
     resolution: {integrity: sha512-Q2N8XDNkh/c1IKTi+sO4Vm64M5m4W0o47qTURmMX0vgHm9AJ6jL7jEQ2kw0M1T2rBZiwAY78eUbYzFyOYWaCqQ==, tarball: https://npm.jsr.io/~/11/@jsr/std__fmt/1.0.10.tgz}
 
+  '@jsr/std__fs@1.0.24':
+    resolution: {integrity: sha512-UunW2Rg++9sA74NJnYMGTsMVQgoFRAwPP02wRRohL0PQBNorbyxHiyCMRaxYQCtLepTLkC4nUyMtcwrGKqTR6g==, tarball: https://npm.jsr.io/~/11/@jsr/std__fs/1.0.24.tgz}
+
+  '@jsr/std__html@1.0.7':
+    resolution: {integrity: sha512-GtiN92YolMLr3YGtuqkejQCclff+tSYvnHhJorSjw/C9OG+ua+zwpRA/Xcsvfe+otI/dCT4PcNEub6XzBTUNsA==, tarball: https://npm.jsr.io/~/11/@jsr/std__html/1.0.7.tgz}
+
+  '@jsr/std__http@1.1.4':
+    resolution: {integrity: sha512-Jl4RZ3G07r6SbSbxEtU9/fQusZKKW3s0q00J5pEEfnuOWNDp36XkOJfpMT1bfTvI/vM1JWTI2wRSpEcuFzNc+w==, tarball: https://npm.jsr.io/~/11/@jsr/std__http/1.1.4.tgz}
+
   '@jsr/std__internal@1.0.14':
     resolution: {integrity: sha512-JT8b/t40WcR9q0GDwRZUooY7aXeXnFal8iidE/5TckdAFtvpVAsaJ71/Xgf1SfoChs41s6CZkuCYM8toaNgdvA==, tarball: https://npm.jsr.io/~/11/@jsr/std__internal/1.0.14.tgz}
 
+  '@jsr/std__media-types@1.1.0':
+    resolution: {integrity: sha512-dHvaxHL7ENWnltgL653uo3KnKFse3ZbopZop2gqsT7yrscx7irZEClu5Cba7gMPPRk4Lg1FbriNcaBViM2RSBw==, tarball: https://npm.jsr.io/~/11/@jsr/std__media-types/1.1.0.tgz}
+
+  '@jsr/std__net@1.0.7':
+    resolution: {integrity: sha512-f357wwHwSCYFjvAulpImH8ijkQoUws+afTIal4/gDbrtJeXhXTBG278cBMT9wejDb7Gy0aqaL8t3YV/Sx7vU8Q==, tarball: https://npm.jsr.io/~/11/@jsr/std__net/1.0.7.tgz}
+
   '@jsr/std__path@1.1.6':
     resolution: {integrity: sha512-H1Cmg6z8jFyIsQbVV+vZB4eOx4k6Qg8lyUM6l7nZysj5MZumg89kb0M1bsPBTGQis3fw6mJFkJELo5+AK6oCFA==, tarball: https://npm.jsr.io/~/11/@jsr/std__path/1.1.6.tgz}
+
+  '@jsr/std__streams@1.2.0':
+    resolution: {integrity: sha512-cQnU2wdP12rYRy+gGAiFarEK9YmWjVwnFMiOGIe0wMKmRLY68INH9hB/mqjKdPX/ruUhNYB70x5YRPLzUYIrbg==, tarball: https://npm.jsr.io/~/11/@jsr/std__streams/1.2.0.tgz}
+
+  '@jsr/std__uuid@1.1.2':
+    resolution: {integrity: sha512-7s7l/gBzq85btrBUZ4wK6e2PR46mheEdADzUQbWQeRlSkz4hc9MyyQXUxb1OQ3j2xyahPPuOeyjbscsD1cbstg==, tarball: https://npm.jsr.io/~/11/@jsr/std__uuid/1.1.2.tgz}
 
   '@kobalte/core@0.13.14':
     resolution: {integrity: sha512-SBVB1lnvYbYt2x3t7fG0lo5fGLEbHQ6PII3NDPva8vD5e2v53On84ZVQiuIk0XI/55R4GQhden7Yem+R/XR8uQ==}
@@ -1208,6 +2114,11 @@ packages:
   '@logtape/logtape@2.4.2':
     resolution: {integrity: sha512-YJyC1gEMgWmTqJTRtKkjgasEbi8/0gP7Dj8n6bL46gQIAhpTY8uXJ+1QYMOgF5asotlGMvy3G7ejXUe45Yd1MQ==}
 
+  '@logtape/otel@2.4.2':
+    resolution: {integrity: sha512-65xTJ1MdaUmegfqVEUil2btaMv//gqe4v2Nxip1Zh2kuC20jMcJYoxVZZqIJzkZpwzwzUFBFvj4/j1TNaQE/4A==}
+    peerDependencies:
+      '@logtape/logtape': ^2.4.2
+
   '@modelcontextprotocol/core@2.4.0':
     resolution: {integrity: sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q==}
     engines: {node: '>=20'}
@@ -1215,6 +2126,10 @@ packages:
   '@modelcontextprotocol/server@2.4.0':
     resolution: {integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==}
     engines: {node: '>=20'}
+
+  '@noble/hashes@2.4.0':
+    resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
+    engines: {node: '>= 20.19.0'}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -1231,6 +2146,163 @@ packages:
   '@okikio/observables@1.4.0':
     resolution: {integrity: sha512-qyS+QLK0dHCzns6mSKcPCm1mBYWYCuLFT3HZmYzgH6OLNo4rVZOLeRuAa55tOMP9VBM2CpDg7VYAVXe7iKOeEQ==}
     engines: {node: '>=20'}
+
+  '@opentelemetry/api-logs@0.208.0':
+    resolution: {integrity: sha512-CjruKY9V6NMssL/T1kAFgzosF1v9o6oeN+aX5JB/C/xPNtmgIJqcXHG7fA82Ou1zCpWGl4lROQUKwUNE1pMCyg==}
+    engines: {node: '>=8.0.0'}
+
+  '@opentelemetry/api@1.10.0':
+    resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
+    engines: {node: '>=8.0.0'}
+
+  '@opentelemetry/context-async-hooks@3.1.1':
+    resolution: {integrity: sha512-xOosgbes1+6bHPhVnYCd3EihFN8MpafEQwzmxeZ2zKXwWwV4F4780Pb097E326RZjCHTvUkwOYnXOALTfRfHVg==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.0.0 <1.11.0'
+
+  '@opentelemetry/core@2.12.1':
+    resolution: {integrity: sha512-3hr6Pj0/G0oVgIGb97IVcw9BjZ6eudonKjrmQxw7JquyU/XmVbJelkmyoU0sT/OvHGkv+r1tcrwv8MbSX7aKHw==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.0.0 <1.10.0'
+
+  '@opentelemetry/core@2.2.0':
+    resolution: {integrity: sha512-FuabnnUm8LflnieVxs6eP7Z383hgQU4W1e3KJS6aOG3RxWxcHyBxH8fDMHNgu/gFx/M2jvTOW/4/PHhLz6bjWw==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.0.0 <1.10.0'
+
+  '@opentelemetry/core@3.1.1':
+    resolution: {integrity: sha512-6wc9r0zrTsAVOd/5UrZBsrHhXWNfwisolgWxd8o3Eu1HKIz8cAxQjOdGrrJB406ceFiGV+ckTcLdXzB+y/QVTA==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/exporter-logs-otlp-grpc@0.208.0':
+    resolution: {integrity: sha512-AmZDKFzbq/idME/yq68M155CJW1y056MNBekH9OZewiZKaqgwYN4VYfn3mXVPftYsfrCM2r4V6tS8H2LmfiDCg==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.3.0
+
+  '@opentelemetry/exporter-logs-otlp-http@0.208.0':
+    resolution: {integrity: sha512-jOv40Bs9jy9bZVLo/i8FwUiuCvbjWDI+ZW13wimJm4LjnlwJxGgB+N/VWOZUTpM+ah/awXeQqKdNlpLf2EjvYg==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.3.0
+
+  '@opentelemetry/exporter-logs-otlp-http@0.301.2':
+    resolution: {integrity: sha512-l3K1Fp2qaxAS8wKPyjVm7/QfnvJXZZfPuGXa+AYzNeoOk6qxcZwWZhLe9SYemWxDrtPTl3Mj82diLgVzbz54Hw==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': ^1.10.0
+
+  '@opentelemetry/exporter-logs-otlp-proto@0.208.0':
+    resolution: {integrity: sha512-Wy8dZm16AOfM7yddEzSFzutHZDZ6HspKUODSUJVjyhnZFMBojWDjSNgduyCMlw6qaxJYz0dlb0OEcb4Eme+BfQ==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.3.0
+
+  '@opentelemetry/exporter-metrics-otlp-http@0.301.2':
+    resolution: {integrity: sha512-DfnOIyttIFfw+P699WIUyinro4nZUvyYUulIvi/jYmOqNiMmj7FDTbSb0pKQqBvQmN2eXekLhMB11fMqc1RSNw==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': ^1.10.0
+
+  '@opentelemetry/exporter-trace-otlp-http@0.301.2':
+    resolution: {integrity: sha512-mGyy0Jv/jgEnVdLME6SyxzPJgZml2vIZAJTF1/SKoM8baqDFsQSeFQ15vjo3qDxTOnbf04t2Y62oofsUy0ETDw==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': ^1.10.0
+
+  '@opentelemetry/otlp-exporter-base@0.208.0':
+    resolution: {integrity: sha512-gMd39gIfVb2OgxldxUtOwGJYSH8P1kVFFlJLuut32L6KgUC4gl1dMhn+YC2mGn0bDOiQYSk/uHOdSjuKp58vvA==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.3.0
+
+  '@opentelemetry/otlp-exporter-base@0.301.2':
+    resolution: {integrity: sha512-XlC8Mqeqk5vY9/jXU2No4tAPDO4g7d3QqgxznctJrM1wzF/xKUiBvQwlQguGL98nEBweq2NCkXMGj4QIGSpplg==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': ^1.10.0
+
+  '@opentelemetry/otlp-grpc-exporter-base@0.208.0':
+    resolution: {integrity: sha512-fGvAg3zb8fC0oJAzfz7PQppADI2HYB7TSt/XoCaBJFi1mSquNUjtHXEoviMgObLAa1NRIgOC1lsV1OUKi+9+lQ==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.3.0
+
+  '@opentelemetry/otlp-transformer@0.208.0':
+    resolution: {integrity: sha512-DCFPY8C6lAQHUNkzcNT9R+qYExvsk6C5Bto2pbNxgicpcSWbe2WHShLxkOxIdNcBiYPdVHv/e7vH7K6TI+C+fQ==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.3.0
+
+  '@opentelemetry/otlp-transformer@0.301.2':
+    resolution: {integrity: sha512-Ap4MhVvrta1YAXoLKLdX9KuEy8zfupMRaDmbOFm0afxPqe56dAo2cCe52TDN6t175E6i4hnrBMzDXpnDR843eg==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/resources@2.12.1':
+    resolution: {integrity: sha512-IwrNcuLCvnJAnNLkXxx0Uw+rjBkVW6VGQrhd7PanNf0LavOzkTk9sDAjdqegM7p/VdxefNRrii6d+wBRJfz35g==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+
+  '@opentelemetry/resources@2.2.0':
+    resolution: {integrity: sha512-1pNQf/JazQTMA0BiO5NINUzH0cbLbbl7mntLa4aJNmCCXSj0q03T5ZXXL0zw4G55TjdL9Tz32cznGClf+8zr5A==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+
+  '@opentelemetry/resources@3.1.1':
+    resolution: {integrity: sha512-dSd0FI1rfl+WHeaZxCTCEvwv6vcmUqkOHHTGWMkmyHg+PyL/wLbCqgsGKgI0wOwT0KGy9IMPAvY85hT8IPwApA==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/sdk-logs@0.208.0':
+    resolution: {integrity: sha512-QlAyL1jRpOeaqx7/leG1vJMp84g0xKP6gJmfELBpnI4O/9xPX+Hu5m1POk9Kl+veNkyth5t19hRlN6tNY1sjbA==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.4.0 <1.10.0'
+
+  '@opentelemetry/sdk-logs@3.1.1':
+    resolution: {integrity: sha512-Z2V826tjNXRaCP7EtaJGzNuk16o8rq8OWnYBS60tfCkGyUv3Eugrz3GIj7AiXb5MAyeeOR2PJ9EC8WjeGeAgbg==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/sdk-metrics@2.2.0':
+    resolution: {integrity: sha512-G5KYP6+VJMZzpGipQw7Giif48h6SGQ2PFKEYCybeXJsOCB4fp8azqMAAzE5lnnHK3ZVwYQrgmFbsUJO/zOnwGw==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.9.0 <1.10.0'
+
+  '@opentelemetry/sdk-metrics@3.1.1':
+    resolution: {integrity: sha512-QBDkERTMERMxwtH7hHbE6esoo+5Tdb79MtF9lMh1EIFlij39prkSEWlfSD2flUGGv15b0GQ1X2jj/JqG9gQBTw==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/sdk-trace-base@2.2.0':
+    resolution: {integrity: sha512-xWQgL0Bmctsalg6PaXExmzdedSp3gyKV8mQBwK/j9VGdCDu2fmXIb2gAehBKbkXCpJ4HPkgv3QfoJWRT4dHWbw==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    deprecated: Use @opentelemetry/sdk-trace package
+    peerDependencies:
+      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+
+  '@opentelemetry/sdk-trace@3.1.1':
+    resolution: {integrity: sha512-DJZXZJu1H3kek9Kh9SqJ46yN3faiNiabnqkEtl9eVnBvs4KuK+ynmk9jOyB0NfWAXWGZlTivCf46uwiXyr2PGA==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/semantic-conventions@1.45.0':
+    resolution: {integrity: sha512-aOP45mbcOKbQVvFWfQmgoOPT8R2iwbbbgl83k4CujGV9BrJhFr3qG55MFpwFs4YLabpuW3HhzUY9eQxPlDqaZw==}
+    engines: {node: '>=14'}
 
   '@oxc-parser/binding-android-arm-eabi@0.158.0':
     resolution: {integrity: sha512-eZ4sHtg/u9mzPaRPWXZ7MmJ3tSFYPDCoDrnAJEXBOIQfdAy0TnzlaJx7nq0HZwE8DkYLQg6GqGZlcjaJrnijKg==}
@@ -1360,6 +2432,33 @@ packages:
   '@oxc-project/types@0.158.0':
     resolution: {integrity: sha512-xZ66qA4WmLbTLlxH3mqMd8f9UKbaOzOT0ATwFf4DH/14pMgpUrtqtjyYzOQmgfl2a0iRAAMbQ9G1th/67jRzGw==}
 
+  '@protobufjs/aspromise@1.1.2':
+    resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
+
+  '@protobufjs/base64@1.1.2':
+    resolution: {integrity: sha512-AZkcAA5vnN/v4PDqKyMR5lx7hZttPDgClv83E//FMNhR2TMcLUhfRUBHCmSl0oi9zMgDDqRUJkSxO3wm85+XLg==}
+
+  '@protobufjs/codegen@2.0.5':
+    resolution: {integrity: sha512-zgXFLzW3Ap33e6d0Wlj4MGIm6Ce8O89n/apUaGNB/jx+hw+ruWEp7EwGUshdLKVRCxZW12fp9r40E1mQrf/34g==}
+
+  '@protobufjs/eventemitter@1.1.1':
+    resolution: {integrity: sha512-vW1GmwMZNnL+gMRaovlh9yZX74kc+TTU3FObkkurpMaRtBfLP3ldjS9KQWlwZgraRE0+dheEEoAxdzcJQ8eXZg==}
+
+  '@protobufjs/fetch@1.1.1':
+    resolution: {integrity: sha512-GpptLrs57adMSuHi3VNj0mAF8dwh36LMaYF6XyJ6JMWlVsc+t42tm1HSEDmOs3A8fC9yyeisgLhsTVQokOZ0zw==}
+
+  '@protobufjs/float@1.0.2':
+    resolution: {integrity: sha512-Ddb+kVXlXst9d+R9PfTIxh1EdNkgoRe5tOX6t01f1lYWOvJnSPDBlG241QLzcyPdoNTsblLUdujGSE4RzrTZGQ==}
+
+  '@protobufjs/path@1.1.2':
+    resolution: {integrity: sha512-6JOcJ5Tm08dOHAbdR3GrvP+yUUfkjG5ePsHYczMFLq3ZmMkAD98cDgcT2iA1lJ9NVwFd4tH/iSSoe44YWkltEA==}
+
+  '@protobufjs/pool@1.1.0':
+    resolution: {integrity: sha512-0kELaGSIDBKvcgS4zkjz1PeddatrjYcmMWOlAuAPwAeccUrPHdUqo/J6LiymHHEiJT5NrF1UVwxY14f+fy4WQw==}
+
+  '@protobufjs/utf8@1.1.2':
+    resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
+
   '@rolldown/binding-android-arm-eabi@1.2.18':
     resolution: {integrity: sha512-ubTG+4KlidvioxjOFdsdEa2F6JVGZb8m2ByJUqQ7fYzUeT1cEn194POcsQ10PKH4p//q0YQn4SB3YpSuzcA1Yg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -1465,6 +2564,9 @@ packages:
   '@shadcn/registry@0.2.1':
     resolution: {integrity: sha512-wMvZ3DGdnhCwtpeFbwKybSGfCcP52bZX77jMKgZvupmirgyA5KRLlkeQXkI2RGHIaD8TX2iWe2wcIEjjqzg2FQ==}
     engines: {node: '>=20.18.1'}
+
+  '@sinclair/typebox@0.34.52':
+    resolution: {integrity: sha512-XiMQh7qqVlxZzcVD+kkGMNGMzcTrDMLWI7S4x7z1MkCkbDPrekpZXEUK0eZqZFMuHQg2a2DZOcDIh9o5v3Gonw==}
 
   '@sindresorhus/merge-streams@4.0.0':
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
@@ -1865,6 +2967,14 @@ packages:
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
+
+  ajv-formats@3.0.1:
+    resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
     peerDependencies:
       ajv: ^8.0.0
     peerDependenciesMeta:
@@ -2366,6 +3476,10 @@ packages:
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
+  hono@4.13.23:
+    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+    engines: {node: '>=16.9.0'}
+
   hookable@6.1.2:
     resolution: {integrity: sha512-+abwxtiEA52GCVIsQqut3S/uKTbUwYIp4Pe/vv+6py5XiXBCqMZHg6pA6Y5qhgLSEys0/cYuPbO0z1QFj5ZCmg==}
 
@@ -2647,12 +3761,18 @@ packages:
     resolution: {integrity: sha512-7AO748wWnIhNqAuaty2ZWHkQHRSNfPVIsPIfwEOWO22AmaoVrWavlOcMR5nzTLNYvp36X220/maaRsrec1G65A==}
     engines: {node: '>=6'}
 
+  lodash.camelcase@4.3.0:
+    resolution: {integrity: sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==}
+
   lodash.merge@4.6.2:
     resolution: {integrity: sha512-0KpjqXRVvrYyCsX1swR/XTK0va6VQkQM6MNo7PqW77ByjAhoARA8EfrP1N4+KlKj8YS0ZUCtRT/YUuhyYDujIQ==}
 
   log-symbols@6.0.0:
     resolution: {integrity: sha512-i24m8rpwhmPIS4zscNzK6MSEhk0DUWa/8iYQWxhffV8jkI4Phvs3F+quL5xvS0gdQR0FyTCMMH33Y78dDTzzIw==}
     engines: {node: '>=18'}
+
+  long@5.3.2:
+    resolution: {integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==}
 
   lru-cache@11.5.3:
     resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
@@ -2858,6 +3978,10 @@ packages:
     resolution: {integrity: sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==}
     engines: {node: ^10 || ^12 || >=14}
 
+  postgres@4.1.1:
+    resolution: {integrity: sha512-1kJDojqNZC+iTHHXh6eif0J98LUtyLAePe/qkW1GK35eh2JixlsAiIKq3FGI+xqI+SUGTNodzf7TScVeIIyUug==}
+    engines: {node: '>=18'}
+
   powershell-utils@0.2.1:
     resolution: {integrity: sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A==}
     engines: {node: '>=20'}
@@ -2869,6 +3993,10 @@ packages:
   prompts@2.4.2:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
     engines: {node: '>= 6'}
+
+  protobufjs@7.6.6:
+    resolution: {integrity: sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==}
+    engines: {node: '>=12.0.0'}
 
   publish-browser-extension@6.2.0:
     resolution: {integrity: sha512-yIxoJ54RdTqyfdLrc+8mswCmEeh9x/03JrtF8Ney8zjzKplKgg4fdTs3hRP33IcWImak98yAHSI8ZBVAflsDNg==}
@@ -3172,6 +4300,9 @@ packages:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
     engines: {node: '>=16'}
 
+  typebox@1.4.7:
+    resolution: {integrity: sha512-KonYdBj3gOgG/rH96TlUs/f+eaEDqiKRW7KU4/LE/tEjEnRCcfpYLofBfHfNMBAiBosmY55e4YeCPuE+NXmJtg==}
+
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -3282,6 +4413,14 @@ packages:
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
+
+  valibot@1.5.0:
+    resolution: {integrity: sha512-nil6AkP2TChWL43Z5uJ6GTxX01CUA+g8LWUM+N/rB9NBbkUMaUsi9PUNzlUPgoKASgmx9f7eGOYpJ04/fSa6FQ==}
+    peerDependencies:
+      typescript: '>=5'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   validate-npm-package-name@7.0.2:
     resolution: {integrity: sha512-hVDIBwsRruT73PbK7uP5ebUt+ezEtCmzZz3F59BSr2F6OVFnJ/6h8liuvdLrQ88Xmnk6/+xGGuq+pG9WwTuy3A==}
@@ -3765,12 +4904,14 @@ snapshots:
 
   '@dotenvx/primitives@0.8.0': {}
 
-  '@exodus/bytes@1.16.0': {}
+  '@exodus/bytes@1.16.0(@noble/hashes@2.4.0)':
+    optionalDependencies:
+      '@noble/hashes': 2.4.0
 
-  '@fast-check/vitest@0.5.0(vitest@5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)))':
+  '@fast-check/vitest@0.5.0(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)))':
     dependencies:
       fast-check: 4.11.0
-      vitest: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
+      vitest: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
 
   '@floating-ui/core@1.8.0':
     dependencies:
@@ -3786,6 +4927,20 @@ snapshots:
   '@fontsource-variable/space-grotesk@5.3.0': {}
 
   '@fontsource/space-mono@5.3.0': {}
+
+  '@grpc/grpc-js@1.14.7':
+    dependencies:
+      '@grpc/proto-loader': 0.8.1
+      '@js-sdsl/ordered-map': 4.4.2
+    optional: true
+
+  '@grpc/proto-loader@0.8.1':
+    dependencies:
+      lodash.camelcase: 4.3.0
+      long: 5.3.2
+      protobufjs: 7.6.6
+      yargs: 17.7.3
+    optional: true
 
   '@iconify/json@2.2.555':
     dependencies:
@@ -3825,6 +4980,9 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  '@js-sdsl/ordered-map@4.4.2':
+    optional: true
+
   '@jsr/std__assert@1.0.19':
     dependencies:
       '@jsr/std__internal': 1.0.14
@@ -3834,6 +4992,13 @@ snapshots:
       '@jsr/std__data-structures': 1.1.3
 
   '@jsr/std__bytes@1.0.6': {}
+
+  '@jsr/std__cli@1.0.32':
+    dependencies:
+      '@jsr/std__fmt': 1.0.10
+      '@jsr/std__internal': 1.0.14
+
+  '@jsr/std__crypto@1.1.0': {}
 
   '@jsr/std__data-structures@1.1.3':
     dependencies:
@@ -3849,11 +5014,43 @@ snapshots:
 
   '@jsr/std__fmt@1.0.10': {}
 
+  '@jsr/std__fs@1.0.24':
+    dependencies:
+      '@jsr/std__internal': 1.0.14
+      '@jsr/std__path': 1.1.6
+
+  '@jsr/std__html@1.0.7': {}
+
+  '@jsr/std__http@1.1.4':
+    dependencies:
+      '@jsr/std__cli': 1.0.32
+      '@jsr/std__encoding': 1.0.11
+      '@jsr/std__fmt': 1.0.10
+      '@jsr/std__fs': 1.0.24
+      '@jsr/std__html': 1.0.7
+      '@jsr/std__media-types': 1.1.0
+      '@jsr/std__net': 1.0.7
+      '@jsr/std__path': 1.1.6
+      '@jsr/std__streams': 1.2.0
+
   '@jsr/std__internal@1.0.14': {}
+
+  '@jsr/std__media-types@1.1.0': {}
+
+  '@jsr/std__net@1.0.7': {}
 
   '@jsr/std__path@1.1.6':
     dependencies:
       '@jsr/std__internal': 1.0.14
+
+  '@jsr/std__streams@1.2.0':
+    dependencies:
+      '@jsr/std__bytes': 1.0.6
+
+  '@jsr/std__uuid@1.1.2':
+    dependencies:
+      '@jsr/std__bytes': 1.0.6
+      '@jsr/std__crypto': 1.1.0
 
   '@kobalte/core@0.13.14(solid-js@1.9.18)':
     dependencies:
@@ -3879,6 +5076,20 @@ snapshots:
 
   '@logtape/logtape@2.4.2': {}
 
+  '@logtape/otel@2.4.2(@logtape/logtape@2.4.2)':
+    dependencies:
+      '@logtape/logtape': 2.4.2
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api-logs': 0.208.0
+      '@opentelemetry/exporter-logs-otlp-grpc': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-logs-otlp-http': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-logs-otlp-proto': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-exporter-base': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 2.12.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
   '@modelcontextprotocol/core@2.4.0':
     dependencies:
       zod: 4.6.7
@@ -3887,6 +5098,8 @@ snapshots:
     dependencies:
       '@modelcontextprotocol/core': 2.4.0
       zod: 4.6.7
+
+  '@noble/hashes@2.4.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -3901,6 +5114,210 @@ snapshots:
       fastq: 1.20.3
 
   '@okikio/observables@1.4.0': {}
+
+  '@opentelemetry/api-logs@0.208.0':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+    optional: true
+
+  '@opentelemetry/api@1.10.0':
+    optional: true
+
+  '@opentelemetry/context-async-hooks@3.1.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+    optional: true
+
+  '@opentelemetry/core@2.12.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/core@2.2.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/core@3.1.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/exporter-logs-otlp-grpc@0.208.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@grpc/grpc-js': 1.14.7
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-exporter-base': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-grpc-exporter-base': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs': 0.208.0(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/exporter-logs-otlp-http@0.208.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api-logs': 0.208.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-exporter-base': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs': 0.208.0(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/exporter-logs-otlp-http@0.301.2(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/otlp-exporter-base': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs': 3.1.1(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/exporter-logs-otlp-proto@0.208.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api-logs': 0.208.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-exporter-base': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace-base': 2.2.0(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/exporter-metrics-otlp-http@0.301.2(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-exporter-base': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics': 3.1.1(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/otlp-exporter-base': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.301.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/otlp-exporter-base@0.208.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.208.0(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/otlp-exporter-base@0.301.2(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.301.2(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/otlp-grpc-exporter-base@0.208.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@grpc/grpc-js': 1.14.7
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-exporter-base': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/otlp-transformer': 0.208.0(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/otlp-transformer@0.208.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api-logs': 0.208.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs': 0.208.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace-base': 2.2.0(@opentelemetry/api@1.10.0)
+      protobufjs: 7.6.6
+    optional: true
+
+  '@opentelemetry/otlp-transformer@0.301.2(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-logs': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace': 3.1.1(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/resources@2.12.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 2.12.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/resources@2.2.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/resources@3.1.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/sdk-logs@0.208.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api-logs': 0.208.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 2.2.0(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/sdk-logs@3.1.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/sdk-metrics@2.2.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 2.2.0(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/sdk-metrics@3.1.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
+    optional: true
+
+  '@opentelemetry/sdk-trace-base@2.2.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 2.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/sdk-trace@3.1.1(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.1.1(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+    optional: true
+
+  '@opentelemetry/semantic-conventions@1.45.0':
+    optional: true
 
   '@oxc-parser/binding-android-arm-eabi@0.158.0':
     optional: true
@@ -3962,6 +5379,35 @@ snapshots:
   '@oxc-project/types@0.156.0': {}
 
   '@oxc-project/types@0.158.0': {}
+
+  '@protobufjs/aspromise@1.1.2':
+    optional: true
+
+  '@protobufjs/base64@1.1.2':
+    optional: true
+
+  '@protobufjs/codegen@2.0.5':
+    optional: true
+
+  '@protobufjs/eventemitter@1.1.1':
+    optional: true
+
+  '@protobufjs/fetch@1.1.1':
+    dependencies:
+      '@protobufjs/aspromise': 1.1.2
+    optional: true
+
+  '@protobufjs/float@1.0.2':
+    optional: true
+
+  '@protobufjs/path@1.1.2':
+    optional: true
+
+  '@protobufjs/pool@1.1.0':
+    optional: true
+
+  '@protobufjs/utf8@1.1.2':
+    optional: true
 
   '@rolldown/binding-android-arm-eabi@1.2.18':
     optional: true
@@ -4039,6 +5485,8 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
+
+  '@sinclair/typebox@0.34.52': {}
 
   '@sindresorhus/merge-streams@4.0.0': {}
 
@@ -4374,6 +5822,10 @@ snapshots:
     dependencies:
       ajv: 8.20.0
 
+  ajv-formats@3.0.1(ajv@8.20.0):
+    optionalDependencies:
+      ajv: 8.20.0
+
   ajv@8.20.0:
     dependencies:
       fast-deep-equal: 3.1.3
@@ -4566,10 +6018,10 @@ snapshots:
 
   csstype@3.2.3: {}
 
-  data-urls@8.0.0:
+  data-urls@8.0.0(@noble/hashes@2.4.0):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0
+      whatwg-url: 17.3.0(@noble/hashes@2.4.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -4812,11 +6264,13 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
+  hono@4.13.23: {}
+
   hookable@6.1.2: {}
 
-  html-encoding-sniffer@7.0.0:
+  html-encoding-sniffer@7.0.0(@noble/hashes@2.4.0):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -4914,14 +6368,14 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  jsdom@31.0.1:
+  jsdom@31.0.1(@noble/hashes@2.4.0):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
       bcp-47: 2.1.2
       bcp-47-match: 2.0.3
-      data-urls: 8.0.0
+      data-urls: 8.0.0(@noble/hashes@2.4.0)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.4.0)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
       parse5: 8.1.1
@@ -4932,7 +6386,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0
+      whatwg-url: 17.3.0(@noble/hashes@2.4.0)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -5023,12 +6477,18 @@ snapshots:
       p-locate: 3.0.0
       path-exists: 3.0.0
 
+  lodash.camelcase@4.3.0:
+    optional: true
+
   lodash.merge@4.6.2: {}
 
   log-symbols@6.0.0:
     dependencies:
       chalk: 5.6.2
       is-unicode-supported: 1.3.0
+
+  long@5.3.2:
+    optional: true
 
   lru-cache@11.5.3: {}
 
@@ -5245,6 +6705,8 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
+  postgres@4.1.1: {}
+
   powershell-utils@0.2.1: {}
 
   pretty-ms@9.3.1:
@@ -5255,6 +6717,21 @@ snapshots:
     dependencies:
       kleur: 3.0.3
       sisteransi: 1.0.5
+
+  protobufjs@7.6.6:
+    dependencies:
+      '@protobufjs/aspromise': 1.1.2
+      '@protobufjs/base64': 1.1.2
+      '@protobufjs/codegen': 2.0.5
+      '@protobufjs/eventemitter': 1.1.1
+      '@protobufjs/fetch': 1.1.1
+      '@protobufjs/float': 1.0.2
+      '@protobufjs/path': 1.1.2
+      '@protobufjs/pool': 1.1.0
+      '@protobufjs/utf8': 1.1.2
+      '@types/node': 26.6.6
+      long: 5.3.2
+    optional: true
 
   publish-browser-extension@6.2.0:
     dependencies:
@@ -5561,6 +7038,8 @@ snapshots:
 
   type-fest@4.41.0: {}
 
+  typebox@1.4.7: {}
+
   typescript@7.0.2:
     optionalDependencies:
       '@typescript/typescript-aix-ppc64': 7.0.2
@@ -5670,6 +7149,10 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
+  valibot@1.5.0(typescript@7.0.2):
+    optionalDependencies:
+      typescript: 7.0.2
+
   validate-npm-package-name@7.0.2: {}
 
   vite-plugin-solid@2.11.14(solid-js@1.9.18)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)):
@@ -5701,7 +7184,7 @@ snapshots:
     optionalDependencies:
       vite: 8.3.7(@types/node@26.6.6)(jiti@2.7.0)
 
-  vitest@5.1.0(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)):
+  vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.0(vite@8.3.7(@types/node@26.6.6)(jiti@2.7.0))
@@ -5718,8 +7201,9 @@ snapshots:
       vite: 8.3.7(@types/node@26.6.6)(jiti@2.7.0)
       why-is-node-running: 3.2.1
     optionalDependencies:
+      '@opentelemetry/api': 1.10.0
       '@types/node': 26.6.6
-      jsdom: 31.0.1
+      jsdom: 31.0.1(@noble/hashes@2.4.0)
     transitivePeerDependencies:
       - msw
 
@@ -5733,9 +7217,9 @@ snapshots:
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@17.3.0:
+  whatwg-url@17.3.0(@noble/hashes@2.4.0):
     dependencies:
-      '@exodus/bytes': 1.16.0
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
