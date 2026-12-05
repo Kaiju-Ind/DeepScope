@@ -58,7 +58,7 @@ export interface AnalysisScheduler {
 	resume(): void;
 }
 
-type Completion = Promise<ExtensionResult<AnalyzeVisibleTabOutput>>;
+type Completion = PromiseWithResolvers<ExtensionResult<AnalyzeVisibleTabOutput>>;
 
 type ClaimCleanupResult =
 	| Readonly<{ kind: 'removed' }>
@@ -298,30 +298,21 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 		resolveCompletion(work.id, canceled('Analysis canceled because its tab changed while it ran.'));
 	}
 
-	/** Remove the local completion registrations before settling the caller, preventing later cleanup from settling them again. */
+	/** Retire the work ID before settling its callers so a later admission can register its own completion. */
 	function resolveCompletion(id: string, result: ExtensionResult<AnalyzeVisibleTabOutput>): void {
-		const deferred = deferredById.get(id);
-		if (!deferred) return;
-		deferredById.delete(id);
+		const completion = completions.get(id);
+		if (!completion) return;
 		completions.delete(id);
-		deferred.resolve(result);
+		completion.resolve(result);
 	}
 
-	const deferredById = new Map<string, {
-		readonly resolve: (result: ExtensionResult<AnalyzeVisibleTabOutput>) => void;
-	}>();
-
 	/** Register or reuse the local completion before durable admission makes the work visible to another drain. */
-	function getCompletion(id: string): Completion {
+	function getCompletion(id: string): Completion['promise'] {
 		const existing = completions.get(id);
-		if (existing) return existing;
-		let resolve!: (result: ExtensionResult<AnalyzeVisibleTabOutput>) => void;
-		const completion = new Promise<ExtensionResult<AnalyzeVisibleTabOutput>>((next) => {
-			resolve = next;
-		});
-		deferredById.set(id, { resolve });
+		if (existing) return existing.promise;
+		const completion = Promise.withResolvers<ExtensionResult<AnalyzeVisibleTabOutput>>();
 		completions.set(id, completion);
-		return completion;
+		return completion.promise;
 	}
 
 	/** Represent canceled admission through the existing validation-failure envelope used by scheduled analysis callers. */
