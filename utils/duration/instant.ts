@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/instant.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /**
  * Read and write UTC instants for configuration and serialized records.
  *
@@ -8,7 +6,7 @@
  *
  * @example Round trip a stored timestamp
  * ```ts
- * import { formatInstant, parseInstant } from '@utils/duration/instant';
+ * import { formatInstant, parseInstant } from '@kaiju-ind/duration/instant';
  * console.log(formatInstant(parseInstant('2026-11-01'))); // 2026-11-01T00:00:00.000Z
  * ```
  *

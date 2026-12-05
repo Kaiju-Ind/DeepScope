@@ -8,6 +8,10 @@ retains its upstream content. The workspace links existing
 `@utils/dispose` consumers to the local `@kaiju-ind/dispose` package.
 Use the DeepScope test runner for the copied tests.
 
+Duration is also copied in full from the same revision. The extension owns
+its native Temporal adapter in `apps/extension/src/lib/browser/native-temporal.ts`.
+Browsers that require the polyfill still use the copied package’s fallback.
+
 The remaining sections record the earlier shared utility layout. The old
 sync command stops if it encounters a complete package copy.
 
@@ -110,7 +114,7 @@ DeepScope's own files carry no header and say so in their first comment:
 
 | File | Purpose |
 | --- | --- |
-| `duration/temporal.native.ts` (+ test) | Native Temporal for Chrome and Firefox builds |
+| `apps/extension/src/lib/browser/native-temporal.ts` (+ test) | Native Temporal for Chrome and Firefox builds |
 | `scheduler/queue/extensions.ts` | Labels, `cancelWhere`, `reprioritize`, `abandon` (optional queue methods) |
 | `scheduler/queue/testing.ts` | Queue conformance suite |
 | `storage/**` | IndexedDB queue and workflow history, labeled memory queue |
@@ -126,7 +130,7 @@ Only `duration/temporal.ts` imports `temporal-polyfill`, and it already
 prefers `globalThis.Temporal` at run time, so it needs no patch. The static
 import would still put the polyfill (about 22 KB gzipped) in every bundle.
 `wxt.config.ts` aliases `temporal-polyfill/full/implementation` to
-`duration/temporal.native.ts` for Chrome, Edge, Opera and Firefox, whose
+the extension’s native Temporal adapter for Chrome, Edge, Opera and Firefox, whose
 minimum versions (Chromium 144, Firefox 140) ship Temporal. Safari 18.4 to 27.2
 lacks it, so Safari builds keep the polyfill; Safari's background is a page, so
 a static import is acceptable there. Vitest runs on Node 26, which has native

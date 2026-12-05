@@ -25,7 +25,7 @@
 		"@utils/collection": "workspace:*",
 		"@utils/context": "workspace:*",
 		"@utils/dispose": "workspace:@kaiju-ind/dispose@*",
-		"@utils/duration": "workspace:*",
+		"@utils/duration": "workspace:@kaiju-ind/duration@*",
 		"@utils/env": "workspace:*",
 		"@utils/scheduler": "workspace:*",
 		"@utils/schema": "workspace:*",

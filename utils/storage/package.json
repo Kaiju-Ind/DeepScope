@@ -15,7 +15,7 @@
 	"dependencies": {
 		"@okikio/observables": "1.4.0",
 		"@utils/context": "workspace:*",
-		"@utils/duration": "workspace:*",
+		"@utils/duration": "workspace:@kaiju-ind/duration@*",
 		"@utils/result": "workspace:*",
 		"@utils/scheduler": "workspace:*",
 		"@utils/telemetry": "workspace:*",

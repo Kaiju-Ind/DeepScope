@@ -1,5 +1,3 @@
-// Vendored from Kaiju-Ind/Utils packages/duration/units.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /**
  * Construct ordinary Temporal durations from named units, ISO text, or records.
  *
@@ -11,7 +9,7 @@
  *
  * @example Author time settings without converting to milliseconds
  * ```ts
- * import { days, hr, min, ms, ns, sec } from '@utils/duration/units';
+ * import { days, hr, min, ms, ns, sec } from '@kaiju-ind/duration/units';
  * console.log(sec(2.5).toString(), min(90).toString()); // PT2.5S PT90M
  * console.log(days(7).toString(), hr(1.5).toString()); // P7D PT1H30M
  * console.log(ms(0.5).toString(), ns(1n).toString()); // PT0.0005S PT0.000000001S

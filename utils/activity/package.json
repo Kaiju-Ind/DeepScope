@@ -19,7 +19,7 @@
 		"@utils/capability": "workspace:*",
 		"@utils/collection": "workspace:*",
 		"@utils/context": "workspace:*",
-		"@utils/duration": "workspace:*",
+		"@utils/duration": "workspace:@kaiju-ind/duration@*",
 		"@utils/pool": "workspace:*",
 		"@utils/result": "workspace:*",
 		"@utils/schema": "workspace:*",

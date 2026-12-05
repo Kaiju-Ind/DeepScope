@@ -16,7 +16,7 @@
 	"dependencies": {
 		"@utils/collection": "workspace:*",
 		"@utils/dispose": "workspace:@kaiju-ind/dispose@*",
-		"@utils/duration": "workspace:*",
+		"@utils/duration": "workspace:@kaiju-ind/duration@*",
 		"@utils/schema": "workspace:*",
 		"@utils/telemetry": "workspace:*",
 		"@okikio/observables": "1.4.0",

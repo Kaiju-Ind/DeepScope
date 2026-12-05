@@ -184,6 +184,9 @@ importers:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
+      fast-check:
+        specifier: 4.11.0
+        version: 4.11.0
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -248,7 +251,7 @@ importers:
         specifier: workspace:@kaiju-ind/dispose@*
         version: link:../../utils/dispose
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../../utils/duration
       '@utils/pool':
         specifier: workspace:*
@@ -488,7 +491,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
       '@utils/pool':
         specifier: workspace:*
@@ -553,7 +556,7 @@ importers:
         specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
       '@utils/env':
         specifier: workspace:*
@@ -602,7 +605,7 @@ importers:
         specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
       '@utils/schema':
         specifier: workspace:*
@@ -633,11 +636,13 @@ importers:
         version: 1.0.8
     devDependencies:
       '@std/expect':
-        specifier: npm:@jsr/std__expect@1.0.20
+        specifier: npm:@jsr/std__expect@^1.0.20
         version: '@jsr/std__expect@1.0.20'
-      fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
+      mitata:
+        specifier: ^1.0.34
+        version: 1.0.34
+    linkDirectory: false
+    publishDirectory: ../../.tmp/artifacts/npm/duration
 
   utils/env:
     dependencies:
@@ -664,7 +669,7 @@ importers:
         specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
       '@utils/telemetry':
         specifier: workspace:*
@@ -708,7 +713,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
       '@utils/result':
         specifier: workspace:*
@@ -749,7 +754,7 @@ importers:
         specifier: workspace:*
         version: link:../context
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
       '@utils/result':
         specifier: workspace:*
@@ -799,7 +804,7 @@ importers:
         specifier: npm:@jsr/std__expect@1.0.20
         version: '@jsr/std__expect@1.0.20'
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
 
   utils/telemetry:
@@ -873,7 +878,7 @@ importers:
         specifier: workspace:@kaiju-ind/dispose@*
         version: link:../dispose
       '@utils/duration':
-        specifier: workspace:*
+        specifier: workspace:@kaiju-ind/duration@*
         version: link:../duration
       '@utils/result':
         specifier: workspace:*

@@ -36,7 +36,7 @@
     "@utils/activity": "workspace:*",
     "@utils/context": "workspace:*",
     "@utils/dispose": "workspace:@kaiju-ind/dispose@*",
-    "@utils/duration": "workspace:*",
+    "@utils/duration": "workspace:@kaiju-ind/duration@*",
     "@utils/pool": "workspace:*",
     "@utils/result": "workspace:*",
     "@utils/scheduler": "workspace:*",

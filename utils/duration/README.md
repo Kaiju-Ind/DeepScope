@@ -1,6 +1,4 @@
-<!-- Vendored from Kaiju-Ind/Utils packages/duration/README.md @ 47d2c0f; links to upstream docs are not copied. -->
-
-# `@utils/duration`
+# `@kaiju-ind/duration`
 
 Write a retry as `sec(2.5)`, a reporting window as `days(7)`, or a precise offset as `ns(1n)`. Convert those settings to
 the unit a timer, report, or deadline needs. Every constructor returns an ordinary `Temporal.Duration`.
@@ -15,10 +13,10 @@ milliseconds. Calendar months still need a date and time zone when you ask how m
 
 A service allows 2.5 seconds for a read. Keep that setting as a duration, then convert it to milliseconds for a timer consumer. `PT2.5S` is ISO duration text: a period of 2.5 seconds, not a timestamp.
 
-From the experimental checkout, run `mise trust`, `mise install`, and `mise run prepare -- --kind deps`. Save this as `duration-setting.ts` and run `mise exec -- deno run duration-setting.ts`. Ordinary Duration imports need no global installer.
+From the experimental checkout, run `mise trust`, `mise install`, and `mise run prepare`. Save this as `duration-setting.ts` and run `mise exec -- deno run duration-setting.ts`. Ordinary Duration imports need no global installer.
 
 ```ts runnable=duration-setting.ts
-import { elapsed, sec } from '@utils/duration';
+import { elapsed, sec } from '@kaiju-ind/duration';
 // Keep the authored unit until a timer or another consumer needs a numeric count.
 const readBudget = sec(2.5);
 console.log(readBudget.toString());
@@ -74,7 +72,7 @@ contains 24 hours. A local calendar day can contain 23 or 25 hours when clocks c
 Save this complete variation as `example-2.ts` and run `mise exec -- deno run example-2.ts` after the same checkout setup.
 
 ```ts runnable
-import { days, elapsed, months, total } from '@utils/duration';
+import { days, elapsed, months, total } from '@kaiju-ind/duration';
 
 console.log(elapsed(days(1), 'hours'));
 console.log(total(days(1), 'hours', {
@@ -98,15 +96,15 @@ chooses a January 2000 reference.
 
 | Import                        | Purpose                                                                                                                    |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `@utils/duration`            | Constructors, conversions, instant helpers, and shared types.                                                              |
-| `@utils/duration/units`      | All named constructors, aliases, and `from()`.                                                                             |
-| `@utils/duration/conversion` | `total`, `convert`, `elapsed`, `elapsedNanoseconds`, `round`, and `compare`.                                               |
-| `@utils/duration/instant`    | `parseInstant` and `formatInstant` for epoch-millisecond records.                                                          |
-| `@utils/duration/arithmetic` | Sum, subtract, compare and clamp under an explicit elapsed or calendar policy. |
-| `@utils/duration/format` | Format with an explicit locale and fallback policy. |
-| `@utils/duration/types`      | Input, unit, and conversion option types.                                                                                  |
-| `@utils/duration/temporal`   | `temporal`, the native-first implementation binding, and `Temporal`, the explicit local implementation and type namespace. |
-| `@utils/duration/polyfill`   | Explicitly install global Temporal if another consumer needs it.                                                           |
+| `@kaiju-ind/duration`            | Constructors, conversions, instant helpers, and shared types.                                                              |
+| `@kaiju-ind/duration/units`      | All named constructors, aliases, and `from()`.                                                                             |
+| `@kaiju-ind/duration/conversion` | `total`, `convert`, `elapsed`, `elapsedNanoseconds`, `round`, and `compare`.                                               |
+| `@kaiju-ind/duration/instant`    | `parseInstant` and `formatInstant` for epoch-millisecond records.                                                          |
+| `@kaiju-ind/duration/arithmetic` | Sum, subtract, compare and clamp under an explicit elapsed or calendar policy. |
+| `@kaiju-ind/duration/format` | Format with an explicit locale and fallback policy. |
+| `@kaiju-ind/duration/types`      | Input, unit, and conversion option types.                                                                                  |
+| `@kaiju-ind/duration/temporal`   | `temporal`, the native-first implementation binding, and `Temporal`, the explicit local implementation and type namespace. |
+| `@kaiju-ind/duration/polyfill`   | Explicitly install global Temporal if another consumer needs it.                                                           |
 
 The regular APIs work without installing globals. They select native Temporal when available and use a local
 implementation otherwise. This keeps one-call helpers usable across runtimes, at the cost of making the fallback
@@ -157,24 +155,24 @@ options and types.
 
 | Import                        | Use it to                                                                | Exact contract              |
 | ----------------------------- | ------------------------------------------------------------------------ | --------------------------- |
-| `@utils/duration/arithmetic` | Combine durations under an explicit elapsed or calendar policy. | [Contract](./arithmetic.ts) |
-| `@utils/duration/format` | Format with a locale and explicit fallback policy. | [Contract](./format.ts) |
-| `@utils/duration/units`      | Construct Temporal durations with named units, records, or ISO text.     | [Contract](./units.ts)      |
-| `@utils/duration/conversion` | Choose calendar-aware or fixed elapsed conversion and comparison.        | [Contract](./conversion.ts) |
-| `@utils/duration/instant`    | Parse and format explicit UTC timestamps at millisecond precision.       | [Contract](./instant.ts)    |
-| `@utils/duration`            | Use the package entry shown in the complete examples above.              | [Contract](./mod.ts)        |
-| `@utils/duration/types`      | Import public types for this capability; this entry does not start work. | [Contract](./types.ts)      |
-| `@utils/duration/temporal`   | Use the selected Temporal implementation through an explicit import.     | [Contract](./temporal.ts)   |
-| `@utils/duration/polyfill`   | Install missing global Temporal explicitly at an application entrypoint. | [Contract](./polyfill.ts)   |
+| `@kaiju-ind/duration/arithmetic` | Combine durations under an explicit elapsed or calendar policy. | [Contract](./arithmetic.ts) |
+| `@kaiju-ind/duration/format` | Format with a locale and explicit fallback policy. | [Contract](./format.ts) |
+| `@kaiju-ind/duration/units`      | Construct Temporal durations with named units, records, or ISO text.     | [Contract](./units.ts)      |
+| `@kaiju-ind/duration/conversion` | Choose calendar-aware or fixed elapsed conversion and comparison.        | [Contract](./conversion.ts) |
+| `@kaiju-ind/duration/instant`    | Parse and format explicit UTC timestamps at millisecond precision.       | [Contract](./instant.ts)    |
+| `@kaiju-ind/duration`            | Use the package entry shown in the complete examples above.              | [Contract](./mod.ts)        |
+| `@kaiju-ind/duration/types`      | Import public types for this capability; this entry does not start work. | [Contract](./types.ts)      |
+| `@kaiju-ind/duration/temporal`   | Use the selected Temporal implementation through an explicit import.     | [Contract](./temporal.ts)   |
+| `@kaiju-ind/duration/polyfill`   | Install missing global Temporal explicitly at an application entrypoint. | [Contract](./polyfill.ts)   |
 
 ## Choose elapsed or calendar arithmetic
 
-`@utils/duration/arithmetic` makes the reference policy explicit:
+`@kaiju-ind/duration/arithmetic` makes the reference policy explicit:
 
 Save this complete variation as `example-3.ts` and run `mise exec -- deno run example-3.ts` after the same checkout setup.
 
 ```ts runnable
-import { minimum, sum } from '@utils/duration/arithmetic';
+import { minimum, sum } from '@kaiju-ind/duration/arithmetic';
 console.log(
 	sum(['PT0.000000001S', 'PT0.000000002S'], {
 		mode: 'elapsed',
@@ -209,7 +207,7 @@ reader, and what to do on a runtime without localized duration formatting. Requi
 the machine's language. Requiring `fallback` avoids silently replacing a requested localized label with ISO text.
 The `style` already defaults to `short`; you do not need to specify every formatting option.
 
-`@utils/duration/format` provides `create(options)` for a reusable formatter and `format(value, options)` for one call.
+`@kaiju-ind/duration/format` provides `create(options)` for a reusable formatter and `format(value, options)` for one call.
 Supply `locale`, an optional `long`, `short`, `narrow` or `digital` style, and a required `fallback`: `iso` permits an
 ISO string when Intl.DurationFormat is absent; `reject` throws DurationFormatUnsupportedError. The returned formatter's
 `mode` makes that choice inspectable. No global polyfill is installed. Optional `rounding` uses Temporal's existing
