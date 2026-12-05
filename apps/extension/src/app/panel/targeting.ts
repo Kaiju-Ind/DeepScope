@@ -15,7 +15,7 @@ import { normalizeError, type Log } from './logging.ts';
 import type { Type as State } from './state.ts';
 import type { Type as Browser } from '../browser/panel.ts';
 import type { Type as Observation } from './observation.ts';
-import type { Type as Snapshots } from './snapshots.ts';
+import type { Type as Snapshots } from './snapshots/index.ts';
 import type { Type as Analysis } from './analysis.ts';
 import type { Type as Settings } from './settings.ts';
 

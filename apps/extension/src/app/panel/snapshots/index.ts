@@ -1,22 +1,22 @@
-import type { DetectionSessionKey, DetectionSessionSnapshot } from "../../lib/storage/session.ts";
+import type { DetectionSessionKey, DetectionSessionSnapshot } from "../../../lib/storage/session.ts";
 
-import type { VisibleTabIdentity } from "../../lib/messaging/index.ts";
+import type { VisibleTabIdentity } from "../../../lib/messaging/index.ts";
 
-import { same as sameTab } from "../../lib/messaging/identity.ts";
+import { same as sameTab } from "../../../lib/messaging/identity.ts";
 
-import { shouldApplySnapshotRevision } from "../model/revision.ts";
-import { getMatcherStatusFromSnapshot } from "../model/matcher.ts";
+import { shouldApplySnapshotRevision } from "../../model/revision.ts";
+import { getMatcherStatusFromSnapshot } from "../../model/matcher.ts";
 
-import { getObservationModeFromSnapshot } from "../model/observation.ts";
+import { getObservationModeFromSnapshot } from "../../model/observation.ts";
 
-import { createStoredVisibleRevision, isNewerSnapshotRevision } from "../browser/stored.ts";
+import { createStoredVisibleRevision, isNewerSnapshotRevision } from "../../browser/stored.ts";
 
-import { normalizeError, type Log } from './logging.ts';
-import { create as createSnapshotSubscription } from './snapshot-subscription.ts';
-import type { Type as State } from './state.ts';
-import type { Type as Browser } from '../browser/panel.ts';
-import type { Type as Settings } from './settings.ts';
-import type { Type as Revisions } from './revisions.ts';
+import { normalizeError, type Log } from '../logging.ts';
+import { create as createSnapshotSubscription } from './subscription.ts';
+import type { Type as State } from '../state.ts';
+import type { Type as Browser } from '../../browser/panel.ts';
+import type { Type as Settings } from '../settings.ts';
+import type { Type as Revisions } from '../revisions.ts';
 
 /** Explicit state accessors, browser capabilities and peer operations used by this owner. */
 export interface Dependencies {

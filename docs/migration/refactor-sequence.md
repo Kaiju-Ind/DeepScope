@@ -120,10 +120,10 @@ Capture page completion and listener registration when diagnosing cold starts.
 ## Level 2 · Panel snapshot subscription
 
 The panel listens at the origin until it knows the exact document session.
-The [subscription owner](../../apps/extension/src/app/panel/snapshot-subscription.ts)
+The [subscription owner](../../apps/extension/src/app/panel/snapshots/subscription.ts)
 revokes the outgoing listener before removing it. A callback from that
 listener cannot update the panel after narrowing, a tab reset or disposal.
-The [snapshot projection](../../apps/extension/src/app/panel/snapshots.ts)
+The [snapshot projection](../../apps/extension/src/app/panel/snapshots/index.ts)
 continues to select and apply stored revisions for the current tab.
 
 ### Level 3 · Maintain the panel listener
