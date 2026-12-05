@@ -122,6 +122,31 @@ describe('release collection ownership', () => {
 		},
 	);
 
+	it.each(['firefox', 'sources'] as const)('rejects an old version in the %s ZIP and preserves the current candidate', (kind) => {
+		const fixture = workspace();
+		const out = join(fixture.checkout, '.output/release');
+		expect(fixture.command(['collect', '--out', out, 'chrome']).status).toBe(0);
+		fixture.staleArchive(kind);
+		const before = contents(fixture.root);
+		const result = fixture.command(['collect', '--out', out, 'firefox']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('version 0.0.9');
+		expect(result.stderr).toContain(kind === 'sources' ? 'apps/extension/package.json' : 'manifest.json');
+		expect(contents(fixture.root)).toEqual(before);
+	});
+
+	it('rejects an unreadable ZIP and preserves the current candidate', () => {
+		const fixture = workspace();
+		const out = join(fixture.checkout, '.output/release');
+		expect(fixture.command(['collect', '--out', out, 'chrome']).status).toBe(0);
+		writeFileSync(join(fixture.checkout, '.output/workspace-0.1.0-firefox.zip'), 'incomplete archive');
+		const before = contents(fixture.root);
+		const result = fixture.command(['collect', '--out', out, 'firefox']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('manifest.json');
+		expect(contents(fixture.root)).toEqual(before);
+	});
+
 	it.each([1, 2])('preserves the prior bytes when %i publication/restore renames fail', (failures) => {
 		const fixture = workspace();
 		const out = join(fixture.checkout, '.output/release');
@@ -153,7 +178,7 @@ require('node:module').syncBuiltinESMExports();
 			const recovery = join(fixture.checkout, '.output', staging[0]!);
 			expect(result.stderr).toContain(`both candidates remain in ${recovery}`);
 			expect(contents(join(recovery, 'previous'))).toEqual(previous);
-			expect(readFileSync(join(recovery, 'next', 'deepscope-0.1.0-firefox.zip'), 'utf8')).toBe('built firefox bytes');
+			expect(readFileSync(join(recovery, 'next', 'deepscope-0.1.0-firefox.zip'))).toEqual(readFileSync(join(fixture.checkout, '.output', 'workspace-0.1.0-firefox.zip')));
 		}
 	});
 });

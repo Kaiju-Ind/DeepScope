@@ -2,7 +2,9 @@
 
 This private Node package owns release preparation. `archives.mjs` reads the version from
 `apps/extension/package.json`, verifies matching built manifests and collects
-exactly one archive per requested browser. Public archive names remain
+exactly one archive per requested browser. The collector uses `unzip` to read
+the version from each staged browser ZIP and the Firefox source ZIP before it
+updates the previous collection. Public archive names remain
 `deepscope-<version>-<browser>.zip`; Firefox also includes the source archive.
 `collection.mjs` owns the destination and writes `SHA256SUMS` for the copied outputs.
 

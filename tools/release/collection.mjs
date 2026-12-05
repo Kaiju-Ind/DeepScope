@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -85,15 +86,33 @@ function replaceable(/** @type {string} */ directory) {
 	return true;
 }
 
+/** Read the version from the manifest inside the exact staged release ZIP. */
+function checkArchiveVersion(/** @type {string} */ archive, /** @type {string} */ manifest, /** @type {string} */ version) {
+	let actual;
+	try {
+		const contents = execFileSync('unzip', ['-p', archive, manifest], {
+			encoding: 'utf8', timeout: 5_000, maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
+		});
+		actual = JSON.parse(contents)?.version;
+	} catch (error) {
+		const reason = error instanceof Error ? error.message : String(error);
+		throw new Error(`cannot read ${manifest} from ${basename(archive)}: ${reason}`, { cause: error });
+	}
+	if (actual !== version) {
+		throw new Error(`${basename(archive)} ${manifest} version ${actual} does not match apps/extension/package.json version ${version}`);
+	}
+}
+
 /**
- * Prepare a complete replacement beside its destination before moving old files.
+ * Copy and validate a complete replacement beside its destination before moving old files.
  * Ordinary publication failures restore the prior collection. If restoration also
  * fails, retain the named staging directory so neither candidate is discarded.
  * One command must own a destination at a time; two renames are not a crash transaction.
  * @param {string} out
- * @param {ReadonlyArray<readonly [source: string, name: string]>} archives
+ * @param {ReadonlyArray<{ source: string, name: string, manifest: string }>} archives
+ * @param {string} version Release version expected in every staged ZIP.
  */
-function replace(out, archives) {
+function replace(out, archives, version) {
 	replaceable(out);
 	mkdirSync(dirname(out), { recursive: true });
 	const staging = mkdtempSync(join(dirname(out), '.deepscope-release-'));
@@ -106,10 +125,11 @@ function replace(out, archives) {
 	try {
 		mkdirSync(next);
 		const sums = [];
-		for (const [source, name] of archives) {
+		for (const { source, name, manifest } of archives) {
 			if (!ARCHIVE_NAME.test(name)) throw new Error(`unsupported public archive name ${name}`);
 			const target = join(next, name);
 			copyFileSync(source, target);
+			checkArchiveVersion(target, manifest, version);
 			sums.push(`${sha256(target)}  ${name}`);
 		}
 		sums.sort((a, b) => a.slice(66).localeCompare(b.slice(66)));
@@ -176,7 +196,7 @@ export function collect(args, version) {
 	const out = destination(requested);
 	const entries = readdirSync(INPUT);
 	/** Public names do not depend on the private workspace package's name. */
-	/** @type {Array<[source: string, name: string]>} */
+	/** @type {Array<{ source: string, name: string, manifest: string }>} */
 	const archives = [];
 	for (const browser of browsers) {
 		const manifestPath = join(INPUT, `${browser}-mv3`, 'manifest.json');
@@ -184,11 +204,21 @@ export function collect(args, version) {
 		if (manifestVersion !== version) {
 			throw new Error(`${manifestPath} version ${manifestVersion} does not match apps/extension/package.json version ${version}`);
 		}
-		archives.push([single(entries, `-${browser}.zip`), `deepscope-${version}-${browser}.zip`]);
-		if (browser === 'firefox') archives.push([single(entries, '-sources.zip'), `deepscope-${version}-firefox-sources.zip`]);
+		archives.push({
+			source: single(entries, `-${browser}.zip`),
+			name: `deepscope-${version}-${browser}.zip`,
+			manifest: 'manifest.json',
+		});
+		if (browser === 'firefox') {
+			archives.push({
+				source: single(entries, '-sources.zip'),
+				name: `deepscope-${version}-firefox-sources.zip`,
+				manifest: 'apps/extension/package.json',
+			});
+		}
 	}
 
-	const sums = replace(out, archives);
+	const sums = replace(out, archives, version);
 	console.log(`release: wrote ${archives.length} archives and SHA256SUMS to ${out}`);
 	for (const line of sums) console.log(`  ${line}`);
 }

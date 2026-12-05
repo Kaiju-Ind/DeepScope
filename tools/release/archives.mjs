@@ -8,7 +8,7 @@
  *
  * collect --out <dir> <browser>...
  *   Copies the archives `wxt zip` wrote to .output/ into <dir> under the public
- *   release names, checks that every built manifest carries the package version,
+ *   release names, checks that the unpacked and archived manifests carry the package version,
  *   and writes SHA256SUMS in `sha256sum -c` format.
  *
  * notes <version> <file>
