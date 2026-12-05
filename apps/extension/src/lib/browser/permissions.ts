@@ -13,11 +13,10 @@ export async function hasHostPermission(url: string): Promise<boolean> {
 /**
  * Explain a tab whose URL the browser withholds.
  *
- * Firefox hides `tab.url` from an extension whose website access the user has
- * turned off, which used to read as "no inspectable URL yet". When DeepScope
- * lacks website access the answer is PERMISSION_DENIED with the way to turn it
- * back on; otherwise the page is still loading. A failed check keeps the
- * loading answer rather than blaming permissions without evidence.
+ * Browsers can hide `tab.url` when the user withholds website access.
+ * Return PERMISSION_DENIED with steps to recover when the permission check
+ * confirms that access is off. If access is granted or the check fails,
+ * keep the NO_ACTIVE_TAB response for a missing URL.
  */
 export async function missingUrlFailure(): Promise<ExtensionFailure> {
 	const granted = await Promise.resolve()
@@ -26,7 +25,7 @@ export async function missingUrlFailure(): Promise<ExtensionFailure> {
 	if (!granted) {
 		return errorResponse(
 			'PERMISSION_DENIED',
-			'DeepScope cannot see this page because its access to websites is turned off. Allow it to access websites in the browser\'s extension settings (in Firefox: Add-ons and themes, DeepScope, Permissions), then reload the page.',
+			'DeepScope needs website access to inspect this page. Open DeepScope in your browser\'s extension settings, allow website access, then reload the page.',
 		);
 	}
 	return errorResponse('NO_ACTIVE_TAB', 'The browser tab does not have an inspectable URL yet.');

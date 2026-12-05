@@ -107,18 +107,35 @@ describe('background analysis requests', { concurrent: false }, () => {
 		});
 	});
 
-	// Firefox hides tab.url when the user turns off DeepScope's site access; the
-	// panel said the tab "does not have an inspectable URL yet" and never why.
-	it.each([
-		[false, 'PERMISSION_DENIED'],
-		[true, 'NO_ACTIVE_TAB'],
-	] as const)('explains a tab with no URL when website access is %s', async (siteAccess, code) => {
-		const api = await loadBackgroundApi({ tab: { ...HTTP_TAB, url: undefined }, siteAccess });
+	it('gives browser-neutral recovery steps when site access is off and the browser hides the URL', async () => {
+		const api = await loadBackgroundApi({ tab: { ...HTTP_TAB, url: undefined }, siteAccess: false });
 
 		const identity = await api.getVisibleTabIdentity({ tabId: 7, windowId: 3 });
 
-		expect(identity).toMatchObject({ ok: false, failure: { code } });
-		if (!siteAccess && !identity.ok) expect(identity.failure.message).toMatch(/access to websites is turned off/);
+		expect(identity).toMatchObject({
+			ok: false,
+			failure: {
+				code: 'PERMISSION_DENIED',
+				message: expect.stringMatching(/DeepScope in your browser's extension settings, allow website access, then reload the page/),
+			},
+		});
+		if (!identity.ok) expect(identity.failure.message).not.toMatch(/Firefox|Chrome/);
+	});
+
+	it('returns NO_ACTIVE_TAB when the URL is missing and site access is granted', async () => {
+		const api = await loadBackgroundApi({ tab: { ...HTTP_TAB, url: undefined }, siteAccess: true });
+
+		await expect(api.getVisibleTabIdentity({ tabId: 7, windowId: 3 }))
+			.resolves.toMatchObject({ ok: false, failure: { code: 'NO_ACTIVE_TAB' } });
+	});
+
+	it('returns NO_ACTIVE_TAB when the URL is missing and the permission check rejects', async () => {
+		const api = await loadBackgroundApi({ tab: { ...HTTP_TAB, url: undefined } });
+		const { browser } = await import('wxt/browser');
+		vi.mocked(browser.permissions.contains).mockRejectedValueOnce(new Error('Permission API unavailable'));
+
+		await expect(api.getVisibleTabIdentity({ tabId: 7, windowId: 3 }))
+			.resolves.toMatchObject({ ok: false, failure: { code: 'NO_ACTIVE_TAB' } });
 	});
 
 	it('returns UNSUPPORTED_URL before contacting the content script', async () => {
