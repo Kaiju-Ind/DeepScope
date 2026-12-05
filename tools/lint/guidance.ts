@@ -71,7 +71,10 @@ const OKIKIO_PACKAGE = /@okikio\/([a-z][a-z0-9-]*)/gu;
 /** A named package in the private upstream scope. `@kaiju-ind/*` (the scope itself) is not matched. */
 const KAIJU_PACKAGE = /@kaiju-ind\/([a-z][a-z0-9-]*)/gu;
 
-/** A vendored utility package, `@utils/<package>`; `@utils/*` is not matched. */
+/** A manifest alias for the matching local Kaiju package. */
+const LOCAL_UTILITY_ALIAS = /("@utils\/([a-z][a-z0-9-]*)"\s*:\s*")workspace:@kaiju-ind\/\2@\*"/gu;
+
+/** A local utility import name, independent of the copied package’s upstream name. */
 const UTILS_PACKAGE = /@utils\/([a-z][a-z0-9-]*)/gu;
 
 /** The personal utility workspace, which is never an authority. */
@@ -175,9 +178,18 @@ export function routes(documents: ReadonlyMap<string, string>, skills: ReadonlyS
  * `vendored` is given, every `@utils/<package>` must name an actual package in the closure. Code examples within
  * project-specific instructions count because they teach the local import contract.
  */
-export function authority(file: string, text: string, vendored?: ReadonlySet<string>): Finding[] {
+export function authority(
+	file: string,
+	text: string,
+	vendored?: ReadonlySet<string>,
+	copied: ReadonlySet<string> = new Set(),
+): Finding[] {
 	const found: Finding[] = [];
-	for (const [, name] of text.matchAll(KAIJU_PACKAGE)) {
+	const imports = /(?:^|\/)package\.json$/u.test(file)
+		? text.replace(LOCAL_UTILITY_ALIAS, (match, prefix: string, name: string) =>
+			copied.has(name) ? `${prefix}workspace:*"` : match)
+		: text;
+	for (const [, name] of imports.matchAll(KAIJU_PACKAGE)) {
 		found.push({ rule: 'guidance/kaiju-package', file, detail: `@kaiju-ind/${name}` });
 	}
 	for (const [, name] of text.matchAll(OKIKIO_PACKAGE)) {
