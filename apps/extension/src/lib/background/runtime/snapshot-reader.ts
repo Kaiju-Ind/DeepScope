@@ -17,6 +17,7 @@ import type { BackgroundRuntimeDependencies, InspectableTab } from './types.ts';
 /** Read the result and replay needed for immediate panel responses. */
 export interface Dependencies {
 	readonly setBadge: BackgroundRuntimeDependencies['setBadge'];
+	readonly isCurrentDocument: (target: VisibleTabIdentity) => Promise<boolean>;
 	readonly logEvent: BackgroundRuntimeDependencies['logEvent'];
 	readonly persistence: Pick<BackgroundRuntimeDependencies['persistence'], 'getBestVisibleSnapshot' | 'getReplayTrace' | 'getReplayHistory'>;
 }
@@ -54,8 +55,9 @@ export function create(dependencies: Dependencies): Type {
 				reason: 'no-exact-session-or-matching-origin-snapshot',
 				targetUrlHash: target.urlHash,
 			});
-		} else if (snapshot.urlHash === target.urlHash && snapshot.status !== 'stale') {
-			// A same-site fallback or retired document cannot restore the current tab's badge.
+		} else if (snapshot.urlHash === target.urlHash && snapshot.status !== 'stale'
+			&& await dependencies.isCurrentDocument(target)) {
+			// Navigation or closure can overtake the storage read.
 			void dependencies.setBadge(target.tabId, snapshot.analysis.results.length, getFinding(snapshot.analysis));
 		}
 

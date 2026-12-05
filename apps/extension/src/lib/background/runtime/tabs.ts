@@ -23,7 +23,7 @@ export interface Type {
 	readonly resolveScheduledTab: (target: ScheduledTabIdentity) => Promise<ExtensionResult<VisibleTabIdentity>>;
 	readonly getInspectableTab: (tabId: number, windowId: number) => Promise<ExtensionResult<InspectableTab>>;
 	readonly getInspectableActiveTab: (tabId: number, windowId: number) => Promise<ExtensionResult<InspectableTab>>;
-	readonly canSaveMatcher: (tab: InspectableTab, expectedUrl: string) => Promise<boolean>;
+	readonly canSaveMatcher: (tab: Pick<InspectableTab, 'id' | 'incognito'>, expectedUrl: string) => Promise<boolean>;
 	readonly getInspectableTabForObservationSessionTarget: (target: ObservationSessionTarget) => Promise<ExtensionResult<InspectableTab>>;
 }
 
@@ -145,7 +145,7 @@ export function create(dependencies: Dependencies): Type {
 	}
 
 	/**
-	 * Return whether matcher output still belongs to the document the tab now shows.
+	 * Return whether a result or restored badge still belongs to the tab’s document.
 	 *
 	 * Publication is keyed by document identity: the same tab id, the same private
 	 * or ordinary profile, and the same document URL. Window id is deliberately not
@@ -154,7 +154,7 @@ export function create(dependencies: Dependencies): Type {
 	 * still publish. Cross-document navigation revokes ownership separately through
 	 * `forgetTabRuntimeState`.
 	 */
-	async function canSaveMatcher(tab: InspectableTab, expectedUrl: string): Promise<boolean> {
+	async function canSaveMatcher(tab: Pick<InspectableTab, 'id' | 'incognito'>, expectedUrl: string): Promise<boolean> {
 		try {
 			const current = await dependencies.getTab(tab.id);
 			if (!current.url) return false;

@@ -84,6 +84,40 @@ describe('snapshot-first badge restore', { concurrent: false }, () => {
 		expect(mocks.collect).not.toHaveBeenCalled();
 	});
 
+	it.each(['navigation', 'tab close'] as const)('does not restore a badge when %s overtakes the snapshot read', async (event) => {
+		const stored = makeDetectionSessionSnapshot({ analysis, urlHash: harness.TARGET.urlHash, status: 'complete' });
+		const { runtime, mocks } = await harness.load();
+		const read = Promise.withResolvers<typeof stored>();
+		mocks.getBestVisibleSnapshot.mockReturnValueOnce(read.promise);
+		const response = runtime.api.analyzeVisibleTab({ target: harness.TARGET, mode: 'snapshot-first', observe: 'none' });
+		await vi.waitFor(() => expect(mocks.getBestVisibleSnapshot).toHaveBeenCalledOnce());
+
+		if (event === 'navigation') {
+			mocks.getTab.mockResolvedValue({ ...harness.TAB, url: 'https://example.com/another-page' });
+			runtime.onTabNavigation(harness.TAB.id);
+		} else {
+			mocks.getTab.mockRejectedValue(new Error('Tab is closed'));
+			runtime.onTabRemoved(harness.TAB.id);
+		}
+		read.resolve(stored);
+
+		await expect(response).resolves.toMatchObject({ ok: true, value: { snapshot: { status: 'hit' } } });
+		expect(mocks.setBadge).not.toHaveBeenCalled();
+	});
+
+	it('can restore the same document after the tab becomes inactive or moves window', async () => {
+		const stored = makeDetectionSessionSnapshot({ analysis, urlHash: harness.TARGET.urlHash, status: 'complete' });
+		const { runtime, mocks } = await harness.load();
+		mocks.getBestVisibleSnapshot.mockImplementationOnce(async () => {
+			mocks.getTab.mockResolvedValue({ ...harness.TAB, active: false, windowId: harness.TAB.windowId + 1 });
+			return stored;
+		});
+
+		await expect(runtime.api.analyzeVisibleTab({ target: harness.TARGET, mode: 'snapshot-first', observe: 'none' }))
+			.resolves.toMatchObject({ ok: true, value: { snapshot: { status: 'hit' } } });
+		expect(mocks.setBadge).toHaveBeenCalledExactlyOnceWith(harness.TAB.id, 2, 'react');
+	});
+
 	it('does not restore the badge from a same-site snapshot of another page', async () => {
 		const stored = makeDetectionSessionSnapshot({ analysis, urlHash: 'another-page', status: 'complete' });
 		const { runtime, mocks } = await harness.load({ stored });
