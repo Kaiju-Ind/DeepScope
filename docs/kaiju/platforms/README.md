@@ -10,7 +10,7 @@ Skills: `build-extensions`, `release-software`, `use-utils`.
 | Part                                                                                  | What it covers                                                                     |
 | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | [Overview](00-overview.md)                                                            | What "ready" means for a platform and how the cards feed P02 to P04.               |
-| [Vendored packages and runnable artifacts](01-private-tooling-packages-and-runnable-artifacts.md) | `@utils/*` copied from Kaiju-Ind/Utils, no private packages, release artifacts.     |
+| [Utility sources and runnable artifacts](01-private-tooling-packages-and-runnable-artifacts.md) | Local aliases for complete Kaiju Utils copies, credential-free builds, and release artifacts.     |
 | [Browser runtimes](02-browsers.md)                                                    | Chrome, Firefox and Safari: minimum versions, capability checks, real-browser runs. |
 | [Chrome Web Store](03-chrome.md)                                                      | Listing, upload credentials, unpublished upload for human review.                  |
 | [addons.mozilla.org](04-firefox.md)                                                   | Add-on id, listed signing with the sources zip, reproducible builds.               |

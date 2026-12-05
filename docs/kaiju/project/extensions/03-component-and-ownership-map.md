@@ -13,8 +13,8 @@ The current source map is also described in [source ownership](../../../architec
 | Registry definitions | `packages/registry/` | Catalog, categories, types and schema; stable identifiers |
 | Detection and compiler | `packages/detection/` | Pure computation and artifact contracts; no app or browser imports |
 | WXT registry adapter | `apps/extension/modules/compile-registry.ts`, `apps/extension/src/lib/registry/` | Deterministic build and browser artifact access |
-| Vendored utilities | `utils/` | Resync the exact recorded closure; see `utils/README.md` |
-| Tools | `tools/lint/`, `tools/utils/`, `tools/registry/`, `tools/release/`, `tools/verify/` | Each is a declared private package; native Mise tasks call the operation owners |
+| Complete Kaiju Utils copies | `utils/` | Follow the [package guide](../../../../utils/README.md) to trace local aliases and update the pinned source |
+| Tools | `tools/lint/`, `tools/registry/`, `tools/release/`, `tools/verify/` | Each is a declared private package; native Mise tasks call the operation owners |
 
 The [migration plan](../../../migration/monorepo-plan.md) retains completed,
 blocked and remaining acceptance separately. A source owner is not proof that

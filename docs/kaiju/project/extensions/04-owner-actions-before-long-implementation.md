@@ -5,7 +5,7 @@ messages. The plan's `## Owner actions` section is where DeepScope keeps it.
 
 | Need                     | Exact requested action                                                           | Where it applies                       |
 | ------------------------ | -------------------------------------------------------------------------------- | -------------------------------------- |
-| Licence                  | Choose DeepScope's licence (the vendored utilities are MIT)                       | Before public promotion                |
+| Licence                  | Choose DeepScope's licence (the copied Kaiju Utils are MIT)                       | Before public promotion                |
 | Data and asset rights    | Confirm the catalog's upstream and licence, and the American Kestrel font's terms | Before public promotion                |
 | Firefox add-on id        | Choose `browser_specific_settings.gecko.id`                                       | Firefox lint and AMO                   |
 | Store accounts           | Chrome Web Store listing and API credentials; AMO listing and JWT credentials     | Store jobs in the Release workflow     |

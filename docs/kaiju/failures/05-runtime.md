@@ -11,8 +11,7 @@ checks the recorded value for each executor.
 local storage, and retained history or delayed replies could cross panel sessions. *Cause (confirmed):* the private
 context was not passed through collection, matcher persistence, content lifecycle and diagnostics. *Repair:* the
 trusted private context flows through each of them; private saves avoid local storage; replies and history are bound to
-the requesting tab and session. *Prevention:* private-tab work uses memory stores only (`@utils/storage/queue/memory`,
-workflow `history.memory()`); `src/tests/privacy/` covers redaction. *Open:* a real Chrome incognito and restart journey
+the requesting tab and session. *Prevention:* private-tab work uses the extension’s memory-only scheduler; `src/tests/privacy/` covers redaction. *Open:* a real Chrome incognito and restart journey
 has not been run.
 
 **DS-10 The toolbar badge went blank or stale.** *Symptom:* the count disappeared or lagged after navigation, partial

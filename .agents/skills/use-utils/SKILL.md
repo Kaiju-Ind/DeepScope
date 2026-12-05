@@ -1,6 +1,6 @@
 ---
 name: use-utils
-description: Select, adopt, verify, update or debug the local utility packages (`@utils/*` in `utils/`, copied from Kaiju-Ind/Utils) before writing a generic utility. Use for context, task, activity, workflow and history, dispatch, scheduler capacity and queue, pool, worker threads and protocol, IndexedDB and memory stores, result, failure and fault, duration and Temporal, dispose, schema, collection, telemetry and capability, and for `tools/utils/sync.ts`.
+description: Select, update and verify the complete Kaiju Utils package copies and local extension aliases for Result, Context, Dispose, Scheduler and Duration.
 ---
 
 # Use the local utility packages
@@ -30,7 +30,6 @@ imports through `@utils/*` workspace aliases.
 1. Check the current caller, package manifest and narrowest public export.
 2. Follow the utility guide to update a full package directory. Verify its
    provenance, workspace dependencies and reviewer build.
-3. Use the historical sync instructions only to reproduce that earlier layout.
 
 `@okikio/*` libraries are a separate ecosystem (DeepScope uses
 `@okikio/observables` through the copied packages). Use `use-okikio` for
@@ -54,10 +53,9 @@ them. Use Kaiju Utils as the source for Kaiju utility capabilities.
 
 ## Reference routing
 
-- [packages.md](references/packages.md): the historical selective package map.
+- [packages.md](references/packages.md): the current extension aliases and complete package owners.
 - [adoption.md](references/adoption.md): selecting a package and verifying its consumer.
-- [workflows.md](references/workflows.md): context, task, activity, workflow,
-  history, dispatch and the IndexedDB stores.
+- [workflows.md](references/workflows.md): the extension’s scheduler and storage ownership.
 
 ## Failure review
 

@@ -15,9 +15,7 @@ upstream revisions, notices, package exports and the actual consuming
 browser behavior visible in review. A future move to published packages
 depends on that same reviewer build.
 
-Older selective copies and browser-specific utilities remain in the repository.
-The historical `tools/utils/sync.ts` recipe records the older revision and
-overlay. It refuses to overwrite a complete package directory.
+The [pre-retirement tree](https://github.com/Kaiju-Ind/DeepScope/tree/387ac8ff4686cc779847c65851f342a1a3eac707) preserves the former selective packages, sync recipe, and browser storage prototypes.
 
 ## Separate wire and collection contracts
 

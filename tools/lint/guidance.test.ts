@@ -28,7 +28,6 @@ const documents = new Map(
 const skills = new Set(
 	[...paths].flatMap((path) => /^\.agents\/skills\/([^/]+)\/SKILL\.md$/u.exec(path)?.[1] ?? []),
 );
-const vendored = new Set([...paths].flatMap((path) => /^utils\/([^/]+)\/package\.json$/u.exec(path)?.[1] ?? []));
 
 const copiedFolders = new Map(
 	[...paths].flatMap((file) => {
@@ -42,6 +41,10 @@ const copiedFolders = new Map(
 );
 const copied = new Set(copiedFolders.keys());
 const copiedRoots = [...copiedFolders.values()];
+const { dependencies: extensionDependencies } = JSON.parse(read('apps/extension/package.json')) as {
+	readonly dependencies: Readonly<Record<string, string>>;
+};
+const utilityAliases = new Set([...copied].filter((name) => extensionDependencies[`@utils/${name}`] === `workspace:@kaiju-ind/${name}@*`));
 
 describe('guidance links', () => {
 	it('resolve files and folders relative to the document, and skip external links and examples', () => {
@@ -127,17 +130,16 @@ describe('utility authority', () => {
 		expect(guidance.SOURCES.test('tools/registry/intelligence-diff.mjs')).toBe(true);
 	});
 
-	it('holds for project-specific guidance, whose @utils packages are all vendored', () => {
-		expect(vendored.has('result')).toBe(true);
+	it('holds for project-specific guidance, whose @utils imports are declared extension aliases', () => {
+		expect(utilityAliases.has('result')).toBe(true);
 		const found = [...documents]
 			.filter(([file]) => guidance.PROJECT_GUIDANCE.test(file))
-			.flatMap(([file, text]) => guidance.authority(file, text, vendored));
+			.flatMap(([file, text]) => guidance.authority(file, text, utilityAliases));
 		expect(found).toEqual([]);
 	});
 
 	it('holds for the sources and manifests of this repository', () => {
-		// The utils sync script rewrites the upstream `@kaiju-ind/` scope, so it names it.
-		const self = new Set(['tools/lint/guidance.ts', 'tools/lint/guidance.test.ts', 'tools/utils/sync.ts']);
+		const self = new Set(['tools/lint/guidance.ts', 'tools/lint/guidance.test.ts']);
 		const found = [...paths]
 			.filter((path) => guidance.SOURCES.test(path) && !self.has(path) && !copiedRoots.some((root) => path.startsWith(root)))
 			.flatMap((file) => guidance.authority(file, read(file), undefined, copied));
