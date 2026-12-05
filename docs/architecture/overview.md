@@ -32,7 +32,11 @@ checks a matching snapshot, and injects content only when collection is needed.
 
 Content returns normalized observations. Background enrichment can read selected
 page-owned globals, same-origin response headers, and bounded script or style
-text. Matching runs through the chosen browser worker adapter. The compiler's
+text. Passive header and source requests omit credentials and do not follow
+redirects. A redirect contributes no evidence, even if its next URL has the
+same origin.
+
+Matching runs through the chosen browser worker adapter. The compiler's
 rule-free runtime artifact serves planning and relationship work; matcher
 workers load only the observation-kind shards they need.
 
