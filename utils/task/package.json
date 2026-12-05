@@ -14,7 +14,7 @@
 	"dependencies": {
 		"@utils/capability": "workspace:*",
 		"@utils/context": "workspace:*",
-		"@utils/dispose": "workspace:*",
+		"@utils/dispose": "workspace:@kaiju-ind/dispose@*",
 		"@utils/schema": "workspace:*",
 		"@okikio/observables": "1.4.0"
 	},

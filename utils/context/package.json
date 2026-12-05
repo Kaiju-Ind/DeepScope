@@ -15,7 +15,7 @@
 	},
 	"dependencies": {
 		"@utils/collection": "workspace:*",
-		"@utils/dispose": "workspace:*",
+		"@utils/dispose": "workspace:@kaiju-ind/dispose@*",
 		"@utils/duration": "workspace:*",
 		"@utils/schema": "workspace:*",
 		"@utils/telemetry": "workspace:*",

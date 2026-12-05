@@ -1,10 +1,8 @@
-// Vendored from Kaiju-Ind/Utils packages/dispose/mod.test.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 import './polyfill.ts';
 import { expect } from '@std/expect';
 import { describe, it } from 'node:test';
 
-describe('@utils/dispose', () => {
+describe('@kaiju-ind/dispose', () => {
 	it('installs disposal globals without replacing existing well-known symbols', async () => {
 		expect(typeof Symbol.dispose).toBe('symbol');
 		expect(typeof Symbol.asyncDispose).toBe('symbol');

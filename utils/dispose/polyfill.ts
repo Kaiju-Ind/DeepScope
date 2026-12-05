@@ -1,9 +1,7 @@
-// Vendored from Kaiju-Ind/Utils packages/dispose/polyfill.ts @ 47d2c0f.
-// MIT (c) 2026 Okikio, see utils/LICENSE. Local changes: none. Resync: scripts/utils/sync.ts.
 /**
  * Install only missing disposal globals at an executable entry point.
  *
- * Libraries can import constructors and protocol keys from @utils/dispose/ponyfill
+ * Libraries can import constructors and protocol keys from @kaiju-ind/dispose/ponyfill
  * without changing their host. This explicit installer reuses those bindings and preserves
  * existing native constructors and symbols. It cannot add using syntax to an older parser.
  * @module
