@@ -7,6 +7,7 @@ import { create as createRefreshSchedule } from './refresh/schedule.ts';
 import { create as createRefreshAnalysis } from './refresh/analysis.ts';
 import { create as createAnalysis } from './analysis.ts';
 import { create as createEvidence } from './evidence.ts';
+import { create as createSnapshotReader } from './snapshot-reader.ts';
 import { create as createPublish } from './publish.ts';
 import { create as createProgress } from './progress.ts';
 import { create as createJobsIndex } from './jobs/index.ts';
@@ -39,6 +40,11 @@ export function createBackgroundRuntime(dependencies: BackgroundRuntimeDependenc
 		collectObservationBatch: dependencies.collectObservationBatch,
 		logEvent: dependencies.logEvent,
 	});
+	const snapshotReader = createSnapshotReader({
+		setBadge: dependencies.setBadge,
+		logEvent: dependencies.logEvent,
+		persistence: dependencies.persistence,
+	});
 	const refreshBaseline = createRefreshBaseline();
 	const refreshSchedule = createRefreshSchedule({
 		scheduleBackgroundWork: dependencies.scheduleBackgroundWork,
@@ -53,8 +59,7 @@ export function createBackgroundRuntime(dependencies: BackgroundRuntimeDependenc
 		registryProvider: dependencies.registryProvider,
 		matcher: dependencies.matcher,
 		persistence: dependencies.persistence,
-		/** Use the publication owner's exact-session lookup and badge policy after composition. */
-		getLatestVisibleDetectionSnapshot: (...args) => publish.getLatestVisibleDetectionSnapshot(...args),
+		getLatestVisibleDetectionSnapshot: snapshotReader.getLatestVisibleDetectionSnapshot,
 		/** Start a fresh scan through the analysis owner only when a refresh actually needs recovery. */
 		analyzeFreshVisibleTab: (...args) => analysis.analyzeFreshVisibleTab(...args),
 		/** Read the retained batch from its sole refresh-state owner instead of caching a construction-time value. */
@@ -69,8 +74,7 @@ export function createBackgroundRuntime(dependencies: BackgroundRuntimeDependenc
 		retainObservationRefreshBaseline: (...args) => refreshBaseline.retainObservationRefreshBaseline(...args),
 		/** Submit to the single matcher-admission owner after its persistence and progress peers exist. */
 		queueAnalysis: (...args) => jobsIndex.queueAnalysis(...args),
-		/** Build the immediate panel response through the same publication owner used by completed jobs. */
-		createQueuedAnalysisOutput: (...args) => publish.createQueuedAnalysisOutput(...args),
+		createQueuedAnalysisOutput: snapshotReader.createQueuedAnalysisOutput,
 		/** Delegate follow-up collection to the evidence owner without starting work during construction. */
 		runIncrementalEvidencePasses: (...args) => evidence.runIncrementalEvidencePasses(...args),
 		/** Use the content owner's injection/readiness policy for every requested batch. */
@@ -95,16 +99,14 @@ export function createBackgroundRuntime(dependencies: BackgroundRuntimeDependenc
 		retainObservationRefreshBaseline: (...args) => refreshBaseline.retainObservationRefreshBaseline(...args),
 		/** Submit to the single matcher-admission owner after its persistence and progress peers exist. */
 		queueAnalysis: (...args) => jobsIndex.queueAnalysis(...args),
-		/** Build the immediate panel response through the same publication owner used by completed jobs. */
-		createQueuedAnalysisOutput: (...args) => publish.createQueuedAnalysisOutput(...args),
+		createQueuedAnalysisOutput: snapshotReader.createQueuedAnalysisOutput,
 		/** Delegate follow-up collection to the evidence owner without starting work during construction. */
 		runIncrementalEvidencePasses: (...args) => evidence.runIncrementalEvidencePasses(...args),
 		/** Apply visible-tab identity and privacy checks through the tab owner at request time. */
 		getInspectableVisibleTab: (...args) => tabs.getInspectableVisibleTab(...args),
 		/** Validate a scheduled target through the tab owner without requiring foreground activation. */
 		getInspectableScheduledTab: (...args) => tabs.getInspectableScheduledTab(...args),
-		/** Use the publication owner's exact-session lookup and badge policy after composition. */
-		getLatestVisibleDetectionSnapshot: (...args) => publish.getLatestVisibleDetectionSnapshot(...args),
+		getLatestVisibleDetectionSnapshot: snapshotReader.getLatestVisibleDetectionSnapshot,
 	});
 	const evidence = createEvidence({
 		logEvent: dependencies.logEvent,

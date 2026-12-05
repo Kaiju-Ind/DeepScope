@@ -19,7 +19,7 @@ import type { Type as Sessions } from './sessions.ts';
 import type { Type as Tabs } from './tabs.ts';
 import type { Type as RefreshBaseline } from './refresh/baseline.ts';
 import type { Type as JobsIndex } from './jobs/index.ts';
-import type { Type as Publish } from './publish.ts';
+import type { Type as SnapshotReader } from './snapshot-reader.ts';
 import type { Type as Evidence } from './evidence.ts';
 
 /** Only adapters and peer operations needed by this owner. Constructors perform no browser work. */
@@ -35,11 +35,11 @@ export interface Dependencies {
 	readonly canSaveMatcher: Tabs['canSaveMatcher'];
 	readonly retainObservationRefreshBaseline: RefreshBaseline['retainObservationRefreshBaseline'];
 	readonly queueAnalysis: JobsIndex['queueAnalysis'];
-	readonly createQueuedAnalysisOutput: Publish['createQueuedAnalysisOutput'];
+	readonly createQueuedAnalysisOutput: SnapshotReader['createQueuedAnalysisOutput'];
 	readonly runIncrementalEvidencePasses: Evidence['runIncrementalEvidencePasses'];
 	readonly getInspectableVisibleTab: Tabs['getInspectableVisibleTab'];
 	readonly getInspectableScheduledTab: Tabs['getInspectableScheduledTab'];
-	readonly getLatestVisibleDetectionSnapshot: Publish['getLatestVisibleDetectionSnapshot'];
+	readonly getLatestVisibleDetectionSnapshot: SnapshotReader['getLatestVisibleDetectionSnapshot'];
 }
 
 /** Operations owned by this runtime instance; state remains private to its factory. */
