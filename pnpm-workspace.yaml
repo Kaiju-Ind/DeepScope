@@ -1,5 +1,5 @@
 # apps/* owns browser adapters; packages/* owns reusable capabilities.
-# utils/ owns browser utilities and local Kaiju Utils packages; see utils/README.md.
+# Local complete Utils copies live in utils/{dispose,duration,kaiju/*}.
 packages:
   - apps/*
   - packages/*

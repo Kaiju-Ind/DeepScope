@@ -19,7 +19,7 @@ calls. Use the existing families with arguments; do not create one task per chec
 | Push the OCI artifact             | `mise run release:push-oci --version <v> <dir>`                | `.mise/tasks/release/push-oci`           | Publishes to ghcr                         |
 | Store upload                      | `mise run release:store-upload <chrome\|firefox> <dir> <v>`    | `.mise/tasks/release/store-upload`       | Uploads to a store                        |
 | Benchmarks                        | `pnpm bench`, `pnpm bench:rules`, `pnpm bench:rules:gate`      | `apps/extension/package.json`            | None                                      |
-| Utils resync                      | `node tools/utils/sync.ts --source <dir>` (`--check` to verify) | `tools/utils/sync.ts`, `utils/sync.json` | Rewrites vendored files |
+| Update the full Utils copies | Follow the [utility guide](../../../../utils/README.md#update-a-complete-package) | Complete packages and their workspace links | Frozen install, consumer checks, and browser package |
 
 Keep read-only checks separate from actions that publish. The last two release rows and store upload normally run only
 inside the Release workflow.

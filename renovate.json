@@ -36,7 +36,7 @@
       "pinDigests": true
     },
     {
-      "description": "Vendored Kaiju Utils pins are owned by tools/utils/sync.ts (utils/sync.json), not Renovate.",
+      "description": "Review complete Kaiju Utils copy updates with the pinned upstream tree and its package graph together.",
       "matchFileNames": ["utils/**"],
       "enabled": false
     },

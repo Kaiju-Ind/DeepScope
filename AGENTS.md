@@ -22,7 +22,7 @@ decide (ADRs in `docs/adr/`), and the conflict is worth a note to the maintainer
 
 [`tools/lint/guidance.test.ts`](tools/lint/guidance.test.ts) keeps the three sources consistent. It fails on a broken
 link, a route to a skill that does not exist, a skill that nothing routes to, a private package in current application sources or project-specific instructions, an
-`@okikio/*` name that is not an Okikio library, an `@utils/*` package that is not vendored, a task prompt that would
+`@okikio/*` name that is not an Okikio library, an `@utils/*` alias missing from the extension manifest, a task prompt that would
 lose its skills or rules when copied, or a playbook folder and skill that do not link to each other. Each playbook
 folder names its skills on a `Skills:` line, and each of those skills links back from a `Kaiju projects` section. It
 runs in `mise run test` (Vitest project `guidance`). Shared handbook examples describe
@@ -36,7 +36,7 @@ Always read [.agents/guides/software-quality.md](.agents/guides/software-quality
 | Plan or restructure work, move toward the monorepo layout        | `plan-changes`, `refactor-code`                          | [Handbook](docs/kaiju/handbook/README.md)                                          |
 | Extension contexts, manifests, messaging, badge, storage areas   | `build-extensions`                                       | [Platform readiness](docs/kaiju/platforms/README.md)                               |
 | Scan jobs, scheduler, queue, recovery after a background unload  | `build-workflows`, `use-kaiju-utils`, `use-utils`                           | [Agent execution](docs/kaiju/agents/README.md)                                     |
-| Local utilities (`@utils/*`), `tools/utils/sync.ts`              | `use-utils`                                              | [Utility sources](utils/README.md) |
+| Local utilities (`@utils/*`)                                  | `use-utils`                                              | [Utility sources](utils/README.md) |
 | Panel UI (side panel, sidebar, popup, full page, options)        | `build-web`, `build-web-apps`, `design-interfaces`       |                                                                                   |
 | `src/ui` primitives, accessibility                               | `shadcn`, `accessibility`                                |                                                                                   |
 | Registry catalog, compiler, artifacts and matcher                | `build-libraries`, `benchmark-code`                      | [Engineering and CI](docs/kaiju/engineering/README.md)                             |
@@ -74,8 +74,8 @@ Benchmarks run with `pnpm bench` and the `bench:rules*` scripts (Vitest `bench`,
 Layout: a pnpm workspace. `apps/extension/` is the WXT app (`@deepscope/extension`, the release version's source):
 `src/entrypoints/` (WXT entrypoints), `src/app/` (panel), `src/lib/` (extension capabilities),
 `src/ui/` (component catalogue), `src/utils/`, `src/tests/`, `bench/`, `modules/` (WXT modules), `public/`. Beside it:
-`packages/{dom,registry,detection}` (portable `@deepscope/*` sources), `utils/` (vendored `@utils/*`),
-`tools/*` (native verify, release, registry, utils sync and lint packages), and `docs/`. Build output stays in
+`packages/{dom,registry,detection}` (portable `@deepscope/*` sources), `utils/` (complete Kaiju Utils copies),
+`tools/*` (native verify, release, registry and lint packages), and `docs/`. Build output stays in
 the root `.output/`. In this file, `src/` paths are under `apps/extension/`. Decisions live in `docs/adr/`
 ([monorepo plan](docs/migration/monorepo-plan.md)). New code should fit that direction; see
 [the source layout plan](docs/migration/source-layout-plan.md).
@@ -134,8 +134,8 @@ and actual Safari browser behavior require their separate evidence.
 - Native web standards over polyfills. Use what the minimum browsers ship; add a polyfill only for the browser that
   lacks it, by build alias.
 - Never infer a provider, host or store from a framework, and never infer a capability from a browser name.
-- Read `use-kaiju-utils` for current public package contracts, then `use-utils` for this repository's recorded
-  source closure. Preserve the credential-free source build until a complete published-package migration has the
+- Read `use-kaiju-utils` for current public package contracts, then `use-utils` for this repository's pinned package copies
+  and local aliases. Preserve the credential-free source build until a complete published-package migration has the
   evidence and decision in [the Utils ADR](docs/adr/01-public-source-builds.md). `@okikio/*` is only for Okikio libraries.
 - Page-controlled strings never key a plain object; use `@deepscope/detection/observations/dictionary`.
 - Private tabs persist nothing.

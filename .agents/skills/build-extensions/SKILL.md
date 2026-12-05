@@ -78,7 +78,7 @@ a provider or a store from a framework or a user agent.
    `setAccessLevel`, so never expose it to content scripts by assumption).
    Scheduler control records hold hashed identities, never page content.
 9. **Private tabs persist nothing.** Work for an incognito or private tab uses
-   memory-only queues and history (`@utils/storage/queue/memory`), writes no
+   memory-only extension scheduling, writes no
    snapshot or lifecycle record with a URL, and is dropped when the tab closes.
 10. **Manifest V3 everywhere.** WXT 0.21 builds Firefox and Safari as Manifest
     V2 unless told otherwise; `wxt.config.ts` sets `manifestVersion: 3` and the

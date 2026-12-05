@@ -13,9 +13,8 @@ Moving an owner does not change a storage key, registry identifier or RPC name.
 | `packages/dom/` | Compile selector plans, route candidates and match a caller-owned document | `postcss-selector-parser` |
 | `packages/registry/` | Technology definitions, categories, authoring types and schema | `zod` |
 | `packages/detection/` | Collection plans, observations, evidence, candidates, matching, compiler and artifact data | `@deepscope/dom`, `@deepscope/registry`, `@dagrejs/graphlib` |
-| `utils/` | Complete Kaiju Utils package copies, browser utilities and the legacy selective copy | [Package manifests and source revisions](../../utils/README.md) |
+| `utils/` | Complete Kaiju Utils package copies and their upstream notices | [Package manifests and source revisions](../../utils/README.md) |
 | `tools/lint/` | Repository guidance checks and their tests | Node built-ins; TypeScript and Vitest for checks |
-| `tools/utils/` | Reproduce the historical selective copy from recorded upstream revisions | Node built-ins and Git; TypeScript for checks |
 | `tools/registry/` | Catalog audits and Intelligence import/diff tools | `rolldown` and Node built-ins |
 | `tools/release/` | Verify versions, collect built archives/checksums and generate a fresh Safari Xcode project | Node built-ins; Apple packager and Xcode for Safari generation/build |
 | `tools/verify/` | Inspect built output and drive installed browsers; `chrome/` owns process, debugger and page-report lifetimes, while `stress/` separates activity, observations, settled checks and reporting | Node built-ins; TypeScript and Vitest for checks; browser and driver executables are external prerequisites |
