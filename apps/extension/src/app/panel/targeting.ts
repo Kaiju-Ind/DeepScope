@@ -21,7 +21,7 @@ import type { Type as Settings } from './settings.ts';
 
 /** Explicit state accessors, browser capabilities and peer operations used by this owner. */
 export interface Dependencies {
-  readonly state: Pick<State, 'workflow' | 'setWorkflow' | 'setLiveUpdateMode' | 'setNotice' | 'setErrorMessage' | 'analysis' | 'setAnalysis' | 'setLateAddedIds' | 'setExplanationsByTechnologyId' | 'setMatcherStatus' | 'setReplayHistory' | 'setLatestReplaySummary' | 'setEvidenceState' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'setVisibleTabIdentity' | 'setQueuedAnalysisIdentity' | 'setQueuedManualRefreshIdentity' | 'setAutoScanEnabled' | 'pendingVisibleTabIdentitySync' | 'setPendingVisibleTabIdentitySync' | 'setVisibleDetectorSnapshotRevision' | 'analysisRequestInFlight' | 'isDisposed' | 'dispose'>;
+  readonly state: Pick<State, 'workflow' | 'setWorkflow' | 'setLiveUpdateMode' | 'setStoppedObservationSessionId' | 'setNotice' | 'setErrorMessage' | 'analysis' | 'setAnalysis' | 'setLateAddedIds' | 'setExplanationsByTechnologyId' | 'setMatcherStatus' | 'setReplayHistory' | 'setLatestReplaySummary' | 'setEvidenceState' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'setVisibleTabIdentity' | 'setQueuedAnalysisIdentity' | 'setQueuedManualRefreshIdentity' | 'setAutoScanEnabled' | 'pendingVisibleTabIdentitySync' | 'setPendingVisibleTabIdentitySync' | 'setVisibleDetectorSnapshotRevision' | 'analysisRequestInFlight' | 'isDisposed' | 'dispose'>;
   readonly browser: Pick<Browser, 'backgroundApi' | 'getAutoScanEnabled' | 'getTabTarget' | 'getWindowId' | 'subscribeTabTargetChanges'>;
   readonly logPanelEvent: Log;
   readonly policy: TargetPolicy;
@@ -46,7 +46,7 @@ export interface Type {
 
 /** Create the panel's targeting owner without starting asynchronous work. */
 export function create(dependencies: Dependencies): Type {
-  const { workflow, setWorkflow, setLiveUpdateMode, setNotice, setErrorMessage, analysis, setAnalysis, setLateAddedIds, setExplanationsByTechnologyId, setMatcherStatus, setReplayHistory, setLatestReplaySummary, setEvidenceState, sessionTarget, setSessionTarget, visibleTabIdentity, setVisibleTabIdentity, setQueuedAnalysisIdentity, setQueuedManualRefreshIdentity, setAutoScanEnabled, pendingVisibleTabIdentitySync, setPendingVisibleTabIdentitySync, setVisibleDetectorSnapshotRevision, analysisRequestInFlight, isDisposed, dispose } = dependencies.state;
+  const { workflow, setWorkflow, setLiveUpdateMode, setStoppedObservationSessionId, setNotice, setErrorMessage, analysis, setAnalysis, setLateAddedIds, setExplanationsByTechnologyId, setMatcherStatus, setReplayHistory, setLatestReplaySummary, setEvidenceState, sessionTarget, setSessionTarget, visibleTabIdentity, setVisibleTabIdentity, setQueuedAnalysisIdentity, setQueuedManualRefreshIdentity, setAutoScanEnabled, pendingVisibleTabIdentitySync, setPendingVisibleTabIdentitySync, setVisibleDetectorSnapshotRevision, analysisRequestInFlight, isDisposed, dispose } = dependencies.state;
 
   const { backgroundApi, getAutoScanEnabled, getTabTarget, getWindowId, subscribeTabTargetChanges } = dependencies.browser;
 
@@ -85,6 +85,7 @@ export function create(dependencies: Dependencies): Type {
     });
     setVisibleDetectorSnapshotRevision(null);
     resetLifecycleSnapshot();
+    setStoppedObservationSessionId(null);
     setVisibleTabIdentity(identity);
     setAnalysis(null);
     setLateAddedIds([]);
@@ -151,6 +152,7 @@ export function create(dependencies: Dependencies): Type {
     clearSnapshotSubscription();
     setVisibleDetectorSnapshotRevision(null);
     resetLifecycleSnapshot();
+    setStoppedObservationSessionId(null);
     setVisibleTabIdentity(null);
     setSessionTarget(null);
     setQueuedAnalysisIdentity(null);

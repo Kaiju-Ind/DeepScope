@@ -14,7 +14,7 @@ import type { Type as Targeting } from './targeting.ts';
 
 /** Explicit state accessors, browser capabilities and peer operations used by this owner. */
 export interface Dependencies {
-  readonly state: Pick<State, 'status' | 'workflow' | 'setWorkflow' | 'setLiveUpdateMode' | 'setNotice' | 'setErrorMessage' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'isDisposed'>;
+  readonly state: Pick<State, 'status' | 'workflow' | 'setWorkflow' | 'setLiveUpdateMode' | 'setStoppedObservationSessionId' | 'setNotice' | 'setErrorMessage' | 'sessionTarget' | 'setSessionTarget' | 'visibleTabIdentity' | 'isDisposed'>;
   readonly browser: Pick<Browser, 'backgroundApi'>;
   readonly logPanelEvent: Log;
   readonly replacementTabPending: Targeting['replacementTabPending'];
@@ -30,7 +30,7 @@ export interface Type {
 
 /** Create the panel's observation owner without starting asynchronous work. */
 export function create(dependencies: Dependencies): Type {
-  const { status, workflow, setWorkflow, setLiveUpdateMode, setNotice, setErrorMessage, sessionTarget, setSessionTarget, visibleTabIdentity, isDisposed } = dependencies.state;
+  const { status, workflow, setWorkflow, setLiveUpdateMode, setStoppedObservationSessionId, setNotice, setErrorMessage, sessionTarget, setSessionTarget, visibleTabIdentity, isDisposed } = dependencies.state;
 
   const { backgroundApi } = dependencies.browser;
 
@@ -144,6 +144,7 @@ export function create(dependencies: Dependencies): Type {
         stopReason: response.value.stopReason,
       });
 
+      setStoppedObservationSessionId(target.sessionId);
       setSessionTarget(null);
       setLiveUpdateMode("stopped");
       setNotice({
