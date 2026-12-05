@@ -19,6 +19,8 @@ import { WebDriverError } from './webdriver/protocol.mjs';
 import { Session } from './webdriver/session.mjs';
 
 const STP_DRIVER = '/Applications/Safari Technology Preview.app/Contents/MacOS/safaridriver';
+const SCENARIO_SCRIPT_TIMEOUT_MS = 180_000;
+const FIXTURE_DISCOVERY_TIMEOUT_MS = 12_000;
 
 const { values: options } = parseArgs({
 	options: {
@@ -279,7 +281,7 @@ try {
 	failureStage = 'session';
 	session = await Session.create(driver, { alwaysMatch: { browserName } }, { signal: interruption.signal });
 	failureStage = 'driver';
-	await session.setTimeouts({ script: 180_000, pageLoad: 30_000 });
+	await session.setTimeouts({ script: SCENARIO_SCRIPT_TIMEOUT_MS, pageLoad: 30_000 });
 	const artifact = manualBase ? undefined : prepareInstall();
 	const mainHandle = await session.handle();
 	console.log('session', session.id, JSON.stringify(session.capabilities).slice(0, 300));
@@ -347,12 +349,18 @@ try {
 		record('storage-get-all-limit', !limit.cleanupError, { note: 'informational except cleanup failures', ...limit });
 	}
 
+	// Bound the script in Safari itself so a stalled tab query reaches teardown promptly.
+	failureStage = 'fixture-discovery';
+	await session.setTimeouts({ script: FIXTURE_DISCOVERY_TIMEOUT_MS });
 	const tabs = await ext(`async () => (await browser.tabs.query({})).map((t) => ({ id: t.id, url: t.url, active: t.active, windowId: t.windowId }))`);
 	const wpTab = tabs.find((tab) => tab.url === `${origin}/wp.html`);
 	const preinstallTab = tabs.find((tab) => tab.url === `${origin}/spa.html`);
 	if (!wpTab || (want('preinstall') && !preinstallTab)) {
 		throw new Error('Safari did not expose the required local fixture tabs to the extension.');
 	}
+
+	await session.setTimeouts({ script: SCENARIO_SCRIPT_TIMEOUT_MS });
+	failureStage = 'driver';
 
 	await runScenarios(session, harness, {
 		origin,
@@ -393,10 +401,11 @@ try {
 		// 2 remains a browser setting that only the owner can change.
 		ownerExitCode = automationOff ? 2 : 1;
 	} else {
-		record('driver', false, { error: String(error.stack ?? error), ...(error.diagnostics ? { diagnostics: error.diagnostics } : {}) });
+		record(failureStage, false, { error: String(error.stack ?? error), ...(error.diagnostics ? { diagnostics: error.diagnostics } : {}) });
 	}
 } finally {
-	if (session && controlHandle && process.env.VERIFY_VERBOSE) {
+	// A blocked fixture query makes another control-page script a poor use of the cleanup budget.
+	if (failureStage !== 'fixture-discovery' && session && controlHandle && process.env.VERIFY_VERBOSE) {
 		const errors = await harness.errorRecords().catch((error) => [String(error)]);
 		console.log('journal errors and warnings (newest first):', JSON.stringify(errors, null, 1).slice(0, 12_000));
 	}

@@ -154,6 +154,21 @@ describe('background entrypoint navigation wiring', () => {
 		expect(mocks.analyzeVisibleTab).toHaveBeenLastCalledWith({ target: replacement, mode: 'refresh', observe: 'none' });
 	});
 
+	it('refreshes an active document after a same-document URL change that has no load event', async () => {
+		const target = { ...firstDocument, url: 'https://example.com/another-view', urlHash: 'another-view-url' };
+		mocks.getVisibleTabIdentity.mockResolvedValue(ok(target));
+		mocks.analyzeVisibleTab.mockResolvedValue(ok({ analysis: { results: [] }, snapshot: { status: 'bypassed' } }));
+		vi.stubGlobal('defineBackground', (start: () => void) => start());
+		await import('../../entrypoints/background.ts');
+
+		for (const [listener] of mocks.onUpdated.mock.calls) {
+			listener(target.tabId, { url: target.url }, { id: target.tabId, windowId: target.windowId, active: true, status: 'complete' });
+		}
+
+		await vi.waitFor(() => expect(mocks.analyzeVisibleTab).toHaveBeenCalledExactlyOnceWith({ target, mode: 'refresh', observe: 'none' }));
+		expect(mocks.onTabNavigation.mock.invocationCallOrder[0]!).toBeLessThan(mocks.analyzeVisibleTab.mock.invocationCallOrder[0]!);
+	});
+
 	it('resumes both schedulers in degraded mode when startup reconciliation fails', async () => {
 		mocks.reconcileAnalysis.mockRejectedValueOnce(new Error('IndexedDB unavailable'));
 		vi.stubGlobal('defineBackground', (setup: () => void) => setup());

@@ -11,7 +11,7 @@ import { DriverFixture } from './fixture.ts';
 const verifyDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 
 /** Run one failing acquisition/report path and observe disposal before test cleanup intervenes. */
-async function caller(browser: 'firefox' | 'safari', mode: string, options: { reportDirectory?: boolean; archiveFailure?: boolean; interrupt?: boolean; interruptAt?: 'session' | 'timeouts'; args?: string[] } = {}) {
+async function caller(browser: 'firefox' | 'safari', mode: string, options: { reportDirectory?: boolean; archiveFailure?: boolean; interrupt?: boolean; interruptAt?: 'session' | 'timeouts'; args?: string[]; verbose?: boolean } = {}) {
 	const fixture = await DriverFixture.create(mode);
 	let child: ReturnType<typeof spawn> | undefined;
 	let closed: Promise<unknown> | undefined;
@@ -34,7 +34,7 @@ async function caller(browser: 'firefox' | 'safari', mode: string, options: { re
 		child = spawn(process.execPath, [join(verifyDirectory, `${browser}.mjs`),
 			'--extension', extension, '--port', String(fixture.port), '--out', report,
 			browser === 'firefox' ? '--geckodriver' : '--driver', fixture.command, ...(options.args ?? [])], {
-			env: { ...process.env, TMPDIR: fixture.directory, PATH: `${bin}:${process.env.PATH}` },
+			env: { ...process.env, TMPDIR: fixture.directory, PATH: `${bin}:${process.env.PATH}`, VERIFY_VERBOSE: options.verbose ? '1' : '' },
 			stdio: ['ignore', 'pipe', 'pipe'], detached: true,
 		});
 		let stdout = '', stderr = '';
@@ -146,6 +146,23 @@ describe.skipIf(process.platform === 'win32')('Safari control page in the verifi
 		expect(result.results).toContainEqual(expect.objectContaining({ scenario: 'safari-worker-fetch', pass: true }));
 		expect(result.requests).toContain('POST /session/fixture/webextension');
 		expect(result.requests).toContain('DELETE /session/fixture/webextension/fixture-extension');
+		expect(result.requests.match(/SCRIPT TIMEOUT \d+/g)).toEqual(['SCRIPT TIMEOUT 180000', 'SCRIPT TIMEOUT 12000', 'SCRIPT TIMEOUT 180000']);
+	});
+
+	it('uses the remote fixture deadline and skips scenarios and journal reads before ordered cleanup', async () => {
+		const result = await caller('safari', 'safari-discovery-timeout', { args: ['--only', 'panel-page'], verbose: true });
+		expect(result.exitCode).toBe(1);
+		expect(result.results).toContainEqual(expect.objectContaining({
+			scenario: 'fixture-discovery', pass: false, error: expect.stringContaining('fixture tab query reached the remote deadline'),
+		}));
+		expect(result.results).not.toContainEqual(expect.objectContaining({ scenario: 'full-page-panel' }));
+		expect(result.requests.match(/POST \/session\/fixture\/execute\/async/g)).toHaveLength(3);
+		const afterQuery = result.requests.split('FIXTURE TAB QUERY 12000\n')[1];
+		expect(afterQuery?.split('\n').filter(Boolean)).toEqual([
+			'DELETE /session/fixture/webextension/fixture-extension',
+			'DELETE /session/fixture',
+			'SIGNAL SIGTERM',
+		]);
 	});
 
 	it('ends the session instead of retrying an install with an unknown outcome', async () => {

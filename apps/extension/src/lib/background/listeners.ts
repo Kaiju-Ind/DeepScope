@@ -87,11 +87,12 @@ export function register(dependencies: Dependencies): void {
 			notifySidePanelTab(tabId, tab.windowId, 'updated');
 		}
 
-		if (changeInfo.status !== 'complete') {
-			return;
+		if (changeInfo.status === 'complete') {
+			void autoScanController.scanVisibleTab(tabId, tab.windowId, 'refresh', 'page-load');
+		} else if (changeInfo.url !== undefined && changeInfo.status === undefined && tab.status === 'complete') {
+			// History API and fragment updates can change the URL without another load event.
+			void autoScanController.scanVisibleTab(tabId, tab.windowId, 'refresh', 'same-document');
 		}
-
-		void autoScanController.scanVisibleTab(tabId, tab.windowId, 'refresh', 'page-load');
 	});
 	browser.tabs.onActivated.addListener(({ tabId, windowId }) => {
 		void analysisQueue.activateTab(tabId, windowId);

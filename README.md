@@ -1,10 +1,54 @@
-# Kaiju DeepScope Web Extension
+# Kaiju DeepScope
 
-A Manifest V3 technology detector for Chrome, Firefox and Safari, built with WXT, TypeScript, Solid and `comctx`.
+DeepScope helps you inspect which technologies a web page uses and see the
+evidence behind each detection. It runs as a Manifest V3 browser extension for
+Chrome, Firefox and Safari. Analysis runs on your device without an account
+or a DeepScope server.
 
-**Declared browser baseline:** Chrome 144, Firefox 140 and Safari 18.4 or newer. Chrome and Firefox builds use native Temporal; Safari retains the declared Temporal polyfill. These manifest requirements do not replace real-browser acceptance for a release.
+## Build and inspect your first page
 
-The extension analyzes active `http` or `https` pages locally, turns collected page facts into normalized observations, runs the shared event pipeline, and caches normalized `SiteAnalysis` output with an optional redacted replay trace. Automatic page-load scanning is enabled by default and can be turned off from Settings. Raw page payloads are used only during local analysis and are not stored as cache records.
+From the checkout, install the pinned tools and dependencies, then build for
+your browser. These commands use [Mise](https://mise.jdx.dev/) and the public
+package registries configured in the checkout.
+
+```sh
+mise install
+mise exec -- pnpm install --frozen-lockfile
+mise run build chrome
+```
+
+| Browser | Load the local build |
+| --- | --- |
+| Chrome 144+ | Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select `.output/chrome-mv3`. See the [Chrome loading guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked). |
+| Firefox 140+ on desktop | Run `mise run build firefox`. Open `about:debugging` → **This Firefox** → **Load Temporary Add-on** and select `.output/firefox-mv3/manifest.json`. Reload the add-on after rebuilding and load it again after restarting Firefox. See the [Firefox temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). |
+| Safari 18.4+ | Run `mise run build safari`. On macOS, `mise run safari-project` wraps that output in an unsigned Xcode app. Open the generated project in Xcode and run its host app, then enable DeepScope and grant website access in Safari. The [Safari packaging guide](tools/release/README.md#safari-xcode-projects) lists the packager and output requirements. |
+
+These are the declared desktop browser minimums. Building an artifact verifies
+that it can be produced. Use the
+[verification workflow](docs/architecture/verification-workflow.md) for
+what to exercise in an actual browser.
+
+1. Open a normal website in an active tab, for example the
+   [page used in the Chrome reviewer instructions](docs/release/chrome-web-store-test-instructions.md).
+2. Click the Kaiju DeepScope toolbar icon. Chrome opens a side panel, Firefox
+   uses a sidebar, and Safari opens a popup with a full-page option.
+3. Open **Technologies** and select a result to see the evidence behind it.
+   Use **Refresh** to run a fresh scan on the active page. **History** shows
+   retained runs for comparison.
+
+The browser grants website access so DeepScope can read page signals and
+re-fetch selected same-origin resources for analysis. You can turn off
+**Scan pages automatically** in DeepScope Settings and still inspect a page
+manually. To block website access, change DeepScope's permissions in the
+browser. The extension stores normalized results and redacted replay
+information locally. See [Privacy notes](#privacy-notes) for what is collected
+and how to clear it.
+
+| If you see | What to try |
+| --- | --- |
+| Website access is off | Allow DeepScope to access the site in your browser's extension settings, reload the page and reopen DeepScope. In Firefox, find the control under **Add-ons and themes** → **DeepScope** → **Permissions**. |
+| `UNSUPPORTED_URL` | Switch to a normal HTTP or HTTPS page. Browser settings and other restricted pages cannot be inspected. |
+| `CONTENT_SCRIPT_UNAVAILABLE` | Reload the website with DeepScope enabled and website access granted, then choose **Refresh**. If it recurs on an ordinary page, open **Diagnostics** for the local report. |
 
 ## Current event flow
 
@@ -42,7 +86,7 @@ The Diagnostics view is also available as an independent extension options page 
 
 ## Messaging architecture
 
-The extension uses `comctx` to expose small typed RPC surfaces between the panel, background context and content script. The background API owns privileged orchestration such as tab validation, runtime injection, cache lookup, fresh analysis, replay storage, and observation-session control. The content API owns page-local observation capture and bounded observation sessions only. Detection logic does not run in the content script.
+DeepScope uses WXT, TypeScript and Solid. The extension uses `comctx` to expose small typed RPC surfaces between the panel, background context and content script. The background API owns privileged orchestration such as tab validation, runtime injection, cache lookup, fresh analysis, replay storage, and observation-session control. The content API owns page-local observation capture and bounded observation sessions only. Detection logic does not run in the content script.
 
 Chrome uses a service worker and an offscreen matcher host. Firefox and Safari
 builds use background pages that can host dedicated matcher workers directly.

@@ -1,3 +1,5 @@
+import { delay } from '@utils/context';
+
 import type { ContentApi } from "../messaging/index.ts";
 import { CONTENT_SCRIPT_TIMEOUT_MS, injectionFailure, withTimeout } from "../messaging/rpc.ts";
 import { errorResponse, ok, type ExtensionResult } from "../messaging/result.ts";
@@ -11,6 +13,11 @@ export const PING_TIMEOUT_MS = 750;
  * longer than one ping to answer even though it loaded.
  */
 export const INJECT_RETRY_PING_MS = 2_500;
+
+const INJECT_RETRY_DELAY_MS = 250;
+
+/** Browser execution failures that may recover without a change to permissions. */
+const TRANSIENT_EXECUTION_ERROR = /an (unexpected|unknown|internal) error (has )?occurred|frame with id \d+ was removed|the frame was removed|tabs cannot be edited right now/i;
 
 export interface ContentInjectorDependencies {
 	readonly executeContentScript: (tabId: number) => Promise<void>;
@@ -51,11 +58,30 @@ export function create(dependencies: ContentInjectorDependencies): ContentInject
 		}
 	}
 
-	/** Check document cancellation before and after script injection and normalize browser failures. */
+	/** WebExtensions cannot cancel injection once submitted. Check ownership before and after it. */
+	async function execute(tabId: number, signal?: AbortSignal): Promise<void> {
+		signal?.throwIfAborted();
+		await dependencies.executeContentScript(tabId);
+		signal?.throwIfAborted();
+	}
+
+	/** Retry only a known transient execution failure, and check whether its first call started content. */
 	async function inject(tabId: number, signal?: AbortSignal): Promise<ExtensionResult<void>> {
 		try {
-			signal?.throwIfAborted();
-			await dependencies.executeContentScript(tabId);
+			await execute(tabId, signal);
+			return ok(undefined);
+		} catch (error) {
+			const failure = injectionFailure(error);
+			const message = error instanceof Error ? error.message : String(error);
+			if (signal?.aborted || failure.failure.code === 'PERMISSION_DENIED' || !TRANSIENT_EXECUTION_ERROR.test(message)) {
+				return failure;
+			}
+		}
+
+		log('content-runtime-inject-transient', { tabId });
+		try {
+			await delay(INJECT_RETRY_DELAY_MS, signal);
+			if (!await ping(tabId, signal)) await execute(tabId, signal);
 			signal?.throwIfAborted();
 			return ok(undefined);
 		} catch (error) {
@@ -63,7 +89,7 @@ export function create(dependencies: ContentInjectorDependencies): ContentInject
 		}
 	}
 
-	/** Inject once, then allow one longer readiness retry rather than creating a competing runtime. */
+	/** After a successful execution, allow one longer readiness check without injecting again. */
 	async function injectAndWait(tab: { readonly id: number; readonly incognito: boolean }, signal?: AbortSignal): Promise<ExtensionResult<void>> {
 		const tabId = tab.id;
 		log('content-runtime-inject-start', { tabId });

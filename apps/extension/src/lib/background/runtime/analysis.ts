@@ -271,7 +271,10 @@ export function create(dependencies: Dependencies): Type {
 					requestTimingContext,
 					'storage.get-visible-detection-snapshot',
 				);
-				if (snapshot) {
+				// History can revive an exact URL whose stored document was already invalidated.
+				// The scheduled path owns recollection and rechecks the target when it publishes.
+				const retired = snapshot?.status === 'stale' && snapshot.urlHash === input.target.urlHash;
+				if (snapshot && !retired) {
 					const replayTrace = await timeAsyncSpan(
 						'storage.get-cached-replay-trace',
 						requestTimingContext,
