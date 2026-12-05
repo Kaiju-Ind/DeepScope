@@ -60,7 +60,7 @@ export function PanelShell(props: PanelShellPropsType) {
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-3">
 							<p class="inline-flex min-w-0 items-center gap-3 text-2xl text-white">
-								<span class="rounded font-logo leading-none text-white">Kaiju</span>
+								<span class="rounded font-display leading-none font-bold tracking-tight text-white">Kaiju</span>
 								<span class="rounded bg-kaiju-cyan/10 px-2 font-display text-lg font-semibold tracking-tight text-kaiju-cyan">DeepScope</span>
 							</p>
 							<Show when={props.busy}>

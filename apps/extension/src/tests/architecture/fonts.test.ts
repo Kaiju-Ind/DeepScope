@@ -29,8 +29,16 @@ describe('UI fonts', () => {
 		}
 	});
 
-	it('ships only woff2 for web fonts (TTF only for the local logo face)', () => {
-		for (const url of urls) expect(url, url).toMatch(/\.woff2$|americankestral\.ttf$/u);
+	it('ships web fonts in WOFF2 format', () => {
+		for (const url of urls) expect(url, url).toMatch(/\.woff2$/u);
+	});
+
+	it.each([
+		['@fontsource-variable/space-grotesk', 'space-grotesk.txt'],
+		['@fontsource/space-mono', 'space-mono.txt'],
+	])('ships the original notice from %s', (name, notice) => {
+		expect(readFileSync(ROOT + 'public/licenses/' + notice))
+			.toEqual(readFileSync(ROOT + 'node_modules/' + name + '/LICENSE'));
 	});
 
 	it('does not use a build-time font downloader', () => {

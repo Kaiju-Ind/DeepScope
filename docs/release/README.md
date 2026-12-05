@@ -164,6 +164,8 @@ The build keeps several inputs explicit:
   (`apps/extension/src/tests/registry/reproducible-assets.test.ts` builds the catalog twice).
 - Fonts come from pinned npm packages, declared by hand in
   `apps/extension/src/styles/fonts.css`, so no CDN download decides their order.
+  Keep the original Fontsource notices in `apps/extension/public/licenses/`
+  in sync when updating those packages.
 - WXT owns archive generation; compare both the ZIP digest and extracted file
   bytes so container metadata and emitted code differences remain distinguishable.
 
