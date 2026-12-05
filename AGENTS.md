@@ -57,11 +57,11 @@ Tools are pinned in `mise.toml` (pnpm 12, Node 26). Commands are thin Mise tasks
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |
 | `mise install`, `mise exec -- pnpm install --frozen-lockfile` | Install tools and dependencies                                       |
 | `mise run check`                                 | Check packages, tools, app and utils through their native owners (TypeScript 7 and Node syntax checks)        |
-| `mise run test`                                  | Vitest 5, every project (`extension (runtime)`, `extension (ui)`, `dom`, `registry`, `detection`, `utils`, `guidance`, `verify`); add `--project <name>` |
+| `mise run test`                                  | Vitest 5, every project (`extension (runtime)`, `extension (ui)`, `dom`, `registry`, `detection`, `utils`, `guidance`, `verify`, `release`); add `--project <name>` |
 | `mise run build <chrome\|firefox\|safari>`        | Unpacked Manifest V3 build in `.output/<browser>-mv3`                             |
 | `mise run zip <browser>`                         | Store archive (Firefox also emits a sources zip)                                  |
 | `mise run verify <firefox\|safari>`               | Real-browser scenarios against an existing build (`tools/verify/README.md`)     |
-| `mise run lint:firefox`, `mise run lint:workflows` | `web-ext lint`; actionlint and zizmor                                           |
+| `mise run lint:firefox`, `mise run lint:workflows` | `web-ext lint`; actionlint with pinned ShellCheck, and zizmor                    |
 | `mise run safari-project`                        | macOS: wrap the Safari build in an Xcode project                                  |
 | `mise run release:archives`, `release:check-version`, `release:push-oci`, `release:store-upload` | Release steps run by `release.yml` |
 
@@ -85,11 +85,24 @@ Chrome artifact verification has three lifetime owners under `tools/verify/chrom
 the browser process, profile and bounded HTTP reads; `cdp.mjs` owns WebSocket requests; `pages.mjs` owns
 the generated-page report and cleanup results. Await disposal and preserve caller cancellation. A failed
 browser start must retain bounded stderr and process status; it must not become a passing static-only check.
+The hosted smoke job calls `mise run prepare:chromium` to load an AppArmor user-namespace profile for
+the image's exact Chromium executable. Check its ownership and every parent before granting that permission.
+Keep Chromium's sandbox and Ubuntu's global restriction enabled; the [CI guide](docs/ci.md#runners)
+records the scope of the host configuration and the required runtime check.
 
 Local extension modules use explicit imports. WXT excludes local files from automatic export discovery, so
 module-qualified operations such as `fence.create` and `generation.create` cannot compete for one generated
 global name. Framework and browser auto-import presets remain available; keep their ownership separate from
 repository source exports.
+
+Release collection belongs to `tools/release/collection.mjs`. Protect source and
+WXT input paths after resolving parent aliases. Replace only an empty destination
+or an intact checksum-described collection, and stage every new archive before
+moving the prior candidate. Keep failed restoration paths recoverable. The
+[release tool guide](tools/release/README.md) defines output ownership, single-writer
+use and the limits of the directory-renaming protocol. Store tasks own temporary
+extractions until their external command settles; testing those tasks must use
+inert adapters unless store submission has been authorized.
 
 ## Repository rules
 
