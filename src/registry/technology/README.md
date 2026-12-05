@@ -9,7 +9,7 @@ The catalog derives from Wappalyzer's technology fingerprint data. It was conver
 Rules are organized by normalized category first, then by technology file:
 
 ```txt
-src/registry/technology/catalog/
+packages/registry/catalog/
   analytics/
     google-analytics.ts
     vercel-analytics.ts
