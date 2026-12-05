@@ -38,7 +38,7 @@ async function validateArtifact(input) {
 		assertion(assertions, 'Chrome artifact manifest is MV3', manifest.manifest_version === 3, {
 			manifestVersion: manifest.manifest_version,
 		});
-		assertion(assertions, 'Chrome artifact keeps the declared Chrome 119 minimum', manifest.minimum_chrome_version === '119', {
+		assertion(assertions, 'Chrome artifact declares the Chrome 144 minimum (native Temporal)', manifest.minimum_chrome_version === '144', {
 			minimumChromeVersion: manifest.minimum_chrome_version,
 		});
 		const hostPermissions = Array.isArray(manifest.host_permissions) ? manifest.host_permissions : [];
@@ -112,11 +112,11 @@ async function validateRegistry(assertions, artifactDirectory, files) {
 	assertion(assertions, 'packaged matcher Registry files are observation-kind shards', invalidShards.length === 0, { invalidShards });
 }
 
-/** Verify Fontless owns generated font assets and legacy public paths stay absent. */
+/** Verify the build emits the UI font files and legacy public paths stay absent. */
 async function validateFonts(assertions, files) {
-	const generated = files.filter((path) => path.startsWith('assets/_fonts/'));
+	const generated = files.filter((path) => /^assets\/[^/]+\.(?:woff2|ttf)$/u.test(path));
 	const legacy = files.filter((path) => path.startsWith('fonts/american-kestrel/'));
-	assertion(assertions, 'generated artifact contains Fontless-owned font assets', generated.length > 0, { generatedCount: generated.length });
+	assertion(assertions, 'generated artifact contains bundled font assets', generated.length > 0, { generatedCount: generated.length });
 	assertion(assertions, 'generated artifact excludes legacy public American Kestrel font paths', legacy.length === 0, { legacy });
 }
 
