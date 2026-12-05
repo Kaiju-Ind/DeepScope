@@ -230,6 +230,84 @@ about 59 duplicate-id definitions; replace the two registry architecture
 documents with one `docs/architecture/registry.md` and a CONTRIBUTING
 section on adding a technology.
 
+### Utilities from Kaiju Utils (owner decision, 2026-11-23; measured)
+
+DeepScope predates most of Kaiju Utils. Copy exactly what it uses from the
+public MIT mirror okikio/utils (Kaiju-Ind/Utils `47d2c0f`), with the MIT
+notice and source commit kept beside the copies. Temporal is native in
+Chrome 144+ and Firefox 139+; Safari ships it from 27.3. Only
+`duration/temporal.ts` imports the polyfill, so a one-file patch selects
+native Temporal and gives Safari `temporal-polyfill/implementation`. MV3
+service workers cannot use dynamic `import()`, so Chrome either raises its
+minimum to 144 or ships the polyfill statically (+22.8 KB gzipped).
+
+Measured with Rolldown, minified, gzipped, native Temporal:
+
+| Package | Verdict | Cost | Replaces |
+| --- | --- | --- | --- |
+| result, dispose | adopt | 1.6 KB | `utils/result.ts`, ad hoc teardown |
+| scheduler/capacity | adopt | 1.5 KB | `scheduler/budget.ts`, reserve/release in `scheduler/matcher.ts` |
+| context (+ duration) | adopt with Temporal patch | 3.7 KB | per-tab AbortController scopes in the runtime, `rpc.ts:withTimeout` |
+| pool + worker/thread | adopt with adapter | 10.5 KB host, 8.8 KB worker | `matcher/workers/pool.ts`, slot logic in `executor.ts`, the worker message loop |
+| scheduler/queue | adopt with a browser store (owner decision) | 9 KB | `scheduler/database.ts` claims, fencing and recovery; needs a browser store and tab/window filtering |
+| workflow, activity | adopt with a browser store (owner decision) | 28-50 KB | the analysis and matcher job lifecycles in `scheduler/analysis.ts` and `scheduler/matcher.ts` |
+| task, concurrency | reject | 4-12 KB | not needed; context covers cancellation |
+| query | reject | 14.3 KB | validates search vocabularies; does not fetch or filter |
+| storage | reject for now | - | Postgres or synchronous localStorage only |
+
+A browser store (IndexedDB first, behind a narrow port so an OPFS backend can replace it) is being designed for queue and workflow; storage gaps are not a reason to reject a utility. None of these load in the content script. `fence`, `generation` and
+`dictionary` stay (no Utils equivalent; `generation` partly retires once
+scopes are contexts). New npm dependencies: `@okikio/observables`,
+`@std/async` (via `npm:@jsr/std__async`), `@standard-schema/spec`,
+`temporal-polyfill` for Safari only (Chrome's minimum is now 144).
+
+### Browser store for workflow and queue (design, 2026-11-23)
+
+Utils contracts are stable on `47d2c0f` (open PRs only change Postgres
+internals). Recommended design:
+
+- **IndexedDB first.** It is the only durable store every background context
+  can reach (Chrome's service worker has no `localStorage` and no OPFS sync
+  handles). IndexedDB serialises readwrite transactions across the extension
+  origin, so the service worker and the offscreen document claim atomically.
+- **OPFS later, behind the same port.** OPFS wins on bulk reads of large
+  datasets; DeepScope's scheduler holds tens to hundreds of small rows. In
+  Chrome it would need a worker hop plus WebAssembly and `'wasm-unsafe-eval'`.
+  The Linear claim did not check out: Linear's sync engine persists to
+  IndexedDB; the verified OPFS case is Notion (SQLite WASM on the OPFS
+  SyncAccessHandle pool behind a SharedWorker, 20% faster navigation).
+- **Queue:** an IndexedDB adapter of `scheduler/queue` (`items` store keyed
+  `[namespace, id]`, lane-based indexes replacing Postgres partial indexes,
+  one readwrite transaction per claim, fencing by claim token, owner and
+  expiry). A scratch prototype passed 8 contract tests under fake-indexeddb,
+  including 20 concurrent claimers with no double lease.
+- **Workflow:** the in-process `workflow.scheduler` with an IndexedDB
+  `History` in the same database as the queue, so a history write can check
+  the queue claim in one transaction. The Postgres `ExecutionStore` (27
+  methods, about 3,000 lines) is not ported; if full `serve()` durability is
+  needed later, run the unchanged Postgres stores on PGlite in a worker.
+- **Private tabs** use `queue.memory()` and `history.memory()` only.
+- **Upstream first:** add the adapters to Kaiju Utils as
+  `storage/queue/indexeddb.ts` and `storage/workflow/history/indexeddb.ts`,
+  with a shared queue conformance suite and small contract extensions
+  (labels, `cancelWhere`, `reprioritize`, `abandon`, `next`; History
+  `forget`/`prune`), then vendor them. A DeepScope-only store would fork the
+  contract.
+
+DeepScope mapping: `scheduler/database.ts` is replaced by the IndexedDB queue
+(admit, claim, recover, tab removal and window reprioritisation map to add,
+claim, abandon, cancelWhere and reprioritize with labels); `analysis.ts`
+becomes a workflow; matcher batches stay transient, only control records use
+the queue; `fairness.ts` and `budget.ts` stay as DeepScope policy.
+
+### Registry scope (owner decision, 2026-11-23)
+
+The registry (catalog, compiler, artifact formats) stays as it is. Only the
+build step that emits the registry JSON is in scope: it now loads the catalog
+with one Rolldown pass (cold build 17.9 s to 8.9 s, byte-identical output).
+The registry redesign steps above are withdrawn except where they speed up or
+tidy that build step.
+
 ### Catalog provenance (blocks public promotion)
 
 The catalog appears to be derived from Wappalyzer data: 7,624 definitions
