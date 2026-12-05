@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.19.0",
   "scripts": {
     "dev": "wxt",
     "build": "pnpm compile && wxt build",
@@ -60,6 +61,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "7.0.2",
     "unplugin-icons": "^24.0.0",
+    "vite-plugin-solid": "2.11.14",
     "vitest": "5.1.0",
     "wxt": "0.21.5"
   }
