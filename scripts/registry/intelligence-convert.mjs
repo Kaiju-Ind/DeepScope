@@ -14,7 +14,7 @@
  *       Writes every converted file under <dir>/<folder>/<technology>.ts.
  *   node scripts/registry/intelligence-convert.mjs --intelligence <packages/registry> --compare
  *       Prints which converted files are new, identical, or different from
- *       src/registry/technology/catalog, and which DeepScope files have no
+ *       packages/registry/catalog, and which DeepScope files have no
  *       Intelligence counterpart.
  *
  * Intelligence-only fields (`names`, `profile`) are dropped and reported:
@@ -28,7 +28,7 @@ import { parseArgs } from 'node:util';
 const { values: args } = parseArgs({
 	options: {
 		intelligence: { type: 'string', default: resolve('../Intelligence/packages/registry') },
-		catalog: { type: 'string', default: resolve('src/registry/technology/catalog') },
+		catalog: { type: 'string', default: resolve('packages/registry/catalog') },
 		out: { type: 'string' },
 		compare: { type: 'boolean', default: false },
 		json: { type: 'string' },
