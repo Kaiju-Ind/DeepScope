@@ -1,4 +1,4 @@
-import { uniqueStrings, limitStringsByTotalChars, truncate } from "@deepscope/detection/normalizers";
+import { uniqueStrings, truncate } from "@deepscope/detection/normalizers";
 import { SOURCE_LIMITS } from "@deepscope/detection/limits";
 import * as dictionary from "@deepscope/detection/observations/dictionary";
 
@@ -37,6 +37,8 @@ export async function fetchBoundedTextSignals(
 	).slice(0, maxItems);
 
 	const fetched: string[] = [];
+	const seen = new Set<string>();
+	let remainingChars = maxTotalChars;
 	for (let index = 0; index < candidates.length; index += BACKGROUND_FETCH_CONCURRENCY) {
 		signal?.throwIfAborted();
 		const batch = candidates.slice(index, index + BACKGROUND_FETCH_CONCURRENCY);
@@ -44,18 +46,19 @@ export async function fetchBoundedTextSignals(
 			batch.map((value) => fetchBoundedText(value, maxChars, signal)),
 		);
 
+		// Count distinct body text in candidate order before opening another request window.
 		for (const value of values) {
-			if (!value) {
-				continue;
-			}
-			fetched.push(value);
-			if (fetched.length >= maxItems) {
-				return limitStringsByTotalChars(fetched, maxItems, maxTotalChars);
-			}
+			if (!value || seen.has(value)) continue;
+			seen.add(value);
+			const bounded = truncate(value, remainingChars);
+			if (!bounded) continue;
+			fetched.push(bounded);
+			remainingChars -= bounded.length;
+			if (remainingChars === 0) return fetched;
 		}
 	}
 
-	return limitStringsByTotalChars(fetched, maxItems, maxTotalChars);
+	return fetched;
 }
 
 /** Collect bounded body text; unavailable sources contribute no text. */
