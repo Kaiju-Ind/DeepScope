@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type DiagnosticCrashHooks, installDiagnosticCrashHooks } from "../../lib/diagnostics/crash.ts";
@@ -54,9 +56,10 @@ describe('diagnostic crash hooks', () => {
 			colno: 4,
 		});
 		emit('messageerror');
+		emit('unhandledrejection', { reason: new Error('background promise failed') });
 
 		const records = await getDiagnosticRecords();
-		expect(records).toHaveLength(2);
+		expect(records).toHaveLength(3);
 		expect(records).toEqual(expect.arrayContaining([
 			expect.objectContaining({
 				surface: 'background',
@@ -68,6 +71,7 @@ describe('diagnostic crash hooks', () => {
 				}),
 			}),
 			expect.objectContaining({ message: 'A structured-clone message could not be decoded.' }),
+			expect.objectContaining({ surface: 'background', properties: { error: expect.objectContaining({ message: 'background promise failed' }) } }),
 		]));
 		expect(JSON.stringify(records)).not.toContain('private-value');
 	});
@@ -77,13 +81,29 @@ describe('diagnostic crash hooks', () => {
 		emit('error', { error: new Error('unrelated host page failure') });
 		expect(await getDiagnosticRecords()).toEqual([]);
 
-		emit('unhandledrejection', { reason: new Error('content promise failed') });
+		emit('unhandledrejection', { promise: Promise.resolve(), reason: new Error('content promise failed') });
 		const records = await getDiagnosticRecords();
 		expect(records).toHaveLength(1);
 		expect(records[0]).toMatchObject({
 			surface: 'content',
 			properties: { error: { message: 'content promise failed' } },
 		});
+	});
+
+	it.each([
+		['foreign', () => runInNewContext('Promise.resolve()')],
+		['missing', () => undefined],
+		['unreadable', () => { throw new Error('The promise is unavailable'); }],
+	])('ignores a content rejection with a %s promise before reading its reason', async (_kind, readPromise) => {
+		hooks.push(installDiagnosticCrashHooks('content', { captureGlobalError: false }));
+		const readReason = vi.fn(() => new Error('unrelated page rejection'));
+		const rejection = Object.defineProperties(new Event('unhandledrejection'), {
+			promise: { get: readPromise },
+			reason: { get: readReason },
+		});
+		events.dispatchEvent(rejection);
+		expect(readReason).not.toHaveBeenCalled();
+		expect(await getDiagnosticRecords()).toEqual([]);
 	});
 
 	it('keeps only the rejection type and fixed events for a private content context', async () => {
@@ -95,7 +115,7 @@ describe('diagnostic crash hooks', () => {
 		});
 		reason.name = 'private custom error name';
 		emit('error', { error: reason, filename: 'https://private-crash.example/host.js' });
-		emit('unhandledrejection', { reason });
+		emit('unhandledrejection', { promise: Promise.resolve(), reason });
 		emit('messageerror');
 
 		const records = await getDiagnosticRecords();

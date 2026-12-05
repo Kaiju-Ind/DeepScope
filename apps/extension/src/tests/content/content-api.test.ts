@@ -401,7 +401,7 @@ describe('content API observation baseline', { concurrent: false }, () => {
 			value: { status: 'stopped', stopReason: 'navigation' },
 		});
 		const journalError = new Error('uncaught error at https://journal.example/secret');
-		events.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: journalError }));
+		events.dispatchEvent(Object.assign(new Event('unhandledrejection'), { promise: Promise.resolve(), reason: journalError }));
 		onInvalidated.mock.calls[0]![0]();
 		events.dispatchEvent(new Event('messageerror'));
 		await vi.advanceTimersByTimeAsync(1);
