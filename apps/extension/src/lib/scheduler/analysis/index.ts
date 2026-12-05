@@ -45,7 +45,10 @@ export interface AnalysisScheduler {
 	resume(): void;
 }
 
-type Completion = PromiseWithResolvers<ExtensionResult<AnalyzeVisibleTabOutput>>;
+interface Completion extends PromiseWithResolvers<ExtensionResult<AnalyzeVisibleTabOutput>> {
+	admissionsInFlight: number;
+	hasAcceptedAdmission: boolean;
+}
 
 type ClaimCleanupResult =
 	| Readonly<{ kind: 'removed' }>
@@ -261,12 +264,16 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 	}
 
 	/** Register or reuse the local completion before durable admission makes the work visible to another drain. */
-	function getCompletion(id: string): Completion['promise'] {
+	function getCompletion(id: string): Completion {
 		const existing = completions.get(id);
-		if (existing) return existing.promise;
-		const completion = Promise.withResolvers<ExtensionResult<AnalyzeVisibleTabOutput>>();
+		if (existing) return existing;
+		const completion: Completion = {
+			...Promise.withResolvers<ExtensionResult<AnalyzeVisibleTabOutput>>(),
+			admissionsInFlight: 0,
+			hasAcceptedAdmission: false,
+		};
 		completions.set(id, completion);
-		return completion.promise;
+		return completion;
 	}
 
 	/** Represent canceled admission through the existing validation-failure envelope used by scheduled analysis callers. */
@@ -315,26 +322,31 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 			// Another tab activation can start `drain()` immediately after the IDB
 			// commit, so publishing the record first can otherwise lose completion.
 			const completion = getCompletion(work.id);
+			completion.admissionsInFlight += 1;
 			let admitted: database.AnalysisAdmissionType;
 			try {
 				admitted = await database.admitAnalysis(work, MAX_PENDING_ANALYSES);
+				if (!admitted.accepted) {
+					return errorResponse('VALIDATION_ERROR', 'DeepScope analysis queue reached its bounded work limit.');
+				}
+				completion.hasAcceptedAdmission = true;
 			} catch (error) {
-				const result = errorResponse(
+				return errorResponse(
 					'UNKNOWN',
 					error instanceof Error ? error.message : 'Failed to persist scheduled analysis.',
 					error instanceof Error ? error.stack : undefined,
 				);
-				resolveCompletion(work.id, result);
-				return await completion;
-			}
-			if (!admitted.accepted) {
-				resolveCompletion(work.id, errorResponse('VALIDATION_ERROR', 'DeepScope analysis queue reached its bounded work limit.'));
-				return await completion;
+			} finally {
+				completion.admissionsInFlight -= 1;
+				// This caller's failure cannot settle another caller's admitted work.
+				if (completion.admissionsInFlight === 0 && !completion.hasAcceptedAdmission && completions.get(work.id) === completion) {
+					completions.delete(work.id);
+				}
 			}
 			if (!generations.isCurrent(input.target.tabId, tabGeneration)) {
 				await database.remove(work.id).catch(() => undefined);
 				resolveCompletion(work.id, canceled('Analysis canceled while it entered the durable queue.'));
-				return await completion;
+				return await completion.promise;
 			}
 
 			// Activation can race the admission transaction. Reconcile against the
@@ -357,7 +369,7 @@ export function create(options: AnalysisSchedulerOptions): AnalysisScheduler {
 				});
 			}
 			void drain();
-			return await completion;
+			return await completion.promise;
 		},
 
 		/** Update the active tab, persist the window's revised work priorities and request another scheduler drain. */
