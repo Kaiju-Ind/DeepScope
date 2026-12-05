@@ -29,6 +29,56 @@ afterEach(() => {
 });
 
 describe('analysis claim fencing', { concurrent: false }, () => {
+	it('does not settle a valid analysis when an equivalent admission fails', async () => {
+		const admissionError = new Error('Storage transaction failed for the second caller.');
+		const outcome = { ok: false as const, failure: { code: 'VALIDATION_ERROR' as const, message: 'owned execution result' } };
+		const finishExecution = Promise.withResolvers<typeof outcome>();
+		let queued: AnalysisWorkType | undefined;
+		const admitAnalysis = vi.fn(async (work: AnalysisWorkType) => {
+			queued = work;
+			return { accepted: true as const, created: true, work };
+		});
+		vi.doMock('../../lib/scheduler/database.ts', () => ({
+			admitAnalysis,
+			claim: vi.fn(async () => {
+				const work = queued;
+				if (!work) return undefined;
+				queued = undefined;
+				return { ...work, state: 'claimed', claimOwner: 'analysis-owner', claimToken: 'owned-claim' };
+			}),
+			removeClaim: vi.fn(async () => true),
+		}));
+		vi.doMock('../../lib/scheduler/session.ts', () => ({
+			createId: vi.fn(() => 'analysis-owner'),
+			get: vi.fn(async () => 'browser-session'),
+		}));
+
+		const analysis = await import('../../lib/scheduler/analysis/index.ts');
+		const analyze = vi.fn(async () => await finishExecution.promise);
+		const resolveTarget = vi.fn(async () => ({ ok: true as const, value: input().target }));
+		const scheduler = analysis.create({ resolveTarget, analyze });
+
+		let firstSettled = false;
+		const first = scheduler.analyze(input()).then((result) => {
+			firstSettled = true;
+			return result;
+		});
+		try {
+			await vi.waitFor(() => expect(analyze).toHaveBeenCalledTimes(1));
+			admitAnalysis.mockRejectedValueOnce(admissionError);
+			await expect(scheduler.analyze(input(), 'automatic')).resolves.toMatchObject({
+				ok: false, failure: { code: 'UNKNOWN', message: admissionError.message },
+			});
+			await settle();
+			expect(firstSettled, 'the first claim still owns its completion').toBe(false);
+		} finally {
+			finishExecution.resolve(outcome);
+			await first;
+		}
+		await expect(first).resolves.toBe(outcome);
+		expect(analyze).toHaveBeenCalledTimes(1);
+	});
+
 	it('settles equivalent callers together without letting an old claim resolve reused work', async () => {
 		let durable: AnalysisWorkType | undefined;
 		let claimSequence = 0;
