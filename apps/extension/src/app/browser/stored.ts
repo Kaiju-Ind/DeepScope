@@ -7,7 +7,7 @@ import * as replay from '@deepscope/detection/pipeline/replay';
 
 import { browserDetectionPersistence } from "../../lib/persistence/index.ts";
 import type { DetectionReplayStore, DetectionSnapshotReader } from "../../lib/persistence/index.ts";
-import { STORAGE_LIMITS, getContentSessionLifecycleKey, getAnalysisResponseKey, getDetectionOriginSnapshotKey, getDetectionSessionSnapshotKey } from "../../lib/storage/contracts.ts";
+import { DETECTION_SESSION_SNAPSHOT_PREFIX, STORAGE_LIMITS, getContentSessionLifecycleKey, getAnalysisResponseKey, getDetectionOriginSnapshotKey, getDetectionSessionSnapshotKey } from "../../lib/storage/contracts.ts";
 import type { VisibleRevision } from "../model/revision.ts";
 
 /** Handler invoked when storage publishes a matching snapshot revision. */
@@ -228,9 +228,9 @@ export function isSnapshotForActiveTab(identity: VisibleTabIdentity, snapshot: D
 /**
  * Subscribe the open side panel to snapshot revisions for its visible tab.
  *
- * Storage becomes the receive stream: background or content writes a newer
- * origin snapshot, the browser emits a storage change, and the side panel applies the
- * revision only when it still belongs to the visible tab identity.
+ * Until the document session is known, accept a matching session write as well
+ * as the origin pointer. The pointer can still favor a richer snapshot from a
+ * different page on the same origin. After narrowing, watch the exact session.
  */
 export function subscribeToSnapshotRevisions(
   identity: VisibleTabIdentity,
@@ -246,11 +246,16 @@ export function subscribeToSnapshotRevisions(
   /** Accept only local-storage revisions for the currently subscribed document and deliver at most one matching change per event. */
   const listener = (changes: Record<string, { readonly newValue?: unknown }>, areaName: string): void => {
 		if (areaName !== 'local') return;
-    for (const storageKey of storageKeys) {
-      const change = changes[storageKey];
-      if (!change || !isDetectionSessionSnapshot(change.newValue)) continue;
-      if (!isSnapshotForActiveTab(identity, change.newValue)) continue;
-      onRevision(change.newValue);
+    const keys = exactSessionKey ? storageKeys : [
+      ...Object.keys(changes).filter((key) => key.startsWith(DETECTION_SESSION_SNAPSHOT_PREFIX)),
+      ...storageKeys,
+    ];
+    for (const storageKey of keys) {
+      const snapshot = changes[storageKey]?.newValue;
+      if (!isDetectionSessionSnapshot(snapshot) || !isSnapshotForActiveTab(identity, snapshot)) continue;
+      if (storageKey.startsWith(DETECTION_SESSION_SNAPSHOT_PREFIX) &&
+          storageKey !== getDetectionSessionSnapshotKey(snapshot.key)) continue;
+      onRevision(snapshot);
       break;
     }
 	};

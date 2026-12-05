@@ -187,6 +187,27 @@ describe('side panel snapshot state', { concurrent: false }, () => {
 		expect(harness.onChanged.removeListener).toHaveBeenCalledOnce();
 	});
 
+	it('receives a matching document snapshot even when the origin pointer stays on another page', async () => {
+		const harness = await loadSnapshotStateHarness();
+		const onRevision = vi.fn();
+		const unsubscribe = harness.subscribeToSnapshotRevisions(ACTIVE_IDENTITY, null, onRevision);
+		const key = { tabId: ACTIVE_IDENTITY.tabId, frameId: ACTIVE_IDENTITY.frameId, documentId: 'replacement', originHash: ACTIVE_IDENTITY.originHash };
+		const matching = makeDetectionSessionSnapshot({ key, urlHash: ACTIVE_IDENTITY.urlHash });
+		const previous = makeDetectionSessionSnapshot({ key: { ...key, documentId: 'previous' }, urlHash: 'previous-page' });
+		const otherTab = makeDetectionSessionSnapshot({ key: { ...key, tabId: key.tabId + 1 }, urlHash: ACTIVE_IDENTITY.urlHash });
+
+		harness.onChanged.emit({ [getDetectionSessionSnapshotKey(previous.key)]: { newValue: previous } });
+		harness.onChanged.emit({ [getDetectionSessionSnapshotKey(otherTab.key)]: { newValue: otherTab } });
+		harness.onChanged.emit({ [getDetectionSessionSnapshotKey(previous.key)]: { newValue: matching } });
+		expect(onRevision).not.toHaveBeenCalled();
+
+		// Storage can retain the richer snapshot from another page as its origin pointer.
+		// Only the exact replacement document key changes in this event.
+		harness.onChanged.emit({ [getDetectionSessionSnapshotKey(key)]: { newValue: matching } });
+		expect(onRevision).toHaveBeenCalledExactlyOnceWith(matching);
+		unsubscribe();
+	});
+
 	it('subscribes to the exact session snapshot key once the visible session is known', async () => {
 		const harness = await loadSnapshotStateHarness();
 		const onRevision = vi.fn();
