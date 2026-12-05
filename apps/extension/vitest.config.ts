@@ -1,4 +1,5 @@
 import solid from 'vite-plugin-solid';
+import Icons from 'unplugin-icons/vite';
 import { defineConfig } from 'vitest/config';
 import { fileURLToPath, URL } from 'node:url';
 
@@ -43,7 +44,7 @@ export default defineConfig({
 				},
 			},
 			{
-				plugins: [solid()],
+				plugins: [solid(), Icons({ compiler: 'solid', collectionsNodeResolvePath: fileURLToPath(new URL('.', import.meta.url)) })],
 				resolve,
 				test: { name: 'ui', environment: 'node', globals: true, include: [UI_TESTS], benchmark: { include: [] } },
 			},
