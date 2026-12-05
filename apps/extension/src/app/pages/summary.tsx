@@ -39,7 +39,7 @@ export function SummaryPage() {
 							<StopIcon />
 						</Button>
 					</Show>
-					<Button variant="outline" size="icon-sm" aria-label="Refresh site analysis" disabled={summary.busy()} onClick={() => void summary.refresh()}>
+					<Button variant="outline" size="icon-sm" aria-label="Refresh site analysis" disabled={summary.busy() || !summary.visibleTabIdentity()} onClick={() => void summary.refresh()}>
 						<RefreshIcon />
 					</Button>
 				</div>

@@ -157,6 +157,37 @@ describe('panel reset paths', () => {
 		expect(app.panel.busy()).toBe(false);
 	});
 
+	it('preserves permission recovery on refresh until an inspectable tab returns', async () => {
+		const app = await mount(identity(7));
+		const message = 'Open DeepScope in your browser settings, allow website access, then reload the page.';
+		calls.identity.mockResolvedValue({ ok: false, failure: { code: 'PERMISSION_DENIED', message } });
+		app.switchTo(identity(8));
+		await vi.waitFor(() => expect(app.panel.errorMessage()).toContain(message));
+		expect(app.panel.visibleTabIdentity()).toBeNull();
+		calls.analyze.mockClear();
+
+		await app.panel.refresh();
+
+		expect(app.panel.errorMessage()).toContain(message);
+		expect(calls.analyze).not.toHaveBeenCalled();
+
+		const recovered = identity(9);
+		calls.identity.mockResolvedValue({ ok: true, value: recovered });
+		app.switchTo(recovered);
+		await vi.waitFor(() => {
+			expect(app.panel.visibleTabIdentity()).toEqual(recovered);
+			expect(app.panel.busy()).toBe(false);
+		});
+		expect(app.panel.errorMessage()).toBe('');
+		expect(calls.analyze).not.toHaveBeenCalled();
+
+		await app.panel.refresh();
+
+		expect(calls.analyze).toHaveBeenCalledOnce();
+		expect(calls.analyze).toHaveBeenCalledWith(expect.objectContaining({ mode: 'refresh', target: recovered }));
+		expect(app.panel.analysis()?.url).toBe(recovered.url);
+	});
+
 	it('clear-data clears document state but keeps the visible tab, matcher status and live-update mode', async () => {
 		const first = identity(7);
 		const app = await mount(first);

@@ -101,7 +101,7 @@ export function TechnologiesPage() {
 						{technologies.analysis()?.hostname ?? technologies.visibleTabIdentity()?.hostname ?? 'Open an HTTP or HTTPS page to inspect it.'}
 					</p>
 				</div>
-				<Button variant="outline" size="icon-sm" aria-label="Refresh technology analysis" disabled={technologies.busy()} onClick={() => void technologies.refresh()}>
+				<Button variant="outline" size="icon-sm" aria-label="Refresh technology analysis" disabled={technologies.busy() || !technologies.visibleTabIdentity()} onClick={() => void technologies.refresh()}>
 					<RefreshIcon />
 				</Button>
 			</header>
@@ -117,7 +117,7 @@ export function TechnologiesPage() {
 			<Show when={technologies.notice()}>{(notice) => <Alert><AlertTitle>{notice().variant === 'success' ? 'Analysis updated' : 'Analysis status'}</AlertTitle><AlertDescription>{notice().text}</AlertDescription></Alert>}</Show>
 			<Show when={technologies.liveUpdateMode() === 'active'}><Alert><AlertTitle>{technologies.lateAddedIds().length > 0 ? 'New technologies arrived' : 'Watching for more technologies'}</AlertTitle><AlertDescription>{technologies.lateAddedIds().length > 0 ? `${technologies.lateAddedIds().length} result${technologies.lateAddedIds().length === 1 ? '' : 's'} were detected after the initial scan and are marked New below.` : 'DeepScope is still observing this page for late-loaded technology evidence.'}</AlertDescription></Alert></Show>
 
-			<Show when={technologies.analysis()} fallback={technologies.analysisActivity().busy ? <TechnologyListSkeleton /> : <NoAnalysis />}>
+			<Show when={technologies.analysis()} fallback={technologies.analysisActivity().busy ? <TechnologyListSkeleton /> : technologies.errorMessage() ? null : <NoAnalysis />}>
 				{(analysis) => (
 					<Show when={analysis().results.length > 0} fallback={<NoTechnologies />}>
 						<div class="panel-section grid gap-2 p-3">
