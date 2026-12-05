@@ -68,10 +68,10 @@ revisions, and `observation-session.test.ts` for recovery and targeted stop.
 ## Level 2 · Background snapshot reads and writes
 
 The panel can show stored results while a fresh analysis runs. The
-[snapshot reader](../../apps/extension/src/lib/background/runtime/snapshot-reader.ts)
+[snapshot reader](../../apps/extension/src/lib/background/runtime/snapshots/read.ts)
 looks up saved results and replay, builds the response for queued scans, and
 rechecks the live tab after storage returns before restoring its badge. The
-[publication owner](../../apps/extension/src/lib/background/runtime/publish.ts)
+[publication owner](../../apps/extension/src/lib/background/runtime/snapshots/publish.ts)
 serializes each session's writes and rechecks ownership after reading the
 previous revision. A private result reaches the badge through this owner
 without entering durable storage.

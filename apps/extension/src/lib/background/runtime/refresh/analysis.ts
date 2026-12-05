@@ -10,7 +10,7 @@ import type { BackgroundRuntimeDependencies, InspectableTab, CompiledRegistry } 
 import { summarizeTab, summarizeCompiledRegistryArtifact, createAnalysisOutput, createDetectionEvidenceState, getEvidencePassIds, getReplayTraceForAnalysis, getReplayHistoryForAnalysis } from '../output.ts';
 import { createVisibleTabIdentity, createObservationSessionTarget } from '../target.ts';
 import { mergeObservationBatches, isSameObservationTarget } from "@deepscope/detection/observations/merge";
-import type { Type as SnapshotReader } from '../snapshot-reader.ts';
+import type { Type as SnapshotReader } from '../snapshots/read.ts';
 import type { Type as Analysis } from '../analysis.ts';
 import type { Type as RefreshBaseline } from './baseline.ts';
 import type { Type as Work } from '../work.ts';
