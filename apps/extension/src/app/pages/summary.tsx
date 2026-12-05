@@ -68,12 +68,22 @@ export function SummaryPage() {
 
 			<Show when={summary.liveUpdateMode() === 'active'}>
 				<Alert>
-					<AlertTitle>{summary.hasLateDetections() ? 'Additional technologies detected' : 'Watching for additional technologies'}</AlertTitle>
-					<AlertDescription>
-						{summary.hasLateDetections()
-							? `${summary.lateAddedIds().length} ${summary.lateAddedIds().length === 1 ? 'technology' : 'technologies'} appeared after the initial result as the page continued loading.`
-							: 'This page is still being observed. Late scripts, plugins, or application features can add technologies without requiring a manual refresh.'}
-					</AlertDescription>
+					<Show
+						when={summary.visibleTabIdentity()?.incognito}
+						fallback={(
+							<>
+								<AlertTitle>{summary.hasLateDetections() ? 'Additional technologies detected' : 'Watching for additional technologies'}</AlertTitle>
+								<AlertDescription>
+									{summary.hasLateDetections()
+										? `${summary.lateAddedIds().length} ${summary.lateAddedIds().length === 1 ? 'technology' : 'technologies'} appeared after the initial result as the page continued loading.`
+										: 'This page is still being observed. Late scripts, plugins, or application features can add technologies without requiring a manual refresh.'}
+								</AlertDescription>
+							</>
+						)}
+					>
+						<AlertTitle>Private tab results</AlertTitle>
+						<AlertDescription>Use Refresh to check for new findings.</AlertDescription>
+					</Show>
 				</Alert>
 			</Show>
 
