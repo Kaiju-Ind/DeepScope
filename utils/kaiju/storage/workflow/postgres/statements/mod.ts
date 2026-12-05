@@ -1,0 +1,22 @@
+/**
+ * Every statement the PostgreSQL workflow store sends, built with `@kaiju-ind/sql` and grouped by what it changes.
+ * `statements.sql` beside this folder holds their compiled SQL; the statement tests compare it and ask PostgreSQL to
+ * describe each one.
+ *
+ * @module
+ */
+export * as backlog from './backlog.ts';
+export * as capacity from './capacity.ts';
+export * as chain from './chain.ts';
+export * as cleanups from './cleanups.ts';
+export * as constraints from './constraints.ts';
+export * as history from './history.ts';
+export * as hosts from './hosts.ts';
+export * as jobs from './jobs.ts';
+export * as maintenance from './maintenance.ts';
+export * as partitions from './partitions.ts';
+export * as runs from './runs.ts';
+export * as settings from './settings.ts';
+export * as shared from './shared.ts';
+export * as timings from './timings.ts';
+export * as inspect from './inspect.ts';

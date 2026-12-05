@@ -1,0 +1,158 @@
+{
+	"deprecated": [],
+	"description": "Bytes written to storage.",
+	"directions": {
+		"decoded": {
+			"additionalProperties": true,
+			"properties": {
+				"at": {
+					"format": "date-time",
+					"pattern": "^(\\d{4})-(\\d{2})-(\\d{2})T([01]\\d|2[0-3]):([0-5]\\d):([0-5]\\d)(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$",
+					"type": "string",
+					"x-kaiju-rule": "rfc3339-instant"
+				},
+				"attributes": {
+					"additionalProperties": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "number"
+							},
+							{
+								"type": "boolean"
+							}
+						]
+					},
+					"propertyNames": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"value": {
+					"anyOf": [
+						{
+							"maximum": 9007199254740991,
+							"minimum": -9007199254740991,
+							"type": "integer",
+							"x-kaiju-rule": "safe-integer"
+						},
+						{
+							"pattern": "^-?(?:0|[1-9]\\d*)$",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"required": [
+				"value",
+				"at"
+			],
+			"type": "object"
+		}
+	},
+	"fixtures": {
+		"accept": [
+			{
+				"input": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"value": 3
+				}
+			},
+			{
+				"input": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"value": "9007199254740993"
+				},
+				"note": "above 2^53 travels as text"
+			}
+		],
+		"derived": [
+			{
+				"input": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"kaijuNewer": {
+						"added": true
+					},
+					"value": 3
+				},
+				"normalized": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"kaijuNewer": {
+						"added": true
+					},
+					"value": 3
+				},
+				"note": "newer writer of accept[0]"
+			},
+			{
+				"input": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"kaijuNewer": {
+						"added": true
+					},
+					"value": "9007199254740993"
+				},
+				"normalized": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"kaijuNewer": {
+						"added": true
+					},
+					"value": "9007199254740993"
+				},
+				"note": "newer writer of accept[1]"
+			}
+		],
+		"reject": [
+			{
+				"input": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"value": 1.5
+				},
+				"note": "not an integer"
+			},
+			{
+				"input": {
+					"at": "2026-01-02T03:04:05.123Z",
+					"value": 9007199254740992
+				},
+				"note": "unsafe integer as a number"
+			},
+			{
+				"input": {
+					"at": "2026-02-30T00:00:00Z",
+					"value": 1
+				},
+				"note": "February 30"
+			}
+		]
+	},
+	"id": "meter:usage.io.write",
+	"kind": "meter",
+	"limits": {},
+	"meta": {
+		"aggregation": "sum",
+		"id": "usage.io.write",
+		"unit": "byte",
+		"value": "integer"
+	},
+	"native": "supported",
+	"problems": [],
+	"profile": "portable",
+	"read": "preserve",
+	"rules": [
+		{
+			"direction": "decoded",
+			"path": "/properties/at",
+			"rule": "rfc3339-instant"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/value/anyOf/0",
+			"rule": "safe-integer"
+		}
+	],
+	"version": 1,
+	"write": "exact"
+}
