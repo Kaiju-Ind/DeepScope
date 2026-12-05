@@ -152,6 +152,18 @@ tab to a fresh fixture URL. The check requires a permission-denied event for
 that tab, an empty badge and no new result for the denied URL. It runs last
 because restoring access requires a browser gesture.
 
+When the browser hides a tab URL and the website-permission check confirms
+access is off, expect `PERMISSION_DENIED`. If access is granted or the check
+fails, a missing URL still gives `NO_ACTIVE_TAB`. A visible URL with an
+unsupported scheme gives `UNSUPPORTED_URL`. Chromium can hide internal URLs,
+so a `chrome://` tab may give `NO_ACTIVE_TAB` instead.
+
+Chrome's Permissions API cannot remove the extension's required host
+permissions. To reproduce denied access in Chrome, use DeepScope's site-access
+setting in a disposable profile's Extensions page. Withhold access, load a
+fresh fixture URL, and check that the badge and findings clear. Allow access
+again and reload to confirm the panel can recover.
+
 ## Stress
 
 ```sh
