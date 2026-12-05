@@ -25,7 +25,8 @@ owner from the repository context unless an explicit repository is supplied.
 
 1. Update `version` in `apps/extension/package.json`, the single source:
    `apps/extension/wxt.config.ts` reads it for every manifest, and the release
-   fails if any built manifest disagrees with it.
+   fails if an unpacked manifest, a browser ZIP manifest, or the Firefox reviewer
+   source package disagrees with it.
 2. Optionally add a `## <version>` (or `## [<version>]`) section to
    `CHANGELOG.md`. It becomes the release notes; without it GitHub generates
    notes from merged PRs.

@@ -15,7 +15,14 @@ afterEach(() => {
 	roots.clear();
 });
 
-/** Create the app version, built manifests and opaque archive inputs the collector reads. */
+/** Build a real ZIP so callers can test the manifest in its exact release bytes. */
+function zip(archive: string, root: string, member: string): void {
+	rmSync(archive, { force: true });
+	const result = spawnSync('zip', ['-q', archive, member], { cwd: root, encoding: 'utf8', timeout: 5_000 });
+	if (result.status !== 0) throw new Error(result.error?.message ?? result.stderr);
+}
+
+/** Create the app version, built manifests and disposable release archives. */
 export function workspace(version = '0.1.0') {
 	const root = mkdtempSync(join(tmpdir(), 'deepscope-release-'));
 	roots.add(root);
@@ -26,12 +33,20 @@ export function workspace(version = '0.1.0') {
 	for (const browser of ['chrome', 'firefox', 'safari']) {
 		mkdirSync(join(checkout, '.output', `${browser}-mv3`), { recursive: true });
 		writeFileSync(join(checkout, '.output', `${browser}-mv3`, 'manifest.json'), JSON.stringify({ version }));
-		writeFileSync(join(checkout, '.output', `workspace-${version}-${browser}.zip`), `built ${browser} bytes`);
+		zip(join(checkout, '.output', `workspace-${version}-${browser}.zip`), join(checkout, '.output', `${browser}-mv3`), 'manifest.json');
 	}
-	writeFileSync(join(checkout, '.output', `workspace-${version}-sources.zip`), 'source archive bytes');
+	zip(join(checkout, '.output', `workspace-${version}-sources.zip`), checkout, 'apps/extension/package.json');
 	return {
 		root,
 		checkout,
+		/** Replace a built ZIP independently of the current unpacked build or workspace manifest. */
+		staleArchive(kind: 'firefox' | 'sources') {
+			const staging = join(root, 'stale');
+			const member = kind === 'sources' ? 'apps/extension/package.json' : 'manifest.json';
+			mkdirSync(join(staging, kind === 'sources' ? 'apps/extension' : '.'), { recursive: true });
+			writeFileSync(join(staging, member), JSON.stringify({ version: '0.0.9' }));
+			zip(join(checkout, '.output', `workspace-${version}-${kind}.zip`), staging, member);
+		},
 		/** Run one native command; a failed CLI must not mutate files outside its owner. */
 		command(args: readonly string[], preload?: string) {
 			return spawnSync(process.execPath, [...(preload ? ['--require', preload] : []), cli, ...args], {
