@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 describe('analysis claim fencing', { concurrent: false }, () => {
-	it('prevents a canceled old execution from deleting or resolving reused work identity', async () => {
+	it('settles equivalent callers together without letting an old claim resolve reused work', async () => {
 		let durable: AnalysisWorkType | undefined;
 		let claimSequence = 0;
 		const removeClaim = vi.fn(async (id: string, token: string) => {
@@ -37,12 +37,13 @@ describe('analysis claim fencing', { concurrent: false }, () => {
 			durable = undefined;
 			return true;
 		});
+		const admitAnalysis = vi.fn(async (work: AnalysisWorkType) => {
+			if (durable) return { accepted: true as const, created: false, work: durable };
+			durable = work;
+			return { accepted: true as const, created: true, work };
+		});
 		vi.doMock('../../lib/scheduler/database.ts', () => ({
-			admitAnalysis: vi.fn(async (work: AnalysisWorkType) => {
-				if (durable) return { accepted: true as const, created: false, work: durable };
-				durable = work;
-				return { accepted: true as const, created: true, work };
-			}),
+			admitAnalysis,
 			claim: vi.fn(async () => {
 				if (!durable || durable.state !== 'queued') return undefined;
 				claimSequence += 1;
@@ -91,17 +92,23 @@ describe('analysis claim fencing', { concurrent: false }, () => {
 		const first = scheduler.analyze(input());
 		await vi.waitFor(() => expect(analyze).toHaveBeenCalledTimes(1));
 		expect(durable?.claimToken).toBe('claim-1');
+		const firstPeer = scheduler.analyze(input());
+		await vi.waitFor(() => expect(admitAnalysis).toHaveBeenCalledTimes(2));
 
 		await scheduler.cancelTab(7);
-		await expect(first).resolves.toMatchObject({ ok: false });
+		const canceled = await first;
+		expect(canceled).toMatchObject({ ok: false, failure: { code: 'VALIDATION_ERROR' } });
+		await expect(firstPeer).resolves.toBe(canceled);
 
 		const second = scheduler.analyze(input());
 		await vi.waitFor(() => expect(durable?.state).toBe('queued'));
+		const secondPeer = scheduler.analyze(input());
+		await vi.waitFor(() => expect(admitAnalysis).toHaveBeenCalledTimes(4));
 
 		finishOld({ ok: false, failure: { code: 'VALIDATION_ERROR', message: 'stale-result' } });
 		await settle();
 
-		await expect(second).resolves.toEqual(freshResult);
+		await expect(Promise.all([second, secondPeer])).resolves.toEqual([freshResult, freshResult]);
 		expect(analyze).toHaveBeenCalledTimes(2);
 		expect(removeClaim).toHaveBeenNthCalledWith(1, expect.any(String), 'claim-1');
 		expect(removeClaim).toHaveBeenNthCalledWith(2, expect.any(String), 'claim-2');
