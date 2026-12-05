@@ -9,14 +9,20 @@ export const DEFAULT_RULE_PROFILE_MISS_BUDGET_MS = 25;
 /** Default number of slowest rule rows printed after a benchmark run. */
 export const DEFAULT_RULE_PROFILE_REPORT_LIMIT = 20;
 
-/** Keep the slowest timing seen for each scenario and rule pair. */
-export function recordSlowRule(
-	records: Map<string, RuleTimingRecord>,
+/** Retain the slowest timing and the first semantic failure for each case independently. */
+export function recordRuleProfile(
+	report: {
+		slowestByKey: Map<string, RuleTimingRecord>;
+		mismatchesByKey: Map<string, RuleTimingRecord>;
+	},
 	record: RuleTimingRecord,
 ): void {
-	const existing = records.get(record.key);
-	if (!existing || record.durationMs > existing.durationMs) {
-		records.set(record.key, record);
+	const slowest = report.slowestByKey.get(record.key);
+	if (!slowest || record.durationMs > slowest.durationMs) {
+		report.slowestByKey.set(record.key, record);
+	}
+	if (record.mismatchedSamples > 0 && !report.mismatchesByKey.has(record.key)) {
+		report.mismatchesByKey.set(record.key, record);
 	}
 }
 
@@ -30,13 +36,6 @@ export function findRuleProfileBudgetViolations(
 		.sort((left, right) => right.durationMs - left.durationMs);
 }
 
-/** Return cases whose actual matcher result did not match the expected result. */
-export function findRuleProfileExpectationMismatches(
-	records: readonly RuleTimingRecord[],
-): readonly RuleTimingRecord[] {
-	return records.filter((record) => (record.expected === 'match') !== record.matched);
-}
-
 /** Format a timing record as a single grep-friendly diagnostics row. */
 export function formatRuleTimingRecord(record: RuleTimingRecord): string {
 	return [
@@ -46,7 +45,8 @@ export function formatRuleTimingRecord(record: RuleTimingRecord): string {
 		`scenario=${quoteReportValue(record.scenario)}`,
 		`origin=${record.origin}`,
 		`expected=${record.expected}`,
-		`matched=${record.matched}`,
+		`lastSampleMatched=${record.matched}`,
+		`mismatchedSamples=${record.mismatchedSamples}`,
 		`technologyId=${record.technologyId}`,
 		`ruleId=${record.ruleId}`,
 		`kind=${record.kind}`,

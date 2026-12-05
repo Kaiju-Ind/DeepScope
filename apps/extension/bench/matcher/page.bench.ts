@@ -13,9 +13,8 @@ import { loadShard, parseShard, renderShard, type LoadedShard } from "../../src/
 /**
  * Real-catalog matcher cost for one generated store page (about 1,100 observations).
  *
- * `steady` matches every partition on warm shards (regexes compiled). `cold`
- * parses and hydrates the shard JSON and matches once, so it includes regex
- * compilation, as the first page in a fresh worker does.
+ * One case matches on prehydrated shards. The other parses and hydrates the
+ * same JSON before matching. Both run in Node with inputs already in memory.
  */
 
 const registry = technologyDefinitions as readonly TechnologyDefinition[];
@@ -47,11 +46,11 @@ function run(shards: ReadonlyMap<PackagedRegistryObservationKind, LoadedShard>):
 }
 
 describe('real-catalog page match', () => {
-	test('steady', async ({ bench }) => {
-		await bench('steady', () => run(warm)).run({ time: 5_000, iterations: 30, warmupIterations: 5 });
+	test('match prehydrated shards', async ({ bench }) => {
+		await bench('match prehydrated shards', () => run(warm)).run({ time: 5_000, iterations: 30, warmupIterations: 5 });
 	});
-	test('cold', async ({ bench }) => {
-		await bench('cold', () => run(new Map(batches.map(({ kind, json }) => [kind, parseShard(json, kind)])))).run({ time: 5_000, iterations: 20, warmupIterations: 1 });
+	test('parse and hydrate shards, then match', async ({ bench }) => {
+		await bench('parse and hydrate shards, then match', () => run(new Map(batches.map(({ kind, json }) => [kind, parseShard(json, kind)])))).run({ time: 5_000, iterations: 20, warmupIterations: 1 });
 	});
 });
 

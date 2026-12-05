@@ -15,7 +15,9 @@ export function profileRuleCase(
 ): RuleTimingRecord {
 	const sampleCount = normalizeSampleCount(options.samples ?? 1);
 	const warmupCount = normalizeSampleCount(options.warmup ?? 0, true);
+	const expectedMatch = input.expected === 'match';
 	let matched = false;
+	let mismatchedSamples = 0;
 
 	for (let index = 0; index < warmupCount; index += 1) {
 		matched = Boolean(matchProfileCase(input));
@@ -26,6 +28,7 @@ export function profileRuleCase(
 		const startedAt = performance.now();
 		matched = Boolean(matchProfileCase(input));
 		durations.push(performance.now() - startedAt);
+		if (matched !== expectedMatch) mismatchedSamples += 1;
 	}
 	durations.sort((left, right) => left - right);
 	const durationMs = durations[Math.floor(durations.length / 2)] ?? 0;
@@ -40,6 +43,7 @@ export function profileRuleCase(
 		kind: input.target.rule.kind,
 		expected: input.expected,
 		matched,
+		mismatchedSamples,
 		durationMs,
 		maxDurationMs,
 		sampleCount,
