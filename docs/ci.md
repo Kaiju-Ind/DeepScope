@@ -73,13 +73,19 @@ Workflow lint runs independently of these jobs.
   stderr; cleanup failure remains a separate failed assertion.
 - **safari-xcode** is an optional packaging check that needs Apple's macOS
   tools. It runs when a PR carries the `ci:safari` label or a manual run sets
-  the `safari-xcode` input.
+  the `safari-xcode` input. It prints the selected Xcode version and resolves
+  `safari-web-extension-packager` before downloading the build. Generation and
+  the unsigned Release build do not launch Safari or publish a release.
 - **workflows** lints the workflow files with actionlint 1.7.12, ShellCheck 0.11.0
   and zizmor 1.32.0. The task resolves ShellCheck explicitly, so local and hosted
   runs use the same version and a missing executable cannot silently skip it.
   `.github/zizmor.yml` disables only the
   `self-repository` audit: zizmor prefers `uses: $/...`, which actionlint
   1.7.12 still rejects.
+  The latest released actionlint 1.7.12 also predates GitHub's `xcode-27`
+  label. `.github/actionlint.yaml` declares only that verified hosted label
+  through actionlint's documented label extension. Other unknown labels still
+  fail; the workflow does not select a self-hosted runner.
 
 Every job has a timeout, every action is pinned to a full commit SHA with its
 version in a comment, and every checkout uses `persist-credentials: false`. The
@@ -88,7 +94,22 @@ workflow token is `contents: read` throughout.
 ### Runners
 
 Most jobs use GitHub-hosted `ubuntu-24.04`; the optional Xcode job uses
-`macos-15`. [Standard GitHub-hosted runners are free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+`xcode-27` with `DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer`.
+GitHub's [Xcode 27 image is generally available](https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/).
+Its [verified software inventory](https://github.com/actions/runner-images/blob/1ede08b87c78b9a8871f4761a20f9b5fd94796c4/images/macos/xcode-27-arm64-Readme.md)
+includes Xcode 27.1 at that path. The image itself remains a maintained runner
+label; each job records its actual image version. The explicit developer path
+keeps both native commands on the selected Xcode installation through Apple's
+documented [temporary developer-directory selection](https://developer.apple.com/documentation/xcode/configuring-command-line-tools-settings).
+
+The first opted-in run on `macos-15` selected Xcode 16.4 and exited 72 because
+`xcrun` could not find the current packager. This was a tool-selection failure
+before generation. Apple documents that the command was previously named
+[`safari-web-extension-converter`](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari).
+The workflow uses the current command and verifies its presence; it does not
+retry another command name after a packaging failure.
+
+[Standard GitHub-hosted runners are free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 The old fixed macOS billing multiplier does not describe this public
 repository's standard runners. The previous workflow used
 Ubicloud's `ubicloud-standard-2`; to return to it, change `runs-on` in

@@ -51,7 +51,11 @@ Always read [.agents/guides/software-quality.md](.agents/guides/software-quality
 
 ## Repository facts
 
-Tools are pinned in `mise.toml` (pnpm 12, Node 26). Commands are thin Mise tasks under `.mise/tasks/`:
+Tools are pinned in `mise.toml` (pnpm 12, Node 26). The optional Safari Xcode job
+selects the `xcode-27` image and Xcode 27.1 through `DEVELOPER_DIR`, then prints the
+version and resolves the packager before generation. Local Apple builds must
+provide `safari-web-extension-packager` through `xcrun`; see the [CI runner contract](docs/ci.md#runners).
+Commands are thin Mise tasks under `.mise/tasks/`:
 
 | Command                                          | What it does                                                                     |
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |
@@ -90,6 +94,16 @@ the image's exact Chromium executable. Check its ownership and every parent befo
 Keep Chromium's sandbox and Ubuntu's global restriction enabled; the [CI guide](docs/ci.md#runners)
 records the scope of the host configuration and the required runtime check.
 
+Firefox and Safari share `tools/verify/webdriver/`: `driver.mjs` owns the native
+process and log, `protocol.mjs` owns complete HTTP responses, and `session.mjs`
+owns the validated remote identity and command budgets. Cancel ordinary work
+without stopping the driver before bounded extension/session cleanup is attempted.
+Then join native process and fixture-server disposal and write the final report.
+Keep script and navigation budgets distinct; preserve primary and cleanup failures.
+Native fixture tests do not establish real Safari behavior or stop a browser that
+lives outside the owned process group. The [verify guide](tools/verify/README.md)
+records those contracts and the remaining browser acceptance.
+
 Local extension modules use explicit imports. WXT excludes local files from automatic export discovery, so
 module-qualified operations such as `fence.create` and `generation.create` cannot compete for one generated
 global name. Framework and browser auto-import presets remain available; keep their ownership separate from
@@ -103,6 +117,13 @@ moving the prior candidate. Keep failed restoration paths recoverable. The
 use and the limits of the directory-renaming protocol. Store tasks own temporary
 extractions until their external command settles; testing those tasks must use
 inert adapters unless store submission has been authorized.
+
+Safari project generation belongs to `tools/release/safari.mjs`, called by
+`mise run safari-project`. Require an absent output with an existing resolved
+parent and keep it outside the copied extension input. Never remove an existing
+Xcode project or pass `--force`; it may contain manual changes. Retain partial
+native output on failure. The task builds unsigned; signing, store publication
+and actual Safari browser behavior require their separate evidence.
 
 ## Repository rules
 
