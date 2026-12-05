@@ -8,7 +8,7 @@ import type { BackgroundRuntimeDependencies, MatcherSaveType } from '../types.ts
 import { summarizeTab, createAnalysisOutput, getReplayTraceForAnalysis, getReplayHistoryForAnalysis, shouldStoreReplay } from '../output.ts';
 import { createObservationSessionTarget } from '../target.ts';
 
-import type { Type as Publish } from '../publish.ts';
+import type { Type as Publish } from '../snapshots/publish.ts';
 
 /** Only adapters and peer operations needed by this owner. Constructors perform no browser work. */
 export interface Dependencies {

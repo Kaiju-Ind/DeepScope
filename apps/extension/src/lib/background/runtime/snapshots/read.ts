@@ -1,7 +1,7 @@
-import type * as observe from '../../content/observe/index.ts';
-import { timeAsyncSpan, type TimingContext } from '../../diagnostics/timing.ts';
-import type { AnalyzeVisibleTabOutput, VisibleTabIdentity } from '../../messaging/index.ts';
-import type { DetectionSessionSnapshot } from '../../storage/session.ts';
+import type * as observe from '../../../content/observe/index.ts';
+import { timeAsyncSpan, type TimingContext } from '../../../diagnostics/timing.ts';
+import type { AnalyzeVisibleTabOutput, VisibleTabIdentity } from '../../../messaging/index.ts';
+import type { DetectionSessionSnapshot } from '../../../storage/session.ts';
 import {
 	createAnalysisOutput,
 	createPendingSiteAnalysis,
@@ -9,9 +9,9 @@ import {
 	getReplayHistoryForAnalysis,
 	getReplayTraceForAnalysis,
 	summarizeTab,
-} from './output.ts';
-import { createObservationSessionTarget, createVisibleTabIdentity } from './target.ts';
-import type { BackgroundRuntimeDependencies, InspectableTab } from './types.ts';
+} from '../output.ts';
+import { createObservationSessionTarget, createVisibleTabIdentity } from '../target.ts';
+import type { BackgroundRuntimeDependencies, InspectableTab } from '../types.ts';
 
 /** Read the result and replay needed for immediate panel responses. */
 export interface Dependencies {

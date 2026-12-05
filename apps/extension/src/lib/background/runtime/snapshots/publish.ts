@@ -1,15 +1,15 @@
 import type { SiteAnalysis } from '@deepscope/detection/types';
 import * as replay from '@deepscope/detection/pipeline/replay';
 
-import * as fence from '../../../utils/fence.ts';
-import type { AnalyzeVisibleTabOutput } from '../../messaging/index.ts';
-import { createDetectionStorageHash } from '../../storage/contracts.ts';
+import * as fence from '../../../../utils/fence.ts';
+import type { AnalyzeVisibleTabOutput } from '../../../messaging/index.ts';
+import { createDetectionStorageHash } from '../../../storage/contracts.ts';
 import {
 	DETECTION_SESSION_SNAPSHOT_SCHEMA_VERSION,
 	type DetectionEvidenceState,
 	type DetectionSessionSnapshot,
 	type DetectionSessionSnapshotSource,
-} from '../../storage/session.ts';
+} from '../../../storage/session.ts';
 import {
 	classifySnapshotWriteRejection,
 	createDetectionSessionKeyForOutput,
@@ -19,8 +19,8 @@ import {
 	shouldAttachReplaySummaryToSnapshot,
 	summarizeTab,
 	toDetectionEnrichmentState,
-} from './output.ts';
-import type { BackgroundRuntimeDependencies, InspectableTab } from './types.ts';
+} from '../output.ts';
+import type { BackgroundRuntimeDependencies, InspectableTab } from '../types.ts';
 
 /** Read the latest revision inside the write fence, then publish it through persistence. */
 export interface Dependencies {

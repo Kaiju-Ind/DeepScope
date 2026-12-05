@@ -19,7 +19,7 @@ import type { Type as Sessions } from './sessions.ts';
 import type { Type as Tabs } from './tabs.ts';
 import type { Type as RefreshBaseline } from './refresh/baseline.ts';
 import type { Type as JobsIndex } from './jobs/index.ts';
-import type { Type as SnapshotReader } from './snapshot-reader.ts';
+import type { Type as SnapshotReader } from './snapshots/read.ts';
 import type { Type as Evidence } from './evidence.ts';
 
 /** Only adapters and peer operations needed by this owner. Constructors perform no browser work. */

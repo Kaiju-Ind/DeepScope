@@ -8,7 +8,7 @@ import { summarizeTab, createAnalysisOutput, createDetectionSessionKeyForOutput,
 import { createObservationSessionTarget } from './target.ts';
 
 import type { Type as JobsExecute } from './jobs/execute.ts';
-import type { Type as Publish } from './publish.ts';
+import type { Type as Publish } from './snapshots/publish.ts';
 
 /** Only adapters and peer operations needed by this owner. Constructors perform no browser work. */
 export interface Dependencies {

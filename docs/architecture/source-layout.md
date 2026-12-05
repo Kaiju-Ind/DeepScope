@@ -50,8 +50,8 @@ identifiers. They are not candidates for a cosmetic folder rename.
 | `apps/extension/src/lib/background/runtime/jobs/execute.ts` | Matcher execution and cancellation requests |
 | `apps/extension/src/lib/background/runtime/jobs/record.ts` | Matcher records and result publication |
 | `apps/extension/src/lib/background/runtime/progress.ts` | Visible-session ownership and revision/progress state |
-| `apps/extension/src/lib/background/runtime/snapshot-reader.ts` | Visible snapshot lookup, replay hydration and immediate queued responses |
-| `apps/extension/src/lib/background/runtime/publish.ts` | Serialized session snapshot writes and badge updates after acceptance |
+| `apps/extension/src/lib/background/runtime/snapshots/read.ts` | Visible snapshot lookup, replay hydration and immediate queued responses |
+| `apps/extension/src/lib/background/runtime/snapshots/publish.ts` | Serialized session snapshot writes and badge updates after acceptance |
 | `apps/extension/src/lib/background/runtime/sessions.ts` | Session lookup, refresh and exact-target stop |
 | `apps/extension/src/lib/background/runtime/api.ts` | Typed API and runtime notification routing |
 
