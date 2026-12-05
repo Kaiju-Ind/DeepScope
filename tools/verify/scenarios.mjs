@@ -136,7 +136,8 @@ export function createHarness(ext) {
 	/** Append one scenario result with its evidence and print a bounded diagnostic summary. */
 	function record(scenario, pass, details) {
 		results.push({ scenario, pass, ...details });
-		console.log(`${pass ? 'PASS' : 'FAIL'} ${scenario} ${JSON.stringify(details).slice(0, 600)}`);
+		const label = pass === null ? 'SKIP' : pass ? 'PASS' : 'FAIL';
+		console.log(`${label} ${scenario} ${JSON.stringify(details).slice(0, 600)}`);
 	}
 
 	/** Error and warning journal records with their properties, for VERIFY_VERBOSE diagnosis. */
@@ -155,7 +156,8 @@ export function createHarness(ext) {
  * Run the scenario matrix after the extension is installed and the control
  * page is open.
  *
- * `context` holds the fixture `origin`, the pre-install tabs `wpTab` and
+ * `context` holds the fixture `origin`, whether active-match proof was explicitly
+ * requested (`closeMidScanRequired`), the pre-install tabs `wpTab` and
  * `preinstallTab` (the local SPA fixture), `want(name)`, `idleMs`, `stressRounds`, and hooks:
  * - `backgroundState()` → a short string, or undefined when the browser
  *   cannot report it (then the journal's background starts are used);
@@ -266,16 +268,12 @@ export async function runScenarios(session, harness, context) {
 	}
 
 	if (want('close-mid-scan')) {
-		const since = Date.now();
-		const tab = await ext(`async (windowId, url) => browser.tabs.create({ windowId, url, active: true })`, mainWindowId, 'https://wordpress.org/');
-		await delay(1200);
-		await ext(`async (id) => { await browser.tabs.remove(id); }`, tab.id);
-		await delay(3000);
-		const jobs = await ext(`async (tabId) => Object.values(await readStorage(['matcher-job:'])).filter((v) => v && v.jobId && v.tabId === tabId).map((v) => ({ status: v.status, reason: v.reason }))`, tab.id);
-		const stuck = jobs.filter((job) => job.status === 'running' || job.status === 'queued');
-		const state = await tabState(tab.id, since);
-		record('close-tab-mid-scan', stuck.length === 0, { jobs, problems: problems(state).slice(0, 6) });
-		await activate(wpTab.id);
+		// A storage transition can lag the worker, so even running then canceled
+		// cannot show that matching was still active at the moment of closure.
+		record('close-tab-mid-scan', context.closeMidScanRequired ? false : null, {
+			outcome: 'inconclusive',
+			reason: 'active-matcher-witness-unavailable',
+		});
 	}
 
 	if (want('idle-wake')) {

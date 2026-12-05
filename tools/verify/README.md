@@ -149,6 +149,15 @@ full event timeline to every result (failures always include it). Scenarios
 marked "informational" always pass and record what happened. The exit code is
 non-zero when any scenario fails. Real-site scenarios need network access.
 
+Firefox and Safari report `close-mid-scan` as inconclusive in the default matrix
+(`pass: null`). An explicit `--only close-mid-scan` request exits nonzero with the
+same reason. The native control page can see stored job states, but cannot hold
+a worker on an exact partition while it closes the tab. A late cancel or an
+empty job list cannot establish that matching was underway. The
+[background cleanup tests](../../apps/extension/src/tests/background/cleanup.test.ts)
+hold an active matcher call and verify that closing its tab cancels the same
+job with reason `tab-closed`.
+
 `background-tab` requires a completed inactive fixture to have no saved result
 or badge. After activation it must show the fixture's Docusaurus result.
 `--only spa` runs independently. It activates the fixture, changes its route

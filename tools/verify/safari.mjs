@@ -65,7 +65,7 @@ function finish(code) {
 	const all = [...staticResults, ...(harness?.results ?? [])];
 	writeFileSync(out, JSON.stringify(all, null, 2));
 	console.log(`results: ${out}`);
-	process.exitCode = code ?? (all.some((r) => !r.pass) ? 1 : 0);
+	process.exitCode = code ?? (all.some((r) => r.pass === false) ? 1 : 0);
 }
 
 // Checks that need no browser: what Safari will make of the build.
@@ -381,6 +381,7 @@ try {
 		wpTab,
 		preinstallTab,
 		want,
+		closeMidScanRequired: selectedScenarios?.includes('close-mid-scan'),
 		idleMs: Number(options['idle-timeout']),
 		stressRounds: Number(options['stress-rounds']),
 		stress: stressOptions,

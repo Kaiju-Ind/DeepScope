@@ -149,7 +149,8 @@ function extensionProcessMemory() {
 const harness = createHarness(ext);
 const { results, record } = harness;
 // `stress` runs for minutes, so it runs only when named.
-const want = (name) => (options.only ? options.only.split(',').includes(name) : name !== 'stress');
+const selectedScenarios = options.only ? options.only.split(',') : undefined;
+const want = (name) => (selectedScenarios ? selectedScenarios.includes(name) : name !== 'stress');
 const stressOptions = {
 	seed: options.seed,
 	minutes: options.minutes,
@@ -218,6 +219,7 @@ try {
 		wpTab: tabs.find((t) => t.url?.endsWith('/wp.html')),
 		preinstallTab: tabs.find((t) => t.url === `${origin}/spa.html`),
 		want,
+		closeMidScanRequired: selectedScenarios?.includes('close-mid-scan'),
 		idleMs: Number(options['idle-timeout']),
 		stressRounds: Number(options['stress-rounds']),
 		stress: stressOptions,
@@ -262,7 +264,7 @@ try {
 		catch (error) { record(`${name}-cleanup`, false, { error: String(error.stack ?? error) }); }
 	}
 	interruption.close();
-	process.exitCode = interruption.exitCode ?? (results.some((r) => !r.pass) ? 1 : 0);
+	process.exitCode = interruption.exitCode ?? (results.some((r) => r.pass === false) ? 1 : 0);
 	const out = options.out ?? join(workDir, 'results.json');
 	writeFileSync(out, JSON.stringify(results, null, 2));
 	console.log(`results: ${out}\ngeckodriver/firefox log: ${join(workDir, 'geckodriver.log')}`);
