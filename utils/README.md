@@ -33,18 +33,19 @@ copied here, renamed from `@kaiju-ind/<package>` to `@utils/<package>`, so this
 repository builds and publishes without access to the Utils repository or its
 registry.
 
-`src/` uses four of them today (source cleanup phase A):
+The extension declares the local packages it imports. The paths below are
+relative to `apps/extension/src/`.
 
-| Package | Used by | For |
+| Import | Where to look | What it owns |
 | --- | --- | --- |
-| `@utils/result` | `src/lib/messaging/result.ts` (and every `ExtensionResult` caller) | `ExtensionResult` is `Result<Value, ExtensionError>`; `ok`/`fail`, failures carry `failure` |
-| `@utils/context` | `src/lib/messaging/rpc.ts` | each `withTimeout` wait owns a context (`create`, `cancel`, `observe`, `delay`) |
-| `@utils/dispose` | `src/lib/messaging/rpc.ts`, `src/lib/matcher/workers/pool.ts` | `DisposableStack` for a worker slot's listeners, timer and heap; `asyncDispose` key |
-| `@utils/scheduler/capacity` | `src/lib/scheduler/budget.ts` | matcher admission leases (8 jobs, 12 MiB) |
+| `@utils/result` | `lib/messaging/result.ts` | The success and failure values returned by extension calls |
+| `@utils/context` | `lib/messaging/rpc.ts`, `lib/background/injection.ts` | Cancellable RPC waits and injection retry delays |
+| `@utils/dispose` | `lib/messaging/rpc.ts`, `lib/matcher/workers/pool.ts` | Disposing listeners, timers, and worker resources |
+| `@utils/scheduler/capacity` | `lib/scheduler/budget.ts` | Matcher admission limits for jobs and estimated bytes |
+| `@utils/duration/temporal` | `lib/browser/native-temporal.ts` | The implementation type used by the native browser adapter |
 
-The others are declared but not yet imported; DeepScope's pool, queue and
-analysis lifecycle move onto them module by module (see "Migrating DeepScope
-code" below).
+Other packages remain workspace members. They are available to the utilities
+that declare them and to the relevant workspace tests.
 
 ## Layout
 

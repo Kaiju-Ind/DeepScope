@@ -241,9 +241,6 @@ importers:
       '@tanstack/solid-virtual':
         specifier: ^3.13.53
         version: 3.13.53(solid-js@1.9.18)
-      '@utils/activity':
-        specifier: workspace:*
-        version: link:../../utils/activity
       '@utils/context':
         specifier: workspace:@kaiju-ind/context@*
         version: link:../../utils/kaiju/context
@@ -253,21 +250,12 @@ importers:
       '@utils/duration':
         specifier: workspace:@kaiju-ind/duration@*
         version: link:../../utils/duration
-      '@utils/pool':
-        specifier: workspace:*
-        version: link:../../utils/pool
       '@utils/result':
         specifier: workspace:@kaiju-ind/result@*
         version: link:../../utils/kaiju/result
       '@utils/scheduler':
         specifier: workspace:@kaiju-ind/scheduler@*
         version: link:../../utils/kaiju/scheduler
-      '@utils/worker':
-        specifier: workspace:*
-        version: link:../../utils/worker
-      '@utils/workflow':
-        specifier: workspace:*
-        version: link:../../utils/workflow
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
