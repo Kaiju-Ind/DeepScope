@@ -1,8 +1,8 @@
 /*
  * UI font faces, written out by hand so the build is reproducible and offline.
  *
- * Font files come from exact-pinned Fontsource npm packages (and the licensed
- * American Kestrel TTF in src/assets); Vite emits them as content-hashed assets.
+ * Font files come from exact-pinned Fontsource npm packages. Vite emits them
+ * as content-hashed assets.
  * Fontless used to download the same files from the Fontsource CDN at build time
  * and insert these rules in download-completion order, so two builds of one
  * commit produced different CSS and archive checksums.
@@ -153,22 +153,4 @@
 	ascent-override: 109.822%;
 	descent-override: 35.3979%;
 	line-gap-override: 0%;
-}
-
-/* American Kestrel (licensed logo face, regular only; the source is TTF). */
-@font-face {
-	font-family: 'American Kestrel';
-	font-style: normal;
-	font-display: swap;
-	font-weight: 400;
-	src: local('American Kestrel Regular'), local('American Kestrel'), url('../assets/fonts/american-kestrel/americankestral.ttf') format('truetype');
-}
-
-@font-face {
-	font-family: 'American Kestrel Fallback: Space Grotesk';
-	src: local('Space Grotesk'), local('Space Grotesk Regular'), local('SpaceGrotesk-Regular');
-	size-adjust: 115.337%;
-	ascent-override: 77.7718%;
-	descent-override: 14.7394%;
-	line-gap-override: 0.7803%;
 }

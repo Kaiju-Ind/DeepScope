@@ -17,7 +17,6 @@
 	--font-space-grotesk: 'Space Grotesk', 'Space Grotesk Fallback: Arial', 'Space Grotesk Fallback: Helvetica Neue';
 	--font-space-mono: 'Space Mono', 'Space Mono Fallback: Courier New', 'Space Mono Fallback: Roboto Mono',
 		'Space Mono Fallback: Noto Sans Mono', 'Space Mono Fallback: Liberation Mono';
-	--font-american-kestrel: 'American Kestrel', 'American Kestrel Fallback: Space Grotesk';
 	--breakpoint-xs: 20rem;
 }
 
@@ -27,7 +26,6 @@
 		'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 	--font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 	--font-mono: var(--font-space-mono), ui-monospace, monospace;
-	--font-logo: var(--font-american-kestrel), var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 
 	--color-kaiju-cyan: #54def0;
 	--color-kaiju-navy: #07162f;

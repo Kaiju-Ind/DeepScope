@@ -107,12 +107,14 @@ async function validateRegistry(assertions, artifactDirectory, files) {
 	assertion(assertions, 'packaged matcher Registry files are observation-kind shards', invalidShards.length === 0, { invalidShards });
 }
 
-/** Verify the build emits the UI font files and legacy public paths stay absent. */
+/** Verify that the build ships WOFF2 assets with their font notices. */
 async function validateFonts(assertions, files) {
-	const generated = files.filter((path) => /^assets\/[^/]+\.(?:woff2|ttf)$/u.test(path));
-	const legacy = files.filter((path) => path.startsWith('fonts/american-kestrel/'));
-	assertion(assertions, 'generated artifact contains bundled font assets', generated.length > 0, { generatedCount: generated.length });
-	assertion(assertions, 'generated artifact excludes legacy public American Kestrel font paths', legacy.length === 0, { legacy });
+	const generated = files.filter((path) => /^assets\/[^/]+\.woff2$/u.test(path));
+	const unexpectedFonts = files.filter((path) => /\.(?:ttf|otf|woff)$/iu.test(path));
+	const missingNotices = ['licenses/space-grotesk.txt', 'licenses/space-mono.txt'].filter((path) => !files.includes(path));
+	assertion(assertions, 'generated artifact contains bundled WOFF2 font assets', generated.length > 0, { generatedCount: generated.length });
+	assertion(assertions, 'generated artifact excludes other font formats', unexpectedFonts.length === 0, { unexpectedFonts });
+	assertion(assertions, 'generated artifact includes the bundled font notices', missingNotices.length === 0, { missingNotices });
 }
 
 /** Generated pages must keep root ownership and must not reintroduce preload warnings. */

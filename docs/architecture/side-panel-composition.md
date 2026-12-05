@@ -117,14 +117,9 @@ Timeline filtering is a derived projection. It does not mutate the journal. TanS
 
 ## Typography and brand
 
-The header mirrors the DeepScope website treatment:
+The header uses bold Space Grotesk for the Kaiju text mark and Space Grotesk on the cyan surface for the DeepScope label. The Kaiju mark shares the display font already loaded by the panel.
 
-```text
-KAIJU      American Kestrel
-DeepScope  Space Grotesk on the cyan brand surface
-```
-
-`apps/extension/src/styles/fonts.css` declares every UI face by hand: Space Grotesk (variable) and Space Mono from exact-pinned Fontsource npm packages, and the licensed American Kestrel face from `apps/extension/src/assets/fonts/american-kestrel/americankestral.ttf`. Vite emits the files as content-hashed assets, so builds need no network and two builds of one commit produce identical CSS. The metric-adjusted `<Family> Fallback: <font>` faces carry the overrides Fontless used to compute; recompute them if a font package version changes.
+`apps/extension/src/styles/fonts.css` declares the pinned Space Grotesk and Space Mono faces. Vite emits their WOFF2 files as content-hashed assets. The metric-adjusted fallback faces carry the overrides Fontless used to compute. Recompute them if a font package version changes.
 
 ## Review rules
 
