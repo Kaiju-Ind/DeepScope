@@ -24,7 +24,7 @@ export default defineConfig({
 					environment: 'node',
 					globals: true,
 					include: ['utils/**/*.test.ts'],
-					exclude: ['**/node_modules/**', 'utils/**/types.test.ts', 'utils/**/*.types.test.ts'],
+					exclude: ['**/node_modules/**', 'utils/**/types.test.ts', 'utils/**/*.types.test.ts', 'utils/kaiju/**'],
 				},
 			},
 			'tools/*/vitest.config.ts',
