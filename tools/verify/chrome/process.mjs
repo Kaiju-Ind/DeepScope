@@ -186,6 +186,7 @@ async function waitForDevTools(profileDirectory, signal, timeoutMs) {
 	let lastError;
 	while (performance.now() < expires) {
 		signal.throwIfAborted();
+		let connection;
 		try {
 			const discoverySignal = AbortSignal.any([signal, AbortSignal.timeout(Math.max(1, Math.ceil(expires - performance.now())))]);
 			const published = await readFile(record, { encoding: 'utf8', signal: discoverySignal });
@@ -198,10 +199,14 @@ async function waitForDevTools(profileDirectory, signal, timeoutMs) {
 			if (remaining <= 0) break;
 			const host = `127.0.0.1:${port}`;
 			const version = await fetchJson(`http://${host}/json/version`, undefined, signal, remaining);
-			if (version?.webSocketDebuggerUrl !== `ws://${host}${target}`) {
-				throw new Error('Chrome DevTools browser target does not match its profile.');
+			const reportedUrl = version?.webSocketDebuggerUrl;
+			const reportedTarget = typeof reportedUrl === 'string' ? URL.parse(reportedUrl) : null;
+			if (reportedTarget?.protocol !== 'ws:' ||
+				!reportedTarget.pathname.startsWith('/devtools/browser/') ||
+				reportedTarget.pathname === '/devtools/browser/') {
+				throw new Error('Chrome DevTools version response is missing a browser target.');
 			}
-			return { port, version };
+			connection = { port, version, reportedUrl, expectedUrl: `ws://${host}${target}` };
 		} catch (error) {
 			lastError = error;
 			signal.throwIfAborted();
@@ -215,7 +220,14 @@ async function waitForDevTools(profileDirectory, signal, timeoutMs) {
 					throw error;
 				}
 			}
+			continue;
 		}
+
+		signal.throwIfAborted();
+		if (connection.reportedUrl !== connection.expectedUrl) {
+			throw new Error('Chrome DevTools browser target does not match its profile.');
+		}
+		return { port: connection.port, version: connection.version };
 	}
 	throw new Error(`Chrome did not expose DevTools within ${timeoutMs}ms: ${lastError instanceof Error ? lastError.message : String(lastError)}`);
 }
