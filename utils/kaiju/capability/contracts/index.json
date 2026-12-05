@@ -1,0 +1,107 @@
+{
+	"dialect": "draft-2020-12",
+	"digest": "sha256:c603b793933efff6a7bd6120a32f6b8d2740c74f4a41107cd9fb92611c2a5b85",
+	"entries": [
+		{
+			"digest": "sha256:2628c7bfbd716bf652048870135918f384f595b0a3e1a3b1ff00fae25c7fa10c",
+			"file": "effect/effect.envelope.json",
+			"id": "effect.envelope",
+			"kind": "effect",
+			"version": 1
+		},
+		{
+			"digest": "sha256:7e40f013969aef72377e9c1ae3a1713f9f2b51862d2db2a779a0b4bf0d15ad23",
+			"file": "meter/meter_usage.cpu.system.json",
+			"id": "meter:usage.cpu.system",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:a2df2c6e247fbd09b3eb6f198d84773213f66a2c545fd55a7f91d154e26c13b9",
+			"file": "meter/meter_usage.cpu.throttled.json",
+			"id": "meter:usage.cpu.throttled",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:3e6d936a2ec0ec034e5146bf5645e6ec0f35d4b6f879cc3febdb2958f7c4da33",
+			"file": "meter/meter_usage.cpu.user.json",
+			"id": "meter:usage.cpu.user",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:2f4aaa5119c34982d4aa9f1ba1bcd4fedf5580629fd4073cae4dddfd84dd3869",
+			"file": "meter/meter_usage.io.read.json",
+			"id": "meter:usage.io.read",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:e837be2f2055b2b27ab252ddd7c3ef3215bf71acf75631f19c56f7c127a3ed17",
+			"file": "meter/meter_usage.io.write.json",
+			"id": "meter:usage.io.write",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:f211219a2e41ac89b6a98a8de1c703cfdd485b7d1335bccf74c110bb61621b61",
+			"file": "meter/meter_usage.memory.peak.json",
+			"id": "meter:usage.memory.peak",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:7a08252e359d4bc5bc3dbd052088fb35055351c66709455f19e763d1a93dc438",
+			"file": "meter/meter_usage.net.rx.json",
+			"id": "meter:usage.net.rx",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:53adfb17512218ed0407851ee57490b356baab702978d465462dc011ffb1303c",
+			"file": "meter/meter_usage.net.tx.json",
+			"id": "meter:usage.net.tx",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:65e715242bfff9d0fb68524246fdd072d63b31f94b42c04be6ca1a7f005c2039",
+			"file": "meter/meter_usage.queue.wait.json",
+			"id": "meter:usage.queue.wait",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:13f96e86b5ebc08f7cf45e37aaeb1bd2fa2723db5996d46823847355d38dc303",
+			"file": "meter/meter_usage.wall.json",
+			"id": "meter:usage.wall",
+			"kind": "meter",
+			"version": 1
+		},
+		{
+			"digest": "sha256:82566319ef998f556f80114d90b7743770bb2b9213c0d55f7f0e2bb8a83674dc",
+			"file": "session/session.policy.json",
+			"id": "session.policy",
+			"kind": "data",
+			"version": 1
+		},
+		{
+			"digest": "sha256:52eef3df7f3679a97507e980fdee2b9b3f495e299cd8ad61e6e7726df8faa8e5",
+			"file": "session/session.reference.json",
+			"id": "session.reference",
+			"kind": "data",
+			"version": 1
+		}
+	],
+	"format": "kaiju.contract.bundle.v1",
+	"generator": {
+		"name": "@kaiju-ind/schema/contract",
+		"version": "1"
+	},
+	"source": {
+		"package": "@kaiju-ind/capability",
+		"repository": "Kaiju-Ind/Utils",
+		"version": "workspace"
+	}
+}

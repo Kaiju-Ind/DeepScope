@@ -1,0 +1,7 @@
+{
+	"description": "Readings written before meter value kinds existed. Every value is a JSON number.",
+	"readings": [
+		{ "value": 2048, "at": "2026-11-01T12:00:00Z" },
+		{ "value": 0.5, "at": "2026-11-01T12:00:01.250+02:00", "attributes": { "route": "/v1/scrape" } }
+	]
+}

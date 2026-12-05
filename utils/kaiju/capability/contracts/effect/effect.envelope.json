@@ -1,0 +1,132 @@
+{
+	"deprecated": [],
+	"description": "One effect as it crosses a process boundary.",
+	"directions": {
+		"decoded": {
+			"additionalProperties": true,
+			"properties": {
+				"id": {
+					"minLength": 1,
+					"type": "string",
+					"x-kaiju-length": "codepoint"
+				},
+				"key": {
+					"minLength": 1,
+					"type": "string",
+					"x-kaiju-length": "codepoint"
+				},
+				"value": {
+					"x-kaiju-json": {},
+					"x-kaiju-rule": "json"
+				}
+			},
+			"required": [
+				"id",
+				"key",
+				"value"
+			],
+			"type": "object"
+		}
+	},
+	"fixtures": {
+		"accept": [
+			{
+				"input": {
+					"id": "meter:usage.cpu.user",
+					"key": "attempt-1:usage.cpu.user",
+					"value": {
+						"at": "2026-01-02T03:04:05.123Z",
+						"value": 1
+					}
+				}
+			},
+			{
+				"input": {
+					"id": "mail.sent",
+					"key": "k",
+					"value": null
+				},
+				"note": "null is a JSON value"
+			}
+		],
+		"derived": [
+			{
+				"input": {
+					"id": "meter:usage.cpu.user",
+					"kaijuNewer": {
+						"added": true
+					},
+					"key": "attempt-1:usage.cpu.user",
+					"value": {
+						"at": "2026-01-02T03:04:05.123Z",
+						"value": 1
+					}
+				},
+				"normalized": {
+					"id": "meter:usage.cpu.user",
+					"kaijuNewer": {
+						"added": true
+					},
+					"key": "attempt-1:usage.cpu.user",
+					"value": {
+						"at": "2026-01-02T03:04:05.123Z",
+						"value": 1
+					}
+				},
+				"note": "newer writer of accept[0]"
+			},
+			{
+				"input": {
+					"id": "mail.sent",
+					"kaijuNewer": {
+						"added": true
+					},
+					"key": "k",
+					"value": null
+				},
+				"normalized": {
+					"id": "mail.sent",
+					"kaijuNewer": {
+						"added": true
+					},
+					"key": "k",
+					"value": null
+				},
+				"note": "newer writer of accept[1]"
+			}
+		],
+		"reject": [
+			{
+				"input": {
+					"id": "",
+					"key": "k",
+					"value": 1
+				},
+				"note": "empty id"
+			},
+			{
+				"input": {
+					"id": "a",
+					"value": 1
+				},
+				"note": "missing key"
+			}
+		]
+	},
+	"id": "effect.envelope",
+	"kind": "effect",
+	"limits": {},
+	"native": "supported",
+	"problems": [],
+	"profile": "portable",
+	"read": "preserve",
+	"rules": [
+		{
+			"direction": "decoded",
+			"path": "/properties/value",
+			"rule": "json"
+		}
+	],
+	"version": 1,
+	"write": "exact"
+}

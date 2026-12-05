@@ -1,0 +1,221 @@
+{
+	"deprecated": [],
+	"description": "Where a live session is and who owns it.",
+	"directions": {
+		"decoded": {
+			"additionalProperties": true,
+			"properties": {
+				"host": {
+					"additionalProperties": true,
+					"properties": {
+						"id": {
+							"maxLength": 192,
+							"minLength": 1,
+							"type": "string",
+							"x-kaiju-length": "codepoint"
+						},
+						"pool": {
+							"maxLength": 192,
+							"minLength": 1,
+							"type": "string",
+							"x-kaiju-length": "codepoint"
+						}
+					},
+					"required": [
+						"pool",
+						"id"
+					],
+					"type": "object"
+				},
+				"id": {
+					"maxLength": 192,
+					"minLength": 1,
+					"type": "string",
+					"x-kaiju-length": "codepoint"
+				},
+				"incarnation": {
+					"maxLength": 192,
+					"minLength": 1,
+					"type": "string",
+					"x-kaiju-length": "codepoint"
+				},
+				"owner": {
+					"additionalProperties": true,
+					"properties": {
+						"generation": {
+							"maximum": 9007199254740991,
+							"minimum": 1,
+							"type": "integer",
+							"x-kaiju-rule": "safe-integer"
+						},
+						"id": {
+							"maxLength": 192,
+							"minLength": 1,
+							"type": "string",
+							"x-kaiju-length": "codepoint"
+						}
+					},
+					"required": [
+						"id",
+						"generation"
+					],
+					"type": "object"
+				},
+				"resource": {
+					"maxLength": 192,
+					"minLength": 1,
+					"type": "string",
+					"x-kaiju-length": "codepoint"
+				}
+			},
+			"required": [
+				"id",
+				"resource",
+				"owner",
+				"incarnation"
+			],
+			"type": "object"
+		}
+	},
+	"fixtures": {
+		"accept": [
+			{
+				"input": {
+					"id": "s1",
+					"incarnation": "i1",
+					"owner": {
+						"generation": 1,
+						"id": "executor-1"
+					},
+					"resource": "browser"
+				}
+			},
+			{
+				"input": {
+					"host": {
+						"id": "h1",
+						"pool": "chromium"
+					},
+					"id": "s2",
+					"incarnation": "i2",
+					"owner": {
+						"generation": 2,
+						"id": "executor-1"
+					},
+					"resource": "browser"
+				}
+			}
+		],
+		"derived": [
+			{
+				"input": {
+					"id": "s1",
+					"incarnation": "i1",
+					"kaijuNewer": {
+						"added": true
+					},
+					"owner": {
+						"generation": 1,
+						"id": "executor-1",
+						"kaijuNewer": {
+							"added": true
+						}
+					},
+					"resource": "browser"
+				},
+				"normalized": {
+					"id": "s1",
+					"incarnation": "i1",
+					"kaijuNewer": {
+						"added": true
+					},
+					"owner": {
+						"generation": 1,
+						"id": "executor-1",
+						"kaijuNewer": {
+							"added": true
+						}
+					},
+					"resource": "browser"
+				},
+				"note": "newer writer of accept[0]"
+			},
+			{
+				"input": {
+					"host": {
+						"id": "h1",
+						"kaijuNewer": {
+							"added": true
+						},
+						"pool": "chromium"
+					},
+					"id": "s2",
+					"incarnation": "i2",
+					"kaijuNewer": {
+						"added": true
+					},
+					"owner": {
+						"generation": 2,
+						"id": "executor-1",
+						"kaijuNewer": {
+							"added": true
+						}
+					},
+					"resource": "browser"
+				},
+				"normalized": {
+					"host": {
+						"id": "h1",
+						"kaijuNewer": {
+							"added": true
+						},
+						"pool": "chromium"
+					},
+					"id": "s2",
+					"incarnation": "i2",
+					"kaijuNewer": {
+						"added": true
+					},
+					"owner": {
+						"generation": 2,
+						"id": "executor-1",
+						"kaijuNewer": {
+							"added": true
+						}
+					},
+					"resource": "browser"
+				},
+				"note": "newer writer of accept[1]"
+			}
+		],
+		"reject": [
+			{
+				"input": {
+					"id": "",
+					"incarnation": "i1",
+					"owner": {
+						"generation": 1,
+						"id": "executor-1"
+					},
+					"resource": "browser"
+				}
+			}
+		]
+	},
+	"id": "session.reference",
+	"kind": "data",
+	"limits": {},
+	"native": "supported",
+	"problems": [],
+	"profile": "portable",
+	"read": "preserve",
+	"rules": [
+		{
+			"direction": "decoded",
+			"path": "/properties/owner/properties/generation",
+			"rule": "safe-integer"
+		}
+	],
+	"version": 1,
+	"write": "exact"
+}

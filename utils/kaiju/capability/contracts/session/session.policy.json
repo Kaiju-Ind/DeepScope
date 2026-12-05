@@ -1,0 +1,190 @@
+{
+	"deprecated": [],
+	"description": "Lease, idle and borrow budgets of a session.",
+	"directions": {
+		"decodeInput": {
+			"additionalProperties": true,
+			"properties": {
+				"borrowMs": {
+					"maximum": 86400000,
+					"minimum": 30,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"idleMs": {
+					"maximum": 86400000,
+					"minimum": 30,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"leaseMs": {
+					"maximum": 86400000,
+					"minimum": 30,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"maximumBorrows": {
+					"default": 1,
+					"maximum": 128,
+					"minimum": 1,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				}
+			},
+			"required": [
+				"leaseMs",
+				"idleMs",
+				"borrowMs"
+			],
+			"type": "object"
+		},
+		"decoded": {
+			"additionalProperties": true,
+			"properties": {
+				"borrowMs": {
+					"maximum": 86400000,
+					"minimum": 30,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"idleMs": {
+					"maximum": 86400000,
+					"minimum": 30,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"leaseMs": {
+					"maximum": 86400000,
+					"minimum": 30,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				},
+				"maximumBorrows": {
+					"default": 1,
+					"maximum": 128,
+					"minimum": 1,
+					"type": "integer",
+					"x-kaiju-rule": "safe-integer"
+				}
+			},
+			"required": [
+				"leaseMs",
+				"idleMs",
+				"borrowMs",
+				"maximumBorrows"
+			],
+			"type": "object"
+		}
+	},
+	"fixtures": {
+		"accept": [
+			{
+				"input": {
+					"borrowMs": 10000,
+					"idleMs": 30000,
+					"leaseMs": 60000
+				},
+				"normalized": {
+					"borrowMs": 10000,
+					"idleMs": 30000,
+					"leaseMs": 60000,
+					"maximumBorrows": 1
+				},
+				"note": "default fills maximumBorrows"
+			}
+		],
+		"derived": [
+			{
+				"input": {
+					"borrowMs": 10000,
+					"idleMs": 30000,
+					"kaijuNewer": {
+						"added": true
+					},
+					"leaseMs": 60000
+				},
+				"normalized": {
+					"borrowMs": 10000,
+					"idleMs": 30000,
+					"kaijuNewer": {
+						"added": true
+					},
+					"leaseMs": 60000,
+					"maximumBorrows": 1
+				},
+				"note": "newer writer of accept[0]"
+			}
+		],
+		"reject": [
+			{
+				"input": {
+					"borrowMs": 10000,
+					"idleMs": 30000,
+					"leaseMs": 60000,
+					"maximumBorrows": 0
+				}
+			}
+		]
+	},
+	"id": "session.policy",
+	"kind": "data",
+	"limits": {},
+	"native": "supported",
+	"problems": [],
+	"profile": "portable",
+	"read": "preserve",
+	"rules": [
+		{
+			"direction": "decodeInput",
+			"path": "/properties/borrowMs",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/idleMs",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/leaseMs",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/maximumBorrows",
+			"rule": "default"
+		},
+		{
+			"direction": "decodeInput",
+			"path": "/properties/maximumBorrows",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/borrowMs",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/idleMs",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/leaseMs",
+			"rule": "safe-integer"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/maximumBorrows",
+			"rule": "default"
+		},
+		{
+			"direction": "decoded",
+			"path": "/properties/maximumBorrows",
+			"rule": "safe-integer"
+		}
+	],
+	"version": 1,
+	"write": "exact"
+}
