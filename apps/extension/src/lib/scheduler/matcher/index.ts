@@ -242,6 +242,21 @@ export function create(
 		});
 	}
 
+	/** Consume a starting job's cancellation marker when it reaches an admission checkpoint. */
+	function rejectCanceledAdmission(jobId: string, message: string): void {
+		if (canceledJobs.delete(jobId)) throw new MatcherError('canceled', message);
+	}
+
+	/** Wait for startup recovery, browser identity and earlier cleanup before this job can enter the queue. */
+	async function waitForAdmission(job: Pick<RunMatcherJobRequest['job'], 'jobId' | 'tabId'>, durable: boolean): Promise<string> {
+		await reconciliation.wait();
+		rejectCanceledAdmission(job.jobId, 'Matcher job was canceled before admission.');
+		const browserSessionId = durable ? await session.get() : 'incognito';
+		rejectCanceledAdmission(job.jobId, 'Matcher job was canceled before durable admission.');
+		await tabCleanup.wait(job.tabId);
+		return browserSessionId;
+	}
+
 	return {
 		/** Reserve transient capacity before awaits, fence durable admission against cancellation and transfer lease ownership to the pending job. */
 		async runJob(request, observer) {
@@ -260,30 +275,16 @@ export function create(
 			const tabGeneration = generations.capture(request.job.tabId);
 			try {
 				const durable = request.job.incognito !== true;
-				let browserSessionId = 'incognito';
+				let browserSessionId: string;
 				startingJobs.add(request.job.jobId);
 				try {
-					await reconciliation.wait();
-					if (canceledJobs.has(request.job.jobId)) {
-						canceledJobs.delete(request.job.jobId);
-						throw new MatcherError('canceled', 'Matcher job was canceled before admission.');
-					}
-					if (durable) browserSessionId = await session.get();
-					if (canceledJobs.has(request.job.jobId)) {
-						canceledJobs.delete(request.job.jobId);
-						throw new MatcherError('canceled', 'Matcher job was canceled before durable admission.');
-					}
-					// Stay in `startingJobs` across the tab cleanup fence: `cancelJob` can run
-					// while this call waits, and its tombstone must survive until it is checked
-					// below (terminal cleanup keeps tombstones of starting jobs).
-					await tabCleanup.wait(request.job.tabId);
+					browserSessionId = await waitForAdmission(request.job, durable);
+					// Keep the starting marker until this final check. Terminal cleanup
+					// preserves cancellation for a job still waiting to enter the queue.
 					if (!generations.isCurrent(request.job.tabId, tabGeneration)) {
 						throw new MatcherError('canceled', 'Matcher job was canceled before durable admission.');
 					}
-					if (canceledJobs.has(request.job.jobId)) {
-						canceledJobs.delete(request.job.jobId);
-						throw new MatcherError('canceled', 'Matcher job was canceled before admission.');
-					}
+					rejectCanceledAdmission(request.job.jobId, 'Matcher job was canceled before admission.');
 				} finally {
 					startingJobs.delete(request.job.jobId);
 				}
