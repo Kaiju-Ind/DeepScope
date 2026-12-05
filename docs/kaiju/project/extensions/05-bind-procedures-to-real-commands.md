@@ -13,7 +13,7 @@ calls. Use the existing families with arguments; do not create one task per chec
 | Firefox lint                      | `mise run lint:firefox [dir]`                                  | `.mise/tasks/lint/firefox`               | None                                      |
 | Workflow lint                     | `mise run lint:workflows`                                      | `.mise/tasks/lint/workflows`             | None                                      |
 | Real-browser scenarios            | `mise run verify <firefox\|safari> [-- options]`               | `.mise/tasks/verify`, `tools/verify/`    | Starts a browser; writes a result file    |
-| Safari Xcode project              | `mise run safari-project`                                      | `.mise/tasks/safari-project`             | Replaces `.output/safari-xcode` (macOS)   |
+| Safari Xcode project              | `mise run safari-project`                                      | `.mise/tasks/safari-project`, `tools/release/safari.mjs` | Creates a new `.output/safari-xcode` (macOS); existing output is refused |
 | Release archives                  | `mise run release:archives [browsers]`                         | `.mise/tasks/release/archives`           | Replaces `.output/release`                |
 | Tag equals version                | `mise run release:check-version <tag>`                         | `.mise/tasks/release/check-version`      | None                                      |
 | Push the OCI artifact             | `mise run release:push-oci --version <v> <dir>`                | `.mise/tasks/release/push-oci`           | Publishes to ghcr                         |

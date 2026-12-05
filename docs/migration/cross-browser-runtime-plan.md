@@ -427,13 +427,18 @@ check on the mutation path in quirks mode.
 
 **Safari was not verified in that run.** SafariDriver needs Develop > Allow Remote
 Automation (or `safaridriver --enable`, which asks for an admin password),
-and the unsigned app built by `tools/verify/safari-package.sh` needs
+and a manually packaged unsigned app needs
 Develop > Allow Unsigned Extensions (resets each launch) plus enabling the
 extension and granting site access. The earlier statement that SafariDriver
 cannot install extensions was incorrect: Safari 26 supports the classic
 WebDriver extension commands, as the current driver and
 [verification guide](../../tools/verify/README.md#safari) describe. WebKit bug
 288348 concerns BiDi installation. No current Safari runtime result is claimed.
+Current project generation uses `mise run safari-project` and
+`tools/release/safari.mjs`; it requires a new destination and does not erase an
+existing project. The redundant ad-hoc packaging script has been removed after
+migrating its live references. The [active action list](monorepo-plan.md) records
+the output-ownership regression and its acceptance evidence.
 
 ## Dependency status
 
