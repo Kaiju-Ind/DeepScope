@@ -146,6 +146,12 @@ full event timeline to every result (failures always include it). Scenarios
 marked "informational" always pass and record what happened. The exit code is
 non-zero when any scenario fails. Real-site scenarios need network access.
 
+`permission-revoked` first verifies that the local WordPress fixture scans
+with access enabled. It then revokes website access and navigates the same
+tab to a fresh fixture URL. The check requires a permission-denied event for
+that tab, an empty badge and no new result for the denied URL. It runs last
+because restoring access requires a browser gesture.
+
 ## Stress
 
 ```sh
