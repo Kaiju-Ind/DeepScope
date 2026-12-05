@@ -1,0 +1,94 @@
+import { once } from 'node:events';
+import { createServer, type RequestListener } from 'node:http';
+import { setImmediate, setTimeout } from 'node:timers/promises';
+
+import { expect, it, vi } from 'vitest';
+
+import { fetchBoundedTextSignals } from '../../lib/collectors/background/fetch.ts';
+
+async function withServer(handler: RequestListener, test: (origin: string) => Promise<void>): Promise<void> {
+	const server = createServer(handler);
+	try {
+		server.listen(0, '127.0.0.1');
+		await once(server, 'listening');
+		const address = server.address();
+		if (!address || typeof address === 'string') throw new Error('Expected a TCP address for the collector fixture.');
+		await test(`http://127.0.0.1:${address.port}`);
+	} finally {
+		server.closeAllConnections();
+		await server[Symbol.asyncDispose]();
+	}
+}
+
+async function before<T>(pending: Promise<T>, budgetMs: number, message: string): Promise<T> {
+	const timer = new AbortController();
+	try {
+		return await Promise.race([
+			pending,
+			setTimeout(budgetMs, undefined, { signal: timer.signal }).then(() => { throw new Error(message); }),
+		]);
+	} finally {
+		timer.abort();
+	}
+}
+
+function stalledAsset() {
+	const closed = Promise.withResolvers<void>();
+	const handler: RequestListener = (_request, response) => {
+		response.once('close', () => closed.resolve());
+		response.writeHead(200, { 'Content-Type': 'text/plain' });
+		response.write('js');
+		// The server leaves the body open until the client ends the request.
+	};
+	return { handler, closed: closed.promise };
+}
+
+it('closes a stalled asset body when its passive fetch budget expires', async () => {
+	const asset = stalledAsset();
+	await withServer(asset.handler, async (origin) => {
+		const observed = fetchBoundedTextSignals([`${origin}/stalled.js`], origin, 1, 100, 100);
+		const [signals] = await before(Promise.all([observed, asset.closed]), 2_500,
+			'The stalled asset stayed open after the passive fetch deadline.');
+		expect(signals).toEqual([]);
+	});
+});
+
+it('closes a stalled asset body promptly when its document is retired', async () => {
+	const asset = stalledAsset();
+	const headers = Promise.withResolvers<void>();
+	const nativeFetch = globalThis.fetch;
+	const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (...args) => {
+		const response = await nativeFetch(...args);
+		headers.resolve();
+		return response;
+	});
+	try {
+		await withServer(asset.handler, async (origin) => {
+			const document = new AbortController();
+			const observed = fetchBoundedTextSignals([`${origin}/stalled.js`], origin, 1, 100, 100, document.signal);
+			await before(headers.promise, 1_500, 'The loopback response did not send headers.');
+			// Let the collector start waiting for more body bytes before retiring the document.
+			await setImmediate();
+			document.abort();
+			const [signals] = await before(Promise.all([observed, asset.closed]), 800,
+				'The stalled asset stayed open after the document was retired.');
+			expect(signals).toEqual([]);
+		});
+	} finally {
+		fetch.mockRestore();
+	}
+});
+
+it('keeps healthy truncated results in candidate order beside a stalled asset', async () => {
+	const asset = stalledAsset();
+	await withServer((request, response) => {
+		if (request.url === '/stalled.js') return asset.handler(request, response);
+		response.end(request.url === '/a.js' ? 'alpha-more' : 'beta-more');
+	}, async (origin) => {
+		const candidates = ['a.js', 'stalled.js', 'b.js'].map((name) => `${origin}/${name}`);
+		const observed = fetchBoundedTextSignals(candidates, origin, 3, 5, 8);
+		const [signals] = await before(Promise.all([observed, asset.closed]), 2_500,
+			'The stalled asset prevented healthy signals from finishing.');
+		expect(signals).toEqual(['alpha', 'bet']);
+	});
+});

@@ -8,13 +8,11 @@ const BACKGROUND_FETCH_CONCURRENCY = 4;
 /** Collect bounded response-header signals with a credential-free HEAD request; unavailable headers produce an empty record. */
 export async function collectResponseHeaders(pageUrl: string, signal?: AbortSignal): Promise<Record<string, string>> {
 	try {
-		const response = await fetchWithTimeout(pageUrl, {
+		return await withPassiveFetch(pageUrl, {
 			cache: 'force-cache',
 			credentials: 'omit',
 			method: 'HEAD',
-		}, PASSIVE_FETCH_TIMEOUT_MS, signal);
-
-		return headersToSignalRecord(response.headers);
+		}, (response) => headersToSignalRecord(response.headers), signal);
 	} catch {
 		return {};
 	}
@@ -60,21 +58,28 @@ export async function fetchBoundedTextSignals(
 	return limitStringsByTotalChars(fetched, maxItems, maxTotalChars);
 }
 
-/** Read at most the requested text budget and always release the response reader; unavailable sources contribute no text. */
+/** Collect bounded body text; unavailable sources contribute no text. */
 async function fetchBoundedText(value: string, maxChars: number, signal?: AbortSignal): Promise<string> {
-	let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-
 	try {
-		const response = await fetchWithTimeout(value, {
+		return await withPassiveFetch(value, {
 			cache: 'force-cache',
 			credentials: 'omit',
-		}, PASSIVE_FETCH_TIMEOUT_MS, signal);
+		}, (response) => readBoundedText(response, maxChars), signal);
+	} catch {
+		return '';
+	}
+}
 
-		if (!response.ok || !response.body) {
-			return '';
-		}
+/** Decode at most the requested text budget and release the body reader. */
+async function readBoundedText(response: Response, maxChars: number): Promise<string> {
+	if (!response.body) return '';
+	if (!response.ok) {
+		await response.body.cancel();
+		return '';
+	}
 
-		reader = response.body.getReader();
+	const reader = response.body.getReader();
+	try {
 		const decoder = new globalThis.TextDecoder();
 		let text = '';
 
@@ -90,43 +95,39 @@ async function fetchBoundedText(value: string, maxChars: number, signal?: AbortS
 		}
 
 		return text.slice(0, maxChars);
-	} catch {
-		return '';
 	} finally {
-		if (reader) {
-			try {
-				await reader.cancel();
-			} catch {
-				// The stream may already be closed after a short bounded read.
-			}
+		try {
+			await reader.cancel();
+		} catch {
+			// The request may already have aborted or the body may be closed.
+		}
 
-			try {
-				reader.releaseLock();
-			} catch {
-				// Some runtimes release the lock as part of canceling the reader.
-			}
+		try {
+			reader.releaseLock();
+		} catch {
+			// Some runtimes release the lock as part of canceling the reader.
 		}
 	}
 }
 
-/** Limit the fetch response wait and link it to caller cancellation; remove both temporary cancellation resources when fetch settles. */
-async function fetchWithTimeout(
+/** Keep the timeout and caller cancellation alive until response consumption finishes. */
+async function withPassiveFetch<T>(
 	value: string,
 	init: RequestInit,
-	timeoutMs: number,
+	consume: (response: Response) => T | Promise<T>,
 	parentSignal?: AbortSignal,
-): Promise<Response> {
+): Promise<T> {
 	parentSignal?.throwIfAborted();
 	const controller = new globalThis.AbortController();
-	/** Forward the caller's cancellation reason to this fetch without taking ownership of the parent signal. */
 	const abortFromParent = () => controller.abort(parentSignal?.reason);
 	if (parentSignal) parentSignal.addEventListener('abort', abortFromParent, { once: true });
-	const timeoutId = globalThis.setTimeout(() => controller.abort(new DOMException('Passive fetch timed out.', 'TimeoutError')), timeoutMs);
+	const timeoutId = globalThis.setTimeout(
+		() => controller.abort(new DOMException('Passive fetch timed out.', 'TimeoutError')),
+		PASSIVE_FETCH_TIMEOUT_MS,
+	);
 	try {
-		return await globalThis.fetch(value, {
-			...init,
-			signal: controller.signal,
-		});
+		const response = await globalThis.fetch(value, { ...init, signal: controller.signal });
+		return await consume(response);
 	} finally {
 		globalThis.clearTimeout(timeoutId);
 		if (parentSignal) parentSignal.removeEventListener('abort', abortFromParent);
