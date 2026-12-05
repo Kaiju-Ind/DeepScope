@@ -12,6 +12,18 @@ Duration is also copied in full from the same revision. The extension owns
 its native Temporal adapter in `apps/extension/src/lib/browser/native-temporal.ts`.
 Browsers that require the polyfill still use the copied package’s fallback.
 
+The remaining complete Kaiju Utils packages live in `utils/kaiju/`. They
+were copied from the same revision. Open each package manifest for its
+exports and dependencies. The extension uses the local Workspace aliases for
+Result, Context, and Scheduler. The older workspace packages still own the
+browser adapters, including the IndexedDB stores and the queue extensions.
+Their imports remain available while we move callers in focused slices.
+
+DeepScope’s type and test commands check the extension and its imports from
+the copied packages. The full copied tree also carries original Deno, server,
+and benchmark entry points with their own runtime requirements. The package
+folders retain those files and their upstream tests.
+
 The remaining sections record the earlier shared utility layout. The old
 sync command stops if it encounters a complete package copy.
 
