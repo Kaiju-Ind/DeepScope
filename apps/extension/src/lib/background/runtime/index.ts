@@ -42,6 +42,10 @@ export function createBackgroundRuntime(dependencies: BackgroundRuntimeDependenc
 	});
 	const snapshotReader = createSnapshotReader({
 		setBadge: dependencies.setBadge,
+		isCurrentDocument: (target) => tabs.canSaveMatcher({
+			id: target.tabId,
+			incognito: target.incognito,
+		}, target.url),
 		logEvent: dependencies.logEvent,
 		persistence: dependencies.persistence,
 	});

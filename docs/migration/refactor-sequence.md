@@ -70,7 +70,7 @@ revisions, and `observation-session.test.ts` for recovery and targeted stop.
 The panel can show stored results while a fresh analysis runs. The
 [snapshot reader](../../apps/extension/src/lib/background/runtime/snapshot-reader.ts)
 looks up saved results and replay, builds the response for queued scans, and
-restores the badge only from a current snapshot for that exact URL. The
+rechecks the live tab after storage returns before restoring its badge. The
 [publication owner](../../apps/extension/src/lib/background/runtime/publish.ts)
 serializes each session's writes and rechecks ownership after reading the
 previous revision. A private result reaches the badge through this owner
@@ -82,8 +82,8 @@ without entering durable storage.
    composition before moving any behavior between owners.
 2. Trace snapshot-first analysis and observation refresh through the reader.
    Trace matcher progress and completion through the same write fence.
-3. Run the background request suites. Check badge restoration, the same-origin
-   fallback, navigation or replacement during a deferred write, and the
+3. Run the background request suites. Check badge restoration when navigation
+   or closure interrupts a stored read, the same-origin fallback, a deferred write, and the
    private-tab path.
 
 ## Level 2 · Cold background startup

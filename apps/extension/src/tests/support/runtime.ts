@@ -16,6 +16,7 @@ import type { ObservationBatch } from "@deepscope/detection/observations";
 import type { RuntimeTechnologyRegistryArtifact } from "@deepscope/detection/artifacts/runtime";
 import { createDetectionStorageHash, getDetectionOriginSnapshotKey, getDetectionSessionSnapshotKey } from "../../lib/storage/contracts.ts";
 import type { DetectionSessionSnapshot } from "../../lib/storage/session.ts";
+import type { BackgroundRuntimeTab } from "../../lib/background/runtime/types.ts";
 
 export const TAB = { id: 7, windowId: 3, url: 'https://example.com/products', active: true, incognito: false } as const;
 
@@ -104,10 +105,11 @@ export async function load(options: Options = {}) {
 	} as unknown as ContentApi;
 
 	const mocks = {
-		getTab: vi.fn(async (tabId: number) => {
+		getTab: vi.fn(async (tabId: number): Promise<BackgroundRuntimeTab> => {
 			if (tabId !== TAB.id) throw new Error(`Tab ${tabId} is unavailable.`);
 			return { ...TAB };
 		}),
+		getBestVisibleSnapshot: vi.fn(async () => options.stored ?? null),
 		collect: vi.fn(async (input: ExtensionPageCollectorInput) => {
 			if (input.signal) signals.push(input.signal);
 			return ok(batch());
@@ -150,7 +152,7 @@ export async function load(options: Options = {}) {
 			runJob: mocks.runJob,
 		},
 		persistence: {
-			getBestVisibleSnapshot: vi.fn(async () => options.stored ?? null),
+			getBestVisibleSnapshot: mocks.getBestVisibleSnapshot,
 			getSessionIndex: vi.fn(async () => ({ tabId: TAB.id, entries: [], updatedAt: 0 })),
 			getLatestOriginSnapshot: vi.fn(async () => null),
 			getLatestSessionSnapshot: vi.fn(async () => null),
