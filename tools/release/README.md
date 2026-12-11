@@ -1,18 +1,18 @@
 # Release preparation
 
-This private Node package owns release preparation. `archives.mjs` reads the version from
+This private Node package owns release preparation. `archives.ts` reads the version from
 `apps/extension/package.json`, verifies matching built manifests and collects
 exactly one archive per requested browser. The collector uses `unzip` to read
 the version from each staged browser ZIP and the Firefox source ZIP before it
 updates the previous collection. Public archive names remain
 `deepscope-<version>-<browser>.zip`; Firefox also includes the source archive.
-`collection.mjs` owns the destination and writes `SHA256SUMS` for the copied outputs.
+`collection.ts` owns the destination and writes `SHA256SUMS` for the copied outputs.
 
 Run from the repository root after the native WXT zip tasks:
 
 ```sh
-node tools/release/archives.mjs check-version v0.1.0
-node tools/release/archives.mjs collect --out /tmp/deepscope-release chrome firefox safari
+node tools/release/archives.ts check-version v0.1.0
+node tools/release/archives.ts collect --out /tmp/deepscope-release chrome firefox safari
 ```
 
 Choose a candidate directory below `.output`, such as the native task's default
@@ -45,7 +45,7 @@ success or failure while retaining the command's exit status.
 ## Safari Xcode projects
 
 After `mise run build safari`, run `mise run safari-project` on macOS. The
-native owner, `safari.mjs`, passes the copied extension resources to Apple's
+native owner, `safari.ts`, passes the copied extension resources to Apple's
 packager and sets the generated project's macOS deployment target to 13.0 for
 the app and extension. Safari 18.4, the minimum supported browser version,
 shipped for macOS Ventura. The deployment setting is saved in the project
@@ -77,8 +77,8 @@ for deliberate changes to an existing Xcode project. The generated project and
 its `DerivedData` belong to this preparation command, while the input build stays
 separate through `--copy-resources`.
 
-`pnpm --filter ./tools/release --fail-if-no-match run check` checks strict types,
-JavaScript sources and syntax. `mise run test --project release` exercises the
+`pnpm --filter ./tools/release --fail-if-no-match run check` checks strict types
+for every authored TypeScript source and test. `mise run test --project release` exercises the
 actual CLI and Bash tasks with disposable files and inert Apple/store adapters. Release
 acceptance also requires source checks, output inspection, a clean source rebuild
 and the relevant real-browser evidence. Linux adapters do not establish that

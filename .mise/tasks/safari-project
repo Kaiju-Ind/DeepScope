@@ -9,4 +9,4 @@
 set -euo pipefail
 args=(--source "${usage_source:?}" --out "${usage_out:?}" --bundle-id "${usage_bundle_id:?}")
 if [ "${usage_no_build:-false}" = true ]; then args+=(--no-build); fi
-exec node tools/release/safari.mjs "${args[@]}"
+exec node tools/release/safari.ts "${args[@]}"

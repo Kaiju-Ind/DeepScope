@@ -109,7 +109,7 @@ module-qualified operations such as `fence.create` and `generation.create` canno
 global name. Framework and browser auto-import presets remain available; keep their ownership separate from
 repository source exports.
 
-Release collection belongs to `tools/release/collection.mjs`. Protect source and
+Release collection belongs to `tools/release/collection.ts`. Protect source and
 WXT input paths after resolving parent aliases. Replace only an empty destination
 or an intact checksum-described collection, and stage every new archive before
 moving the prior candidate. Keep failed restoration paths recoverable. The
@@ -118,7 +118,7 @@ use and the limits of the directory-renaming protocol. Store tasks own temporary
 extractions until their external command settles; testing those tasks must use
 inert adapters unless store submission has been authorized.
 
-Safari project generation belongs to `tools/release/safari.mjs`, called by
+Safari project generation belongs to `tools/release/safari.ts`, called by
 `mise run safari-project`. Require an absent output with an existing resolved
 parent and keep it outside the copied extension input. Never remove an existing
 Xcode project or pass `--force`; it may contain manual changes. Retain partial

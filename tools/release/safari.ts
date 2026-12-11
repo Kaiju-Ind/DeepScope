@@ -5,7 +5,7 @@ import { lstatSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { setSafariDeploymentTarget } from './safari-deployment-target.mjs';
+import { setSafariDeploymentTarget } from './safari-deployment-target.ts';
 
 /**
  * Resolve input and destination parents before native tools acquire the output.
@@ -15,7 +15,7 @@ import { setSafariDeploymentTarget } from './safari-deployment-target.mjs';
  * @param {string} sourcePath Unpacked extension containing manifest.json.
  * @param {string} outputPath New project directory with an existing parent.
  */
-function paths(sourcePath, outputPath) {
+function paths(sourcePath: string, outputPath: string) {
 	const requested = resolve(outputPath);
 	if (lstatSync(requested, { throwIfNoEntry: false })) {
 		throw new Error(`destination already exists: ${requested}; retain it and choose another --out directory`);

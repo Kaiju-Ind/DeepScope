@@ -8,7 +8,7 @@ import { afterEach } from 'vitest';
 /** Each test owns a parent containing only its checkout, output and inert adapters. */
 const roots = new Set<string>();
 /** Invoke the real CLI while its current directory contains only disposable data. */
-const cli = fileURLToPath(new URL('./archives.mjs', import.meta.url));
+const cli = fileURLToPath(new URL('./archives.ts', import.meta.url));
 
 afterEach(() => {
 	for (const root of roots) rmSync(root, { recursive: true, force: true });

@@ -153,7 +153,7 @@ ordinary work without canceling that teardown. `fixtures.mjs` owns delayed
 responses and joined server closure. Final reporting follows cleanup, so a
 failed report path cannot skip disposal.
 
-Safari project generation belongs to `tools/release/safari.mjs`, called by the
+Safari project generation belongs to `tools/release/safari.ts`, called by the
 thin `safari-project` Mise task. It resolves the unpacked input and existing
 destination parent, refuses existing or overlapping output, and invokes the
 native packager without forced replacement. A failed native command leaves its

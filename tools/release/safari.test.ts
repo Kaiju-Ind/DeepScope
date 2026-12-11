@@ -8,7 +8,7 @@ import { contents, workspace } from './fixture.ts';
 /** The real task runs against a disposable checkout and inert Apple tool adapters. */
 const task = fileURLToPath(new URL('../../.mise/tasks/safari-project', import.meta.url));
 /** Use the actual owner when the task delegates to Node; keep cwd-owned fixture data separate. */
-const owner = fileURLToPath(new URL('./safari.mjs', import.meta.url));
+const owner = fileURLToPath(new URL('./safari.ts', import.meta.url));
 
 /** Retain native argument order and create only the output the adapter was explicitly given. */
 function project(format: 'xcproj' | 'pbxproj' | 'unsupported' = 'xcproj') {
@@ -32,7 +32,7 @@ process.stdout.write(JSON.stringify(JSON.parse(require('node:fs').readFileSync(0
 		chmodSync(plutil, 0o755);
 	}
 	mkdirSync(join(fixture.checkout, 'tools/release'), { recursive: true });
-	symlinkSync(owner, join(fixture.checkout, 'tools/release/safari.mjs'));
+	symlinkSync(owner, join(fixture.checkout, 'tools/release/safari.ts'));
 	for (const tool of ['xcrun', 'xcodebuild']) {
 		const path = join(adapters, tool);
 		writeFileSync(path, `#!${process.execPath}

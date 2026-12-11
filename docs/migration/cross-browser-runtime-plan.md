@@ -435,7 +435,7 @@ WebDriver extension commands, as the current driver and
 [verification guide](../../tools/verify/README.md#safari) describe. WebKit bug
 288348 concerns BiDi installation. No current Safari runtime result is claimed.
 Current project generation uses `mise run safari-project` and
-`tools/release/safari.mjs`; it requires a new destination and does not erase an
+`tools/release/safari.ts`; it requires a new destination and does not erase an
 existing project. The redundant ad-hoc packaging script has been removed after
 migrating its live references. The [active action list](monorepo-plan.md) records
 the output-ownership regression and its acceptance evidence.
