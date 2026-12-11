@@ -20,7 +20,7 @@
     "bench:rules": "pnpm --filter @deepscope/extension bench:rules",
     "bench:rules:wide": "pnpm --filter @deepscope/extension bench:rules:wide",
     "bench:rules:gate": "pnpm --filter @deepscope/extension bench:rules:gate",
-    "validate:chrome-artifact": "node tools/verify/chrome.mjs"
+    "validate:chrome-artifact": "node tools/verify/chrome.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

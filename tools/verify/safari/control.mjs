@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { WebDriverError } from '../webdriver/protocol.mjs';
+import { WebDriverError } from '../webdriver/protocol.ts';
 
 function safariOrigin(url) {
 	if (url?.protocol !== 'safari-web-extension:' || !url.host || url.port || url.username || url.password) return undefined;

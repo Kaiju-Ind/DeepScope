@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { signalProcessGroup } from './process-group.mjs';
+import { signalProcessGroup } from './process-group.ts';
 
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
 const denied = Object.assign(new Error('signal denied'), { code: 'EPERM' });

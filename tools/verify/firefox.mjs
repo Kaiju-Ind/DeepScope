@@ -12,8 +12,8 @@ import { parseArgs } from 'node:util';
 import { startFixtureServer } from './fixtures.mjs';
 import { watchInterrupts } from './interrupts.mjs';
 import { asyncScript, createHarness, runScenarios } from './scenarios.mjs';
-import { startDriver } from './webdriver/driver.mjs';
-import { Session } from './webdriver/session.mjs';
+import { startDriver } from './webdriver/driver.ts';
+import { Session } from './webdriver/session.ts';
 
 const { values: options } = parseArgs({
 	options: {

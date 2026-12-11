@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DriverFixture } from './fixture.ts';
-import { Session } from './session.mjs';
+import { Session } from './session.ts';
 
 /** Native fixtures remain owned even when a session fails validation. */
 const fixtures: DriverFixture[] = [];

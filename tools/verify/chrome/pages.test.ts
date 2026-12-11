@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /** Only the process adapter is replaced; the production report owner runs unchanged. */
 const mocks = vi.hoisted(() => ({ launch: vi.fn() }));
-vi.mock('./process.mjs', async (original) => ({
-	...await original<typeof import('./process.mjs')>(),
+vi.mock('./process.ts', async (original) => ({
+	...await original<typeof import('./process.ts')>(),
 	launch: mocks.launch,
 }));
-import { validate } from './pages.mjs';
-import { StartupError } from './process.mjs';
+import { validate } from './pages.ts';
+import { StartupError } from './process.ts';
 
 afterEach(() => vi.resetAllMocks());
 

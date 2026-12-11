@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { connect } from './cdp.mjs';
+import { connect } from './cdp.ts';
 
 /** Controllable transport for connection loss and deadlines without a browser process. */
 class Socket extends EventTarget {

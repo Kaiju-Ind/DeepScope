@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { startDriver, StartupError } from './driver.mjs';
+import { startDriver, StartupError } from './driver.ts';
 import { DriverFixture } from './fixture.ts';
 
 /** Retain every fixture before launch, including fixtures whose startup rejects. */

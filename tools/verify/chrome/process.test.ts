@@ -2,7 +2,7 @@ import { access, chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { launch, StartupError } from './process.mjs';
+import { launch, StartupError } from './process.ts';
 
 /** Real child processes exercise HTTP cancellation, exit signals and profile ownership. */
 const sessions: Array<Awaited<ReturnType<typeof launch>>> = [];
@@ -20,7 +20,7 @@ afterEach(async () => {
 async function executable(mode = 'normal'): Promise<string> {
 	const directory = await mkdtemp(join(tmpdir(), 'deepscope-browser-fixture-'));
 	directories.push(directory);
-	const path = join(directory, 'browser.mjs');
+	const path = join(directory, 'browser.ts');
 	await writeFile(path, `#!/usr/bin/env node
 import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
@@ -88,7 +88,9 @@ async function open(mode = 'normal', options = {}) {
 }
 
 /** A closed native child must be reaped, not merely sent a termination signal. */
-function expectStopped(pid: number): void {
+function expectStopped(pid: number | undefined): void {
+	expect(pid).toBeTypeOf('number');
+	if (pid === undefined) throw new Error('The fixture did not expose its child process ID.');
 	expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }));
 }
 
@@ -97,13 +99,13 @@ describe.skipIf(process.platform === 'win32')('Chrome process ownership', () => 
 	it('uses the browser-assigned port and deletes the profile only after an idempotent close', async () => {
 		const browser = await open();
 		const before = browser.diagnostics();
-		await expect(access(before.profileDirectory)).resolves.toBeUndefined();
+		await expect(access(before.profileDirectory!)).resolves.toBeUndefined();
 		await expect(browser.request('/json/new?fixture', { method: 'PUT' })).resolves.toMatchObject({ method: 'PUT', requestedPort: 0 });
 		const closed = browser.close();
 		expect(browser.close()).toBe(closed);
 		await closed;
 		expectStopped(before.pid);
-		await expect(access(before.profileDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
+		await expect(access(before.profileDirectory!)).rejects.toMatchObject({ code: 'ENOENT' });
 	});
 
 	it('rejects a DevTools browser target that differs from the profile record without retrying', async () => {
@@ -158,7 +160,7 @@ describe.skipIf(process.platform === 'win32')('Chrome process ownership', () => 
 		const final = browser.diagnostics();
 		expect(final.signal).toBe('SIGKILL');
 		expectStopped(final.pid);
-		await expect(access(final.profileDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
+		await expect(access(final.profileDirectory!)).rejects.toMatchObject({ code: 'ENOENT' });
 	});
 
 	it('cancels one stalled response without closing healthy requests', async () => {
@@ -197,7 +199,7 @@ describe.skipIf(process.platform === 'win32')('Chrome process ownership', () => 
 
 	it('terminates the browser child process in the same owned group', async () => {
 		const browser = await open('child');
-		const { childPid } = await browser.request('/child');
+		const { childPid } = await browser.request<{ childPid: number }>('/child');
 		expect(childPid).toBeTypeOf('number');
 		await browser.close();
 		expectStopped(childPid);

@@ -1,22 +1,27 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { signalProcessGroup } from '../process-group.mjs';
+import { signalProcessGroup } from '../process-group.ts';
 
 /** Keep the final browser diagnostics without retaining an unbounded output stream. */
 const STDERR_TAIL_CHARS = 16_384;
 
 /** A failed launch retains the browser's final process state after cleanup. */
 export class StartupError extends Error {
+	/** Bounded native state retained after partial startup cleanup. */
+	readonly diagnostics: Diagnostics;
 	/** Preserve the original failure and the evidence captured after disposal. */
-	constructor(cause, diagnostics) {
+	constructor(cause: unknown, diagnostics: Diagnostics) {
 		super(`Chrome startup failed: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
 		this.name = 'ChromeStartupError';
 		this.diagnostics = diagnostics;
 	}
 }
+
+type Diagnostics = Partial<ReturnType<ReturnType<typeof own>['diagnostics']>> & { profileDirectory?: string };
+export type Launch = { artifactDirectory: string; chrome: string; startupTimeoutMs?: number; requestTimeoutMs?: number; shutdownTimeoutMs?: number };
 
 /**
  * Own one isolated Chromium process, its profile and its DevTools HTTP requests.
@@ -32,11 +37,11 @@ export async function launch({
 	startupTimeoutMs = 15_000,
 	requestTimeoutMs = 15_000,
 	shutdownTimeoutMs = 2_000,
-}) {
+}: Launch) {
 	/** Resources are acquired in order and released through the single close promise. */
-	let profileDirectory;
-	let processOwner;
-	let closing;
+	let profileDirectory: string | undefined;
+	let processOwner: ReturnType<typeof own> | undefined;
+	let closing: Promise<void> | undefined;
 
 	/** Include the profile path on partial startup failures so cleanup is inspectable. */
 	function diagnostics() {
@@ -83,8 +88,8 @@ export async function launch({
 			diagnostics,
 			close,
 			/** Open a target or read a DevTools endpoint within this browser's lifetime. */
-			request(path, init) {
-				return fetchJson(`${endpoint}${path}`, init, processOwner.signal, requestTimeoutMs);
+			request<T = Record<string, unknown>>(path: string, init?: RequestInit) {
+				return fetchJson<T>(`${endpoint}${path}`, init, processOwner!.signal, requestTimeoutMs);
 			},
 		};
 	} catch (cause) {
@@ -92,33 +97,33 @@ export async function launch({
 			await close();
 		} catch (cleanupError) {
 			throw new StartupError(new AggregateError([cause, cleanupError],
-				`${cause instanceof Error ? cause.message : String(cause)}; browser cleanup failed: ${cleanupError.message}`), diagnostics());
+				`${cause instanceof Error ? cause.message : String(cause)}; browser cleanup failed: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`), diagnostics());
 		}
 		throw new StartupError(cause, diagnostics());
 	}
 }
 
 /** Observe spawn errors immediately and retain one close promise for every cleanup wait. */
-function own(child) {
+function own(child: ChildProcess) {
 	const lifetime = new AbortController();
 	/** Process-local state survives stream closure so failed starts retain their cause. */
 	let stderr = '';
-	let processError;
+	let processError: Error | undefined;
 	let finished = false;
-	let resolveClosed;
-	const closed = new Promise((resolve) => { resolveClosed = resolve; });
+	let resolveClosed!: () => void;
+	const closed = new Promise<void>((resolve) => { resolveClosed = resolve; });
 
 	/** Drain stderr continuously, retaining only the bounded tail used by failure reports. */
-	function capture(chunk) {
+	function capture(chunk: string) {
 		stderr = `${stderr}${chunk}`.slice(-STDERR_TAIL_CHARS);
 	}
 	/** A failed spawn must reject startup instead of becoming an unhandled error event. */
-	function failed(error) {
+	function failed(error: Error) {
 		processError = error;
 		lifetime.abort(error);
 	}
 	/** Close follows process exit and stdio closure, so its diagnostics include final output. */
-	function finishedProcess(code, signal) {
+	function finishedProcess(code: number | null, signal: NodeJS.Signals | null) {
 		finished = true;
 		child.off('error', failed);
 		child.stderr?.off('data', capture);
@@ -131,13 +136,13 @@ function own(child) {
 	child.once('close', finishedProcess);
 
 	/** Signal only this owned process group; an already removed group needs no further work. */
-	async function terminate(signal, deadline) {
+	async function terminate(signal: NodeJS.Signals, deadline: number) {
 		if (!child.pid) return false;
 		if (process.platform !== 'win32') return signalProcessGroup(child.pid, signal, deadline);
 		try {
 			if (!finished) child.kill(signal);
 		} catch (error) {
-			if (error.code !== 'ESRCH') throw error;
+			if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error;
 		}
 		return false;
 	}
@@ -149,7 +154,7 @@ function own(child) {
 			return { pid: child.pid, exitCode: child.exitCode, signal: child.signalCode, stderr, processError: processError?.message };
 		},
 		/** Await SIGKILL fallback as well as graceful exit before releasing the profile. */
-		async stop(timeoutMs) {
+		async stop(timeoutMs: number) {
 			let deadline = performance.now() + timeoutMs;
 			let groupGone = await terminate('SIGTERM', deadline);
 			if (!await within(closed, groupGone ? Math.max(0, deadline - performance.now()) : timeoutMs)) {
@@ -167,8 +172,8 @@ function own(child) {
 }
 
 /** Bound a shared close promise without adding an exit listener on every wait. */
-async function within(closed, timeoutMs) {
-	let timer;
+async function within(closed: Promise<void>, timeoutMs: number) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
 		return await Promise.race([
 			closed.then(() => true),
@@ -180,7 +185,7 @@ async function within(closed, timeoutMs) {
 }
 
 /** Discover the browser-selected port from its profile and verify its advertised target within one deadline. */
-async function waitForDevTools(profileDirectory, signal, timeoutMs) {
+async function waitForDevTools(profileDirectory: string, signal: AbortSignal, timeoutMs: number) {
 	const record = join(profileDirectory, 'DevToolsActivePort');
 	const expires = performance.now() + timeoutMs;
 	let lastError;
@@ -198,7 +203,7 @@ async function waitForDevTools(profileDirectory, signal, timeoutMs) {
 			const remaining = Math.ceil(expires - performance.now());
 			if (remaining <= 0) break;
 			const host = `127.0.0.1:${port}`;
-			const version = await fetchJson(`http://${host}/json/version`, undefined, signal, remaining);
+			const version = await fetchJson<{ webSocketDebuggerUrl?: string }>(`http://${host}/json/version`, undefined, signal, remaining);
 			const reportedUrl = version?.webSocketDebuggerUrl;
 			const reportedTarget = typeof reportedUrl === 'string' ? URL.parse(reportedUrl) : null;
 			if (reportedTarget?.protocol !== 'ws:' ||
@@ -233,7 +238,7 @@ async function waitForDevTools(profileDirectory, signal, timeoutMs) {
 }
 
 /** Native fetch cancellation covers both the response headers and its JSON body. */
-async function fetchJson(url, init, lifetime, timeoutMs) {
+async function fetchJson<T>(url: string, init: RequestInit | undefined, lifetime: AbortSignal, timeoutMs: number): Promise<T> {
 	const signal = AbortSignal.any([
 		lifetime,
 		AbortSignal.timeout(Math.max(1, timeoutMs)),

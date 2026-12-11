@@ -14,9 +14,9 @@ import { watchInterrupts } from './interrupts.mjs';
 import { findSafariPage, parseSafariBase, safariControlBase } from './safari/control.mjs';
 import { probeRegistryWorker, probeStorageLimit } from './safari/diagnostics.mjs';
 import { asyncScript, createHarness, runScenarios } from './scenarios.mjs';
-import { startDriver } from './webdriver/driver.mjs';
-import { WebDriverError } from './webdriver/protocol.mjs';
-import { Session } from './webdriver/session.mjs';
+import { startDriver } from './webdriver/driver.ts';
+import { WebDriverError } from './webdriver/protocol.ts';
+import { Session } from './webdriver/session.ts';
 
 const STP_DRIVER = '/Applications/Safari Technology Preview.app/Contents/MacOS/safaridriver';
 const SCENARIO_SCRIPT_TIMEOUT_MS = 180_000;

@@ -3,16 +3,18 @@ import { spawn } from 'node:child_process';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
-import { signalProcessGroup } from '../process-group.mjs';
-import { request } from './protocol.mjs';
+import { signalProcessGroup } from '../process-group.ts';
+import { request } from './protocol.ts';
 
 /** The report retains only the final 16 KiB; the complete native log stays on disk. */
 const LOG_TAIL_BYTES = 16_384;
 
 /** A startup failure includes the process evidence captured after attempted disposal. */
 export class StartupError extends Error {
+	/** Native process state captured after attempted disposal. */
+	readonly diagnostics: ReturnType<typeof diagnostics>;
 	/** @param {unknown} cause Startup or combined startup/cleanup failure. @param {ReturnType<typeof diagnostics>} evidence Final native state. */
-	constructor(cause, evidence) {
+	constructor(cause: unknown, evidence: ReturnType<typeof diagnostics>) {
 		super(`WebDriver startup failed: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
 		this.name = 'WebDriverStartupError';
 		this.diagnostics = evidence;
@@ -33,20 +35,20 @@ export class StartupError extends Error {
  * @param {string[]} args Arguments passed directly, without a shell.
  * @param {{ port: number, logPath: string, env?: NodeJS.ProcessEnv, signal?: AbortSignal, startupTimeoutMs?: number, requestTimeoutMs?: number, shutdownTimeoutMs?: number }} options Owned endpoint, cancellation, diagnostics and finite budgets.
  */
-export async function startDriver(command, args, {
+export async function startDriver(command: string, args: string[], {
 	port, logPath, env, signal, startupTimeoutMs = 10_000, requestTimeoutMs = 30_000, shutdownTimeoutMs = 2_000,
-}) {
+}: { port: number, logPath: string, env?: NodeJS.ProcessEnv, signal?: AbortSignal, startupTimeoutMs?: number, requestTimeoutMs?: number, shutdownTimeoutMs?: number }) {
 	if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new RangeError('WebDriver port must be between 1 and 65535.');
 	for (const timeout of [startupTimeoutMs, requestTimeoutMs, shutdownTimeoutMs]) {
 		if (!Number.isInteger(timeout) || timeout < 1 || timeout > 2_147_483_647) throw new RangeError('WebDriver budgets must be positive finite milliseconds.');
 	}
 	const base = `http://127.0.0.1:${port}`;
 	/** @type {ReturnType<typeof own> | undefined} Installed before any child event can fire. */
-	let owner;
+	let owner: ReturnType<typeof own> | undefined;
 	/** @type {Promise<void> | undefined} Disposal callers share failures as well as success. */
-	let closing;
+	let closing: Promise<void> | undefined;
 	/** @returns {Promise<void>} Join the driver and its owned group before returning. */
-	function close() {
+	function close(): Promise<void> {
 		closing ??= owner ? owner.stop(shutdownTimeoutMs) : Promise.resolve();
 		return closing;
 	}
@@ -78,7 +80,7 @@ export async function startDriver(command, args, {
 			 * @param {unknown} [body] Optional command body.
 			 * @param {{timeoutMs?: number, signal?: AbortSignal}} [options] Per-command policy.
 			 */
-			request(method, path, body, options = {}) {
+			request(method: string, path: string, body?: unknown, options: {timeoutMs?: number, signal?: AbortSignal} = {}) {
 				const signal = options.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
 				return request(base, method, path, body, { signal, timeoutMs: options.timeoutMs ?? requestTimeoutMs });
 			},
@@ -95,21 +97,21 @@ export async function startDriver(command, args, {
  * Register error, exit and close immediately; exit cancels requests before stdio closes.
  * @param {import('node:child_process').ChildProcess} child Process created by this owner.
  */
-function own(child) {
+function own(child: import('node:child_process').ChildProcess) {
 	const lifetime = new AbortController();
 	/** @type {PromiseWithResolvers<void>} One close event settles every shutdown wait. */
-	const closed = Promise.withResolvers();
+	const closed: PromiseWithResolvers<void> = Promise.withResolvers();
 	/** @type {Error | undefined} Preserve asynchronous spawn or signal errors. */
-	let processError;
+	let processError: Error | undefined;
 	let finished = false;
 	/** @param {Error} error Native child-process failure. */
-	function failed(error) { processError = error; lifetime.abort(error); }
+	function failed(error: Error) { processError = error; lifetime.abort(error); }
 	child.on('error', failed);
 	child.once('exit', (code, signal) => lifetime.abort(new Error(`WebDriver exited (code ${code}, signal ${signal}).`)));
 	child.once('close', () => { finished = true; child.off('error', failed); closed.resolve(); });
 
 	/** @param {NodeJS.Signals} signal @param {number} deadline */
-	async function terminate(signal, deadline) {
+	async function terminate(signal: NodeJS.Signals, deadline: number) {
 		if (!child.pid) return false;
 		if (process.platform !== 'win32') return signalProcessGroup(child.pid, signal, deadline);
 		try {
@@ -122,7 +124,7 @@ function own(child) {
 	return {
 		child, signal: lifetime.signal, error: () => processError,
 		/** @param {number} timeoutMs Grace for each joined shutdown step. */
-		async stop(timeoutMs) {
+		async stop(timeoutMs: number) {
 			lifetime.abort(new Error('WebDriver is closing.'));
 			let deadline = performance.now() + timeoutMs;
 			let groupGone = await terminate('SIGTERM', deadline);
@@ -141,16 +143,16 @@ function own(child) {
 }
 
 /** @param {Promise<void>} closed Shared process-close promise. @param {number} timeoutMs Finite wait. */
-async function within(closed, timeoutMs) {
+async function within(closed: Promise<void>, timeoutMs: number) {
 	/** @type {ReturnType<typeof setTimeout> | undefined} Release the losing timer. */
-	let timer;
+	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
 		return await Promise.race([closed.then(() => true), new Promise((resolve) => { timer = setTimeout(() => resolve(false), timeoutMs); })]);
 	} finally { clearTimeout(timer); }
 }
 
 /** @param {string} base Owned loopback origin. @param {AbortSignal} signal Process lifetime. @param {number} timeoutMs One startup budget. */
-async function ready(base, signal, timeoutMs) {
+async function ready(base: string, signal: AbortSignal, timeoutMs: number) {
 	const expires = performance.now() + timeoutMs;
 	let lastError;
 	while (performance.now() < expires) {
@@ -176,7 +178,7 @@ async function ready(base, signal, timeoutMs) {
  * Reject an existing listener before launch. Releasing this probe is not an atomic handoff.
  * @param {number} port Requested loopback port.
  */
-async function available(port) {
+async function available(port: number) {
 	await new Promise((resolve, reject) => {
 		const probe = createServer();
 		probe.once('error', reject);
@@ -190,7 +192,7 @@ async function available(port) {
  * @param {import('node:child_process').ChildProcess} [child] Absent if acquisition failed before spawn.
  * @param {Error} [processError] Native process error, if any.
  */
-function diagnostics(logPath, child, processError) {
+function diagnostics(logPath: string, child?: import('node:child_process').ChildProcess, processError?: Error) {
 	let output = '', logReadError;
 	try {
 		const descriptor = openSync(logPath, 'r');
