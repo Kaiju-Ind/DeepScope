@@ -10,9 +10,9 @@
  *   category: 'frontend', tags: [...]    categories: [...]
  *
  * Usage:
- *   node tools/registry/intelligence-convert.mjs --intelligence <packages/registry> --out <dir>
+ *   node tools/registry/intelligence-convert.ts --intelligence <packages/registry> --out <dir>
  *       Writes every converted file under <dir>/<folder>/<technology>.ts.
- *   node tools/registry/intelligence-convert.mjs --intelligence <packages/registry> --compare
+ *   node tools/registry/intelligence-convert.ts --intelligence <packages/registry> --compare
  *       Prints which converted files are new, identical, or different from
  *       packages/registry/catalog, and which DeepScope files have no
  *       Intelligence counterpart.
@@ -41,7 +41,7 @@ const { values: args } = parseArgs({
  * Values are object or array literals of plain strings, so bracket depth plus
  * quote tracking is enough to find where the value ends.
  */
-export function removeTopLevelProperty(text, field) {
+export function removeTopLevelProperty(text: string, field: string) {
 	const start = text.indexOf(`\n\t${field}: `);
 	if (start === -1) return { text, removed: undefined };
 	let index = start + field.length + 4;
@@ -69,7 +69,7 @@ export function removeTopLevelProperty(text, field) {
  * they are dropped. DeepScope's older `component` block (the same knowledge in
  * the earlier shape) is kept when the existing DeepScope file has one.
  */
-export function convertEntrySource(source, existing) {
+export function convertEntrySource(source: string, existing?: string) {
 	let text = source
 		.replace("import type { TechnologyEntry } from '#/entry.ts';", "import type { TechnologyDefinition } from '../../types.ts';")
 		.replace("import type * as entry from '#/entry.ts';", "import type { TechnologyDefinition } from '../../types.ts';")
@@ -94,7 +94,7 @@ export function convertEntrySource(source, existing) {
 }
 
 /** Discover sorted catalog definition files one category directory deep, excluding entrypoints and tests. */
-async function technologyFiles(root) {
+async function technologyFiles(root: string) {
 	const files = [];
 	for (const folder of (await readdir(root, { withFileTypes: true })).filter((d) => d.isDirectory())) {
 		for (const file of await readdir(join(root, folder.name))) {
@@ -107,7 +107,7 @@ async function technologyFiles(root) {
 
 const intelligenceCatalog = resolve(args.intelligence, 'catalog');
 const intelFiles = (await technologyFiles(intelligenceCatalog)).filter((file) => !file.startsWith('enrichment/'));
-const result = { added: [], changed: [], identical: [], deepscopeOnly: [], dropped: {}, problems: {} };
+const result: { added: string[]; changed: string[]; identical: string[]; deepscopeOnly: string[]; dropped: Record<string, string[]>; problems: Record<string, string[]> } = { added: [], changed: [], identical: [], deepscopeOnly: [], dropped: {}, problems: {} };
 
 for (const file of intelFiles) {
 	const target = join(args.catalog, file);

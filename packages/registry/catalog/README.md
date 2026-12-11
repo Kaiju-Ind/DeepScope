@@ -2,7 +2,7 @@
 
 ## Provenance
 
-The catalog derives from Wappalyzer's technology fingerprint data. It was converted to this TypeScript format, and rules have been added and revised since. It is kept in sync with the Intelligence Registry (`packages/registry/catalog` in the Intelligence repository), which shares the same lineage and file layout. `tools/registry/intelligence-diff.mjs` and `intelligence-convert.mjs` compare and port between the two; see `docs/registry/intelligence-diff.md`.
+The catalog derives from Wappalyzer's technology fingerprint data. It was converted to this TypeScript format, and rules have been added and revised since. It is kept in sync with the Intelligence Registry (`packages/registry/catalog` in the Intelligence repository), which shares the same lineage and file layout. `tools/registry/intelligence-diff.ts` and `intelligence-convert.ts` compare and port between the two; see `docs/registry/intelligence-diff.md`.
 
 ## Layout
 

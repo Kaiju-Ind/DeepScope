@@ -1,3 +1,4 @@
+import type { Sources, Technology, Rule } from './source.ts';
 /**
  * Find places where the registry conflates a hosting provider with a framework.
  *
@@ -10,12 +11,12 @@
  *   - framework rules that match provider-owned signals (headers, hosts);
  *   - provider rules that match framework-default signals (`/_next/`, `__NEXT_DATA__`, ...).
  *
- * Usage: node tools/registry/provider-audit.mjs [apps/extension/.wxt/registry-sources.mjs]
+ * Usage: node tools/registry/provider-audit.ts [apps/extension/.wxt/registry-sources.mjs]
  */
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const { technologies } = await import(pathToFileURL(resolve(process.argv[2] ?? 'apps/extension/.wxt/registry-sources.mjs')).href);
+const { technologies }: Sources = await import(pathToFileURL(resolve(process.argv[2] ?? 'apps/extension/.wxt/registry-sources.mjs')).href);
 const byId = new Map(technologies.map((technology) => [technology.id, technology]));
 
 const PROVIDER_CATEGORIES = new Set(['infrastructure-hosting']);
@@ -29,9 +30,9 @@ const PROVIDER_IDS = new Set([
 	'railway', 'surge', 'hostinger', 'replit', 'glitch', 'bunny',
 ]);
 /** Classify providers only by the explicit provider ID and category sets used by this audit. */
-const isProvider = (technology) => Boolean(technology && (PROVIDER_IDS.has(technology.id) || technology.categories.some((category) => PROVIDER_CATEGORIES.has(category))));
+const isProvider = (technology: Technology | undefined) => Boolean(technology && (PROVIDER_IDS.has(technology.id) || technology.categories.some((category) => PROVIDER_CATEGORIES.has(category))));
 /** Select framework-category technologies while excluding entries already classified as providers. */
-const isFramework = (technology) => Boolean(technology?.categories.some((category) => FRAMEWORK_CATEGORIES.has(category))) && !isProvider(technology);
+const isFramework = (technology: Technology | undefined) => Boolean(technology?.categories.some((category) => FRAMEWORK_CATEGORIES.has(category))) && !isProvider(technology);
 
 /** Signals owned by hosting providers. */
 const PROVIDER_SIGNAL = /vercel|netlify|\bcf-ray\b|cloudflare|amplify|firebase(?:app|hosting)|herokuapp|fly\.dev|onrender|github\.io|x-amz|x-nf-|x-now-/i;
@@ -39,14 +40,14 @@ const PROVIDER_SIGNAL = /vercel|netlify|\bcf-ray\b|cloudflare|amplify|firebase(?
 const FRAMEWORK_SIGNAL = /_next\/|__NEXT_DATA__|__next|_nuxt|__NUXT__|__sveltekit|_app\/immutable|___gatsby|__remixContext|__reactRouterContext|_astro\/|astro-island|_\$HY|_build\/assets/i;
 
 /** Collect rule pattern sources and selector-like fields into searchable audit text without evaluating the patterns. */
-function ruleText(rule) {
-	return [rule.pattern, rule.valuePattern, rule.keyPattern, rule.hrefPattern].filter(Boolean).map((p) => p.source)
-		.concat([rule.key, rule.property, rule.selector].filter(Boolean)).join(' ');
+function ruleText(rule: Rule) {
+	return [rule.pattern, rule.valuePattern, rule.keyPattern, rule.hrefPattern].filter(Boolean).map((p) => p!.source)
+		.concat([rule.key, rule.property, rule.selector].filter((value): value is string => typeof value === 'string')).join(' ');
 }
 
-const report = { anyImpliesProvider: [], frameworkImpliesProvider: [], providerImpliesFramework: [], frameworkRulesOnProviderSignals: [], providerRulesOnFrameworkSignals: [] };
+const report: Record<'anyImpliesProvider' | 'frameworkImpliesProvider' | 'providerImpliesFramework' | 'frameworkRulesOnProviderSignals' | 'providerRulesOnFrameworkSignals', string[]> = { anyImpliesProvider: [], frameworkImpliesProvider: [], providerImpliesFramework: [], frameworkRulesOnProviderSignals: [], providerRulesOnFrameworkSignals: [] };
 for (const technology of technologies) {
-	for (const relation of ['implies', 'requires']) {
+	for (const relation of ['implies', 'requires'] as const) {
 		for (const target of technology[relation] ?? []) {
 			const other = byId.get(target);
 			if (isProvider(other) && !isProvider(technology)) report.anyImpliesProvider.push(`${technology.id} [${technology.categories.join(',')}] ${relation} ${target}`);

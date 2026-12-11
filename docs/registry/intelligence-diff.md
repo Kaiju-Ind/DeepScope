@@ -18,8 +18,8 @@ Regenerate the diff with:
 
 ```sh
 git -C ../Intelligence archive origin/main packages/registry | tar -x -C /tmp/intel
-node tools/registry/intelligence-diff.mjs --intelligence /tmp/intel/packages/registry --out /tmp/diff.md
-node tools/registry/intelligence-convert.mjs --intelligence /tmp/intel/packages/registry --compare
+node tools/registry/intelligence-diff.ts --intelligence /tmp/intel/packages/registry --out /tmp/diff.md
+node tools/registry/intelligence-convert.ts --intelligence /tmp/intel/packages/registry --compare
 ```
 
 | | DeepScope before | Intelligence |
@@ -47,9 +47,9 @@ Audit scripts are in `tools/registry/`. Run `wxt prepare` first.
 | Pattern | Evidence | Fix |
 | --- | --- | --- |
 | Framework markers that belong to the library | `solidstart` matched `window._$HY`, which Solid's own SSR emits on every Solid SSR page. | `_$HY` and hydration keys now detect SolidJS. SolidStart uses its own markers. |
-| One product under two ids | `name-audit.mjs` found 34 name pairs, including `solid`/`solidjs`, `nuxt`/`nuxt-js`, `ember`/`ember-js`, `inferno`/`infernojs`, `mithril`/`mithril-js` and `riot`/`riot-js`. | The 6 framework pairs are merged. WordPress theme and plugin slug pairs (for example `twenty-twenty`/`twentytwenty`) are listed, not changed. |
-| Unanchored file-name patterns | `name-collision-scan.mjs` found 18 rules in 17 technologies, for example React matching `preact.min.js`, three.js matching `twentytwentythree.js`, and onsen matching `consent-manager.js`. | Added a left boundary to 13 rules and tightened Magento and Mautic. |
-| Generic "modern tooling marker" heuristics | 2,136 rules in 160 technologies. In `corpus-scan.mjs` over 22 real npm packages, some fired on unrelated libraries: Preact `.__e` on Svelte, Inferno on Vue, Deno `new URL(..., import.meta.url)` on any ESM, Solid `lazy(() => import())` on React code, and Solid Router `DEVCOMP`. | Removed the rules that misfired; the Solid and Solid Router rule sets were rewritten. The rest are unaudited. |
-| A provider inferred from a product | `provider-audit.mjs` found 20 weak edges, for example CMSs implying AWS, S3, Azure, Firebase or Cloudflare; `requires` edges that gate Dynamics 365 on Azure, Regula on unpkg and DanDomain on AngularJS; and Gatsby Image CDN paths claiming Gatsby Cloud hosting. | Removed the edges. Gatsby Image CDN implies Gatsby. Tests prove that self-hosted Next.js does not report Vercel. |
+| One product under two ids | `name-audit.ts` found 34 name pairs, including `solid`/`solidjs`, `nuxt`/`nuxt-js`, `ember`/`ember-js`, `inferno`/`infernojs`, `mithril`/`mithril-js` and `riot`/`riot-js`. | The 6 framework pairs are merged. WordPress theme and plugin slug pairs (for example `twenty-twenty`/`twentytwenty`) are listed, not changed. |
+| Unanchored file-name patterns | `name-collision-scan.ts` found 18 rules in 17 technologies, for example React matching `preact.min.js`, three.js matching `twentytwentythree.js`, and onsen matching `consent-manager.js`. | Added a left boundary to 13 rules and tightened Magento and Mautic. |
+| Generic "modern tooling marker" heuristics | 2,136 rules in 160 technologies. In `corpus-scan.ts` over 22 real npm packages, some fired on unrelated libraries: Preact `.__e` on Svelte, Inferno on Vue, Deno `new URL(..., import.meta.url)` on any ESM, Solid `lazy(() => import())` on React code, and Solid Router `DEVCOMP`. | Removed the rules that misfired; the Solid and Solid Router rule sets were rewritten. The rest are unaudited. |
+| A provider inferred from a product | `provider-audit.ts` found 20 weak edges, for example CMSs implying AWS, S3, Azure, Firebase or Cloudflare; `requires` edges that gate Dynamics 365 on Azure, Regula on unpkg and DanDomain on AngularJS; and Gatsby Image CDN paths claiming Gatsby Cloud hosting. | Removed the edges. Gatsby Image CDN implies Gatsby. Tests prove that self-hosted Next.js does not report Vercel. |
 | Meta-framework implications that runtime evidence cannot show | Nuxt and SvelteKit implied Node.js, and Vike and RedwoodJS implied TypeScript. | Removed. TanStack Start now implies TanStack Router. |
 | Mutual `excludes` between libraries that can coexist | `solidjs` excluded `react`, but Astro pages mix Solid and React islands. | Removed. The other 50 `excludes` edges are listed in the report, not changed. |

@@ -12,19 +12,18 @@
  * into one comparable shape, and writes a Markdown report plus a JSON dump.
  *
  * Usage:
- *   node tools/registry/intelligence-diff.mjs \
+ *   node tools/registry/intelligence-diff.ts \
  *     [--intelligence ../Intelligence/packages/registry] \
  *     [--out <report.md>] [--json <diff.json>]
  *
  * Point `--intelligence` at any checkout or `git archive` export of
  * `packages/registry`. Nothing is written into either catalog.
  */
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import type { Technology, Intelligence, Rule, Target, Fragment, Change } from './source.ts';
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { rolldown } from 'rolldown';
+import { bundle } from './bundle.ts';
 
 const { values: args } = parseArgs({
 	options: {
@@ -35,30 +34,13 @@ const { values: args } = parseArgs({
 	},
 });
 
-const RELATION_FIELDS = ['implies', 'requires', 'excludes'];
-const PATTERN_FIELDS = ['pattern', 'valuePattern', 'keyPattern', 'hrefPattern', 'typePattern', 'hreflangPattern', 'mediaPattern'];
-const PLAIN_FIELDS = ['selector', 'attribute', 'property', 'key', 'rel', 'as', 'recordType', 'area'];
-
-/** Load a TypeScript catalog through a disposable native bundle and remove its temporary files after the module is evaluated. */
-async function bundle(input, alias, exportsSource) {
-	const dir = await mkdtemp(join(tmpdir(), 'registry-diff-'));
-	try {
-		const entry = join(dir, 'entry.ts');
-		await writeFile(entry, exportsSource(input));
-		const build = await rolldown({ input: entry, platform: 'node', logLevel: 'silent', tsconfig: false, resolve: { alias } });
-		const { output } = await build.generate({ format: 'esm' });
-		await build.close();
-		const file = join(dir, 'bundle.mjs');
-		await writeFile(file, output[0].code);
-		return await import(pathToFileURL(file).href);
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
-}
+const RELATION_FIELDS = ['implies', 'requires', 'excludes'] as const;
+const PATTERN_FIELDS = ['pattern', 'valuePattern', 'keyPattern', 'hrefPattern', 'typePattern', 'hreflangPattern', 'mediaPattern'] as const;
+const PLAIN_FIELDS = ['selector', 'attribute', 'property', 'key', 'rel', 'as', 'recordType', 'area'] as const;
 
 /** Read DeepScope's category fragments and merged catalog from the registry package's public catalog owner. */
-async function loadDeepScope(root) {
-	const mod = await bundle(
+async function loadDeepScope(root: string) {
+	const mod = await bundle<{ technologyDefinitionsByCategory: Record<string, Technology[]>; generatedTechnologyDefinitions: Technology[] }>(
 		resolve(root, 'catalog/index.ts'),
 		{},
 		(input) => `export { technologyDefinitionsByCategory, generatedTechnologyDefinitions } from ${JSON.stringify(input)};`,
@@ -68,8 +50,8 @@ async function loadDeepScope(root) {
 }
 
 /** Read Intelligence tag fragments with its native alias and merge them through that repository's own merge function. */
-async function loadIntelligence(root) {
-	const mod = await bundle(
+async function loadIntelligence(root: string) {
+	const mod = await bundle<{ byTag: Record<string, Intelligence[]>; merge: (entries: Intelligence[]) => Intelligence[] }>(
 		resolve(root, 'catalog/mod.ts'),
 		{ '#': root },
 		(input) => `export { byTag } from ${JSON.stringify(input)};\nexport { merge } from ${JSON.stringify(resolve(root, 'merge.ts'))};`,
@@ -79,29 +61,29 @@ async function loadIntelligence(root) {
 }
 
 /** Serialize optional object fields with sorted top-level keys for repeatable comparison output. */
-const stable = (value) => (value === undefined ? undefined : JSON.stringify(value, Object.keys(value).sort()));
+const stable = (value: object | undefined) => (value === undefined ? undefined : JSON.stringify(value, Object.keys(value).sort()));
 /** Represent an optional pattern by source and flags so the diff compares pattern semantics rather than object identity. */
-const regex = (value) => (value ? `/${value.source}/${value.flags}` : undefined);
+const regex = (value: { source: string; flags: string } | undefined) => (value ? `/${value.source}/${value.flags}` : undefined);
 /** Normalize string and versioned relationship targets to a comparable textual identity. */
-const target = (value) => (typeof value === 'string' ? value : value.version ? `${value.id}@${JSON.stringify(value.version)}` : value.id);
+const target = (value: Target) => (typeof value === 'string' ? value : value.version ? `${value.id}@${JSON.stringify(value.version)}` : value.id);
 
 /** Structural rule signature: ignores rule ids, descriptions, and confidence. */
-function ruleSignature(rule) {
-	const parts = [rule.kind];
+function ruleSignature(rule: Rule) {
+	const parts: string[] = [rule.kind];
 	for (const field of PLAIN_FIELDS) if (rule[field] !== undefined) parts.push(`${field}=${rule[field]}`);
 	for (const field of PATTERN_FIELDS) if (rule[field]) parts.push(`${field}=${regex(rule[field])}`);
 	return parts.join(' ');
 }
 
 /** Combine the existing rule signature with confidence and version metadata for catalog comparison. */
-function ruleDetail(rule) {
+function ruleDetail(rule: Rule) {
 	const version = rule.version ? ` version=${JSON.stringify({ ...rule.version, pattern: regex(rule.version.pattern) })}` : '';
 	const confidence = rule.confidence !== undefined ? ` confidence=${rule.confidence}` : '';
 	return `${ruleSignature(rule)}${confidence}${version}`;
 }
 
 /** Project DeepScope entries into comparison fields while retaining unexpected fields for the audit report. */
-function normalizeDeepScope(entry) {
+function normalizeDeepScope(entry: Technology) {
 	return {
 		id: entry.id,
 		name: entry.name,
@@ -121,7 +103,7 @@ function normalizeDeepScope(entry) {
 }
 
 /** Map Intelligence tags to DeepScope categories while retaining its separate broad category and unexpected fields. */
-function normalizeIntelligence(entry) {
+function normalizeIntelligence(entry: Intelligence) {
 	return {
 		id: entry.id,
 		name: entry.name,
@@ -147,27 +129,27 @@ const DEEPSCOPE_FIELDS = new Set([...SHARED, 'categories']);
 const INTELLIGENCE_FIELDS = new Set([...SHARED, 'category', 'tags']);
 
 /** Retain values present only on the left, preserving their source order in the report. */
-function setDiff(a, b) {
+function setDiff(a: string[], b: string[]) {
 	const right = new Set(b);
 	return a.filter((value) => !right.has(value));
 }
 
 /** Count how many entries carry each top-level field so schema coverage differences remain visible. */
-function fieldCounts(entries) {
-	const counts = {};
+function fieldCounts(entries: object[]) {
+	const counts: Record<string, number> = {};
 	for (const entry of entries) for (const key of Object.keys(entry)) counts[key] = (counts[key] ?? 0) + 1;
 	return counts;
 }
 
 /** Find technology identities supplied by multiple category fragments and retain their owning folders. */
-function duplicateIds(fragments) {
-	const byId = new Map();
+function duplicateIds(fragments: Fragment[]) {
+	const byId = new Map<string, string[]>();
 	for (const { folder, entry } of fragments) byId.set(entry.id, [...(byId.get(entry.id) ?? []), folder]);
 	return [...byId].filter(([, folders]) => folders.length > 1);
 }
 
 /** Normalize display names to lowercase alphanumeric keys for the report's name comparison. */
-const nameKey = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 const [deepscope, intelligence] = await Promise.all([loadDeepScope(resolve(args.deepscope)), loadIntelligence(resolve(args.intelligence))]);
 const ds = new Map(deepscope.merged.map((entry) => [entry.id, normalizeDeepScope(entry)]));
@@ -194,20 +176,20 @@ for (const source of added) {
 const projectedSources = new Set(projected.map(({ source }) => source));
 
 // Renames: an added and a removed id with the same normalized name or website.
-const removedByName = new Map(removed.map((id) => [nameKey(ds.get(id).name), id]));
-const removedByWebsite = new Map(removed.filter((id) => ds.get(id).website).map((id) => [ds.get(id).website.replace(/\/$/, ''), id]));
+const removedByName = new Map(removed.map((id) => [nameKey(ds.get(id)!.name), id]));
+const removedByWebsite = new Map(removed.filter((id) => ds.get(id)!.website).map((id) => [ds.get(id)!.website.replace(/\/$/, ''), id]));
 const renamed = [];
 for (const id of added) {
-	const entry = intel.get(id);
+	const entry = intel.get(id)!;
 	const from = removedByName.get(nameKey(entry.name)) ?? removedByWebsite.get(entry.website?.replace(/\/$/, ''));
 	if (from) renamed.push({ from, to: id, name: entry.name, by: removedByName.get(nameKey(entry.name)) ? 'name' : 'website' });
 }
 
-const changed = [];
+const changed: Change[] = [];
 for (const [id, left] of ds) {
 	const right = intel.get(id);
 	if (!right) continue;
-	const change = { id };
+	const change: Change = { id };
 	const leftRules = new Set(left.rules.map((rule) => rule));
 	const rightRules = new Set(right.rules.map((rule) => rule));
 	const rulesAdded = [...rightRules].filter((rule) => !leftRules.has(rule));
@@ -221,14 +203,14 @@ for (const [id, left] of ds) {
 	const catPlus = setDiff(right.categories, left.categories);
 	const catMinus = setDiff(left.categories, right.categories);
 	if (catPlus.length || catMinus.length) change.categories = { added: catPlus, removed: catMinus };
-	for (const field of ['name', 'website', 'description', 'icon', 'cpe', 'metadata', 'versioning']) {
+	for (const field of ['name', 'website', 'description', 'icon', 'cpe', 'metadata', 'versioning'] as const) {
 		if ((left[field] ?? null) !== (right[field] ?? null)) change[field] = { from: left[field] ?? null, to: right[field] ?? null };
 	}
 	if (Object.keys(change).length > 1) changed.push(change);
 }
 
 /** Count changed entries that satisfy one report condition without recomputing catalog differences. */
-const count = (predicate) => changed.filter(predicate).length;
+const count = (predicate: (change: Change) => unknown) => changed.filter(predicate).length;
 const summary = {
 	deepscope: { fragments: deepscope.fragments.length, technologies: ds.size, rules: [...ds.values()].reduce((n, t) => n + t.rules.length, 0), duplicateIds: duplicateIds(deepscope.fragments).length },
 	intelligence: { fragments: intelligence.fragments.length, technologies: intel.size, rules: [...intel.values()].reduce((n, t) => n + t.rules.length, 0), duplicateIds: duplicateIds(intelligence.fragments).length },
@@ -258,39 +240,39 @@ const schema = {
 	intelligenceBroadCategories: Object.fromEntries([...intel.values()].reduce((m, t) => m.set(t.broadCategory, (m.get(t.broadCategory) ?? 0) + 1), new Map())),
 	intelligenceProfileKeys: fieldCounts(intelligence.merged.map((t) => t.profile ?? {})),
 	deepscopeComponentKeys: fieldCounts(deepscope.merged.map((t) => t.component ?? {})),
-	intelligenceTagsNotDeepscopeCategories: [...new Set([...intel.values()].flatMap((t) => t.categories))].filter((tag) => !new Set([...ds.values()].flatMap((t) => t.categories)).has(tag)),
+	intelligenceTagsNotDeepscopeCategories: [...new Set([...intel.values()].flatMap((t) => t.categories))].filter((tag) => !new Set<string>([...ds.values()].flatMap((t) => t.categories)).has(tag)),
 	intelligenceTargetObjects: [...intel.values()].filter((t) => RELATION_FIELDS.some((f) => t[f].some((v) => v.includes('@')))).map((t) => t.id),
 };
 
 /** Render a bounded inline list and report omitted items explicitly; an empty list is shown as none. */
-const list = (values, limit = Infinity) => {
+const list = (values: string[], limit = Infinity) => {
 	const shown = values.slice(0, limit).map((v) => `\`${v}\``).join(', ');
 	return values.length > limit ? `${shown}, ... (${values.length - limit} more)` : shown || '(none)';
 };
 
 const lines = [];
 lines.push('# DeepScope vs Intelligence registry diff', '');
-lines.push('Generated by `tools/registry/intelligence-diff.mjs`. Rules compare by structure (kind, selector/key/property, patterns, confidence, version); rule ids and descriptions are ignored.', '');
+lines.push('Generated by `tools/registry/intelligence-diff.ts`. Rules compare by structure (kind, selector/key/property, patterns, confidence, version); rule ids and descriptions are ignored.', '');
 lines.push('## Summary', '', '```json', JSON.stringify(summary, null, 2), '```', '');
 lines.push('## Schema differences', '', '```json', JSON.stringify(schema, null, 2), '```', '');
 lines.push(`## Intelligence-only IDs (${added.length})`, '');
 lines.push('These are exact source IDs. An existing DeepScope identity may already cover the same technology.', '');
-for (const id of added) { const t = intel.get(id); lines.push(`- \`${id}\` ${t.name} [${t.categories.join(', ')}] ${t.rules.length} rules${t.implies.length ? `, implies ${list(t.implies)}` : ''}`); }
+for (const id of added) { const t = intel.get(id)!; lines.push(`- \`${id}\` ${t.name} [${t.categories.join(', ')}] ${t.rules.length} rules${t.implies.length ? `, implies ${list(t.implies)}` : ''}`); }
 lines.push('', `## Existing DeepScope identities (${projected.length})`, '');
 for (const { source, canonical } of projected) lines.push(`- \`${source}\` is represented by \`${canonical}\` in DeepScope.`);
 const unknown = added.filter((id) => !projectedSources.has(id));
 lines.push('', `## Intelligence-only IDs without a recorded DeepScope identity (${unknown.length})`, '');
 if (unknown.length) lines.push(list(unknown));
 lines.push('', `## Removed in Intelligence (${removed.length})`, '');
-for (const id of removed) { const t = ds.get(id); lines.push(`- \`${id}\` ${t.name} [${t.categories.join(', ')}] ${t.rules.length} rules`); }
+for (const id of removed) { const t = ds.get(id)!; lines.push(`- \`${id}\` ${t.name} [${t.categories.join(', ')}] ${t.rules.length} rules`); }
 lines.push('', `## Rename candidates (${renamed.length})`, '');
 for (const r of renamed) lines.push(`- \`${r.from}\` -> \`${r.to}\` (${r.name}, matched by ${r.by})`);
 lines.push('', `## Changed technologies (${changed.length})`, '');
 for (const c of changed) {
 	lines.push(`### \`${c.id}\``);
-	for (const field of ['name', 'website', 'description', 'icon', 'cpe', 'metadata', 'versioning']) if (c[field]) lines.push(`- ${field}: ${JSON.stringify(c[field].from)} -> ${JSON.stringify(c[field].to)}`);
+	for (const field of ['name', 'website', 'description', 'icon', 'cpe', 'metadata', 'versioning'] as const) if (c[field]) lines.push(`- ${field}: ${JSON.stringify(c[field].from)} -> ${JSON.stringify(c[field].to)}`);
 	if (c.categories) lines.push(`- categories: +${list(c.categories.added)} -${list(c.categories.removed)}`);
-	for (const field of RELATION_FIELDS) if (c[field]) lines.push(`- ${field}: +${list(c[field].added)} -${list(c[field].removed)}`);
+	for (const field of RELATION_FIELDS) if (c[field]) lines.push(`- ${field}: +${list(c[field]!.added)} -${list(c[field]!.removed)}`);
 	if (c.rules) {
 		for (const rule of c.rules.removed) lines.push(`- rule -: \`${rule}\``);
 		for (const rule of c.rules.added) lines.push(`- rule +: \`${rule}\``);
