@@ -1,19 +1,24 @@
+import type { Detail, RecordResult } from '../types.ts';
+import type { Failure, Info, Step, Journal, Summary } from './types.ts';
+import type * as schedule from './schedule.ts';
+import type * as models from './model.ts';
+
 /**
  * Retain one run's timeline and evidence. Model and observation owners append
  * facts here; only publish emits the existing harness result contract.
  */
-export function create(plan) {
+export function create(plan: ReturnType<typeof schedule.plan>) {
 	const startedAt = Date.now();
 	/** Express actions, observations and failures on one elapsed-ms timeline. */
 	const now = () => Date.now() - startedAt;
-	const failures = [];
-	const info = { actionErrors: {}, counts: {}, disrupted: {}, lateMissing: [], privateResults: [], idle: [], memory: [] };
-	const log = [];
-	const journal = new Map(); // Persisted diagnostic key -> record from this run.
+	const failures: Failure[] = [];
+	const info: Info = { actionErrors: {}, counts: {}, disrupted: {}, lateMissing: [], privateResults: [], idle: [], memory: [] };
+	const log: Step[] = [];
+	const journal = new Map<string, Journal>(); // Persisted diagnostic key -> record from this run.
 	let actionCount = 0;
 
 	/** Assign an ordered action number and elapsed time while updating per-action counts for replay evidence. */
-	function step(action, detail = {}) {
+	function step(action: string, detail: Detail = {}) {
 		const entry = { n: actionCount++, t: now(), action, ...detail };
 		log.push(entry);
 		info.counts[action] = (info.counts[action] ?? 0) + 1;
@@ -21,19 +26,19 @@ export function create(plan) {
 	}
 
 	/** Retain the most recent actions involving a tab as context for an invariant failure. */
-	function stepsFor(tabId, limit = 14) {
+	function stepsFor(tabId: number, limit = 14) {
 		return log.filter((e) => e.tabId === tabId || e.tabIds?.includes(tabId)).slice(-limit);
 	}
 
 	/** Record the failed invariant with seed, elapsed time and relevant tab actions before printing a bounded summary. */
-	function fail(invariant, detail) {
+	function fail(invariant: string, detail: Detail) {
 		const entry = { invariant, seed: plan.seed, t: now(), ...detail, ...(detail.tabId !== undefined ? { steps: stepsFor(detail.tabId) } : {}) };
 		failures.push(entry);
 		console.log(`  stress FAIL ${invariant} t=${entry.t} ${JSON.stringify(detail).slice(0, 300)}`);
 	}
 
 	/** Attach diagnostic evidence and emit the invariant and summary records. */
-	function publish(record, model, summary) {
+	function publish(record: RecordResult, model: ReturnType<typeof models.create>, summary: Summary) {
 		const { tabs, privateTabIds } = model;
 		const nextTab = model.tabsOpened;
 		const nextWindow = model.windowsOpened;

@@ -1,6 +1,13 @@
+import type * as models from './model.ts';
+import type * as documents from './pages.ts';
+import type * as reports from './report.ts';
+import type * as samples from './observations.ts';
+import type * as mutations from './actions.ts';
+import type * as schedule from './schedule.ts';
+import type { Leftovers, Summary } from './types.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { badgeText } from './observations.mjs';
+import { badgeText } from './observations.ts';
 
 // Journal events that are not failures in a run that closes and replaces
 // documents on purpose (the scheduler cancels work for documents that left).
@@ -15,7 +22,7 @@ const WORK_EVENT = /^(dom-scan|content-runtime-inject|matcher-partition|matcher-
  * grace periods and memory samples retain their separate deadlines and oracles.
  * The report owner receives these measurements after every check has finished.
  */
-export async function settle(hostAccess, model, pages, report, observations, actions, random, memoryStart) {
+export async function settle(hostAccess: boolean | undefined, model: ReturnType<typeof models.create>, pages: ReturnType<typeof documents.create>, report: ReturnType<typeof reports.create>, observations: ReturnType<typeof samples.create>, actions: ReturnType<typeof mutations.create>, random: ReturnType<typeof schedule.random>, memoryStart?: number): Promise<Summary> {
 	const { tabs, windows, closedTabIds, touchedAt, privateTabIds, tabLabels } = model;
 	const { expectation } = pages;
 	const { startedAt, now, info, failures, journal, step, fail } = report;
@@ -37,7 +44,7 @@ export async function settle(hostAccess, model, pages, report, observations, act
 	const visitOrder = scanning ? tabLabels((t) => !t.private) : [];
 	for (let i = visitOrder.length - 1; i > 0; i--) {
 		const j = int(i + 1);
-		[visitOrder[i], visitOrder[j]] = [visitOrder[j], visitOrder[i]];
+		[visitOrder[i], visitOrder[j]] = [visitOrder[j]!, visitOrder[i]!];
 	}
 	const finalTabs = [];
 	for (const label of visitOrder) {
@@ -102,7 +109,7 @@ export async function settle(hostAccess, model, pages, report, observations, act
 
 	// Invariant 3 and 4: work drains, nothing remains for closed tabs, nothing private persisted.
 	const openIds = new Set(sweep.map((t) => t.id));
-	let leftovers;
+	let leftovers!: Leftovers;
 	const drainStart = Date.now();
 	while (Date.now() - drainStart < 60_000) {
 		leftovers = await readLeftovers();
@@ -116,7 +123,7 @@ export async function settle(hostAccess, model, pages, report, observations, act
 	for (const key of leftovers.sessionKeys) {
 		const tabId = Number(/^rd:(?:session-index|session|content-session):(\d+)/.exec(key)?.[1]);
 		if (privateIds.has(tabId)) fail('inv6-private-not-persisted', { phase: 'final', tabId, key });
-		else if (!openIds.has(tabId)) fail('inv3-closed-tab-cleanup', { phase: 'final', tabId, key, closedAt: closedTabIds.has(tabId) ? closedTabIds.get(tabId) - startedAt : 'not closed by harness' });
+		else if (!openIds.has(tabId)) fail('inv3-closed-tab-cleanup', { phase: 'final', tabId, key, closedAt: closedTabIds.has(tabId) ? closedTabIds.get(tabId)! - startedAt : 'not closed by harness' });
 	}
 	for (const job of leftovers.activeJobs) fail('inv4-stuck-work', { phase: 'final', kind: 'matcher-job-record', tabId: job.tabId, job, drainMs });
 	for (const work of leftovers.work) fail(openIds.has(work.tabId) ? 'inv4-stuck-work' : 'inv3-closed-tab-cleanup', { phase: 'final', kind: 'scheduler-work', tabId: work.tabId, work, drainMs });
@@ -126,7 +133,7 @@ export async function settle(hostAccess, model, pages, report, observations, act
 	// Invariant 3 (work for closed tabs) and 4 (errors) from the journal.
 	const graceMs = 8_000;
 	for (const record of journal.values()) {
-		const closedAt = closedTabIds.get(record.tabId);
+		const closedAt = record.tabId === undefined ? undefined : closedTabIds.get(record.tabId);
 		if (closedAt && record.t > closedAt + graceMs && WORK_EVENT.test(record.event ?? record.message ?? '')) {
 			fail('inv3-work-after-close', { phase: 'journal', tabId: record.tabId, event: record.event ?? record.message, afterCloseMs: record.t - closedAt });
 		}
@@ -137,7 +144,7 @@ export async function settle(hostAccess, model, pages, report, observations, act
 			|| record.code === 'CONTENT_SCRIPT_UNAVAILABLE';
 		if (!isProblem) continue;
 		if (EXPECTED.test(record.errorMessage ?? '') || EXPECTED.test(record.event ?? '') || EXPECTED.test(record.reason ?? '')) continue;
-		const touches = touchedAt.get(record.tabId) ?? [];
+		const touches = record.tabId === undefined ? [] : touchedAt.get(record.tabId) ?? [];
 		const disrupted = (closedAt && record.t >= closedAt - 1000) || touches.some((t) => record.t >= t - 1000 && record.t <= t + graceMs);
 		const name = `${record.surface}:${record.level}:${record.event ?? record.message}${record.code ? ':' + record.code : ''}`;
 		if (disrupted && record.level !== 'error' && record.level !== 'fatal') {
@@ -153,7 +160,7 @@ export async function settle(hostAccess, model, pages, report, observations, act
 	await delay(30_000);
 	const memorySettled2 = await sampleMemory('settled-2');
 	const peak = Math.max(0, ...info.memory.map((m) => m.residentMiB ?? 0));
-	if (memoryStart !== undefined && memorySettled2 !== undefined) {
+	if (memoryStart !== undefined && memorySettled1 !== undefined && memorySettled2 !== undefined) {
 		const ceiling = Math.max(memoryStart * 3, memoryStart + 400);
 		const drift = memorySettled2 - memorySettled1;
 		if (memorySettled2 > ceiling) fail('inv5-memory', { phase: 'settle', startMiB: memoryStart, peakMiB: peak, settledMiB: memorySettled2, ceilingMiB: ceiling });

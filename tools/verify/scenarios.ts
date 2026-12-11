@@ -2,7 +2,7 @@ import type { Context } from './types.ts';
 import type { Session } from './webdriver/session.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHarness, problems, summarize, waitFor } from './harness.ts';
-import * as stress from './stress/index.mjs';
+import * as stress from './stress/index.ts';
 import { verify as verifyPermissions } from './scenarios/permissions.ts';
 export { asyncScript, createHarness } from './harness.ts';
 

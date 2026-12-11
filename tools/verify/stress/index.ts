@@ -1,12 +1,14 @@
+import type { Context, Tab } from '../types.ts';
+import type { createHarness } from '../scenarios.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import * as schedule from './schedule.ts';
-import * as models from './model.mjs';
-import * as documents from './pages.mjs';
-import * as reports from './report.mjs';
-import * as mutations from './actions.mjs';
-import * as samples from './observations.mjs';
-import * as checks from './checks.mjs';
+import * as models from './model.ts';
+import * as documents from './pages.ts';
+import * as reports from './report.ts';
+import * as mutations from './actions.ts';
+import * as samples from './observations.ts';
+import * as checks from './checks.ts';
 
 /**
  * Exercise heavy tab/window use and emit the existing stress result records.
@@ -17,7 +19,7 @@ import * as checks from './checks.mjs';
  * The caller owns the browser session and its cleanup. Optional hooks provide
  * sidebar/restore actions, private-window support, background state and memory.
  */
-export async function verify(harness, context) {
+export async function verify(harness: ReturnType<typeof createHarness>, context: Context) {
 	const { ext, record } = harness;
 	const { origin, hooks } = context;
 	const plan = schedule.plan(context.stress);
@@ -34,7 +36,7 @@ export async function verify(harness, context) {
 	const memoryStart = await observations.sampleMemory('start');
 
 	// Seed windows and tabs.
-	const existing = await actions.call('seed', `async (controlWindowId) => (await browser.tabs.query({})).filter((t) => t.windowId !== controlWindowId && /^https?:/.test(t.url || '')).map((t) => ({ id: t.id, windowId: t.windowId, incognito: t.incognito, pinned: t.pinned, url: t.url }))`, control.windowId) ?? [];
+	const existing: Tab[] = await actions.call('seed', `async (controlWindowId) => (await browser.tabs.query({})).filter((t) => t.windowId !== controlWindowId && /^https?:/.test(t.url || '')).map((t) => ({ id: t.id, windowId: t.windowId, incognito: t.incognito, pinned: t.pinned, url: t.url }))`, control.windowId) ?? [];
 	// Safari keeps windows from earlier automation sessions; close what this run did not open.
 	const foreign = existing.filter((t) => !pages.isOurs(t.url));
 	if (foreign.length) {
@@ -73,7 +75,7 @@ export async function verify(harness, context) {
 		if (Date.now() - lastCheck > 5_000) { await observations.continuousCheck(); lastCheck = Date.now(); }
 		if (Date.now() - lastJournal > 5_000) { await observations.pollJournal(); lastJournal = Date.now(); }
 		if (Date.now() - lastMemory > 60_000) { await observations.sampleMemory('during'); lastMemory = Date.now(); }
-		if (idleAt.length && report.now() >= idleAt[0]) {
+		if (idleAt.length && report.now() >= idleAt[0]!) {
 			idleAt.shift();
 			await observations.pollJournal();
 			// Leave the extension alone long enough for the background to unload.
