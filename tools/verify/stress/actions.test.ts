@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as actions from './actions.mjs';
-import * as models from './model.mjs';
-import * as pages from './pages.mjs';
-import * as reports from './report.mjs';
+import * as actions from './actions.ts';
+import * as models from './model.ts';
+import * as pages from './pages.ts';
+import * as reports from './report.ts';
 import * as schedule from './schedule.ts';
 
 // Advance only harness waits. The adapter below does not execute browser code;

@@ -1,3 +1,4 @@
+import type * as schedule from './schedule.ts';
 import { STRESS_FIXTURES, STRESS_MARKERS } from '../fixtures.ts';
 
 /** Marker permitted only after the harness rewrites a document's contents. */
@@ -11,7 +12,7 @@ const REAL_SITES = ['https://example.com/', 'https://wordpress.org/', 'https://r
  * Own URL selection and document expectations for one run. Fixture navigation
  * and pushState share a counter so the recorded seed retains its URL sequence.
  */
-export function create(origin, plan, random) {
+export function create(origin: string, plan: ReturnType<typeof schedule.plan>, random: ReturnType<typeof schedule.random>) {
 	const { rnd, int, chance, pick } = random;
 	let urlCounter = 0;
 
@@ -22,7 +23,7 @@ export function create(origin, plan, random) {
 		let r = rnd() * weights.reduce((a, b) => a + b, 0);
 		let path = paths.at(-1);
 		for (let i = 0; i < paths.length; i++) {
-			r -= weights[i];
+			r -= weights[i]!;
 			if (r <= 0) { path = paths[i]; break; }
 		}
 		const s = `s=${urlCounter++}`;
@@ -37,16 +38,16 @@ export function create(origin, plan, random) {
 	/** Use local fixtures by default and visit sampled real sites only when the stress plan explicitly enables them. */
 	function randomUrl() {
 		if (plan.real && chance(plan.quick ? 0.08 : 0.15)) {
-			const site = pick(REAL_SITES);
+			const site = pick(REAL_SITES)!;
 			return `${site}${site.includes('?') ? '&' : '?'}ds=${urlCounter++}`;
 		}
 		return fixtureUrl();
 	}
 
 	/** A page this run opened: the current fixture server or a real site, not a leftover from an earlier session. */
-	function isOurs(url) {
+	function isOurs(url: string | undefined) {
 		try {
-			const parsed = new URL(url);
+			const parsed = new URL(url ?? '');
 			if (parsed.origin === origin) return true;
 			return /^https:$/.test(parsed.protocol) && REAL_SITES.some((site) => new URL(site).origin === parsed.origin);
 		} catch {
@@ -55,9 +56,9 @@ export function create(origin, plan, random) {
 	}
 
 	/** What a document at `url` may and must show. */
-	function expectation(url, extras = []) {
+	function expectation(url: string | undefined, extras: string[] = []) {
 		let parsed;
-		try { parsed = new URL(url); } catch { return undefined; }
+		try { parsed = new URL(url ?? ''); } catch { return undefined; }
 		if (!/^https?:$/.test(parsed.protocol)) return undefined;
 		if (/^(127\.0\.0\.1|localhost)$/.test(parsed.hostname) && parsed.origin !== origin) return undefined;
 		if (parsed.origin !== origin) return { real: true, must: [], late: [], forbidden: REAL_FORBIDDEN.filter((n) => !extras.includes(n)) };

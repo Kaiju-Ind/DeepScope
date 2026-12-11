@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as models from './model.mjs';
-import * as observations from './observations.mjs';
-import * as pages from './pages.mjs';
-import * as reports from './report.mjs';
+import * as models from './model.ts';
+import * as observations from './observations.ts';
+import * as pages from './pages.ts';
+import * as reports from './report.ts';
 import * as schedule from './schedule.ts';
 
 afterEach(() => vi.restoreAllMocks());

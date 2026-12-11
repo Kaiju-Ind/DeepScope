@@ -1,5 +1,11 @@
+import type { Extension, Hooks } from '../types.ts';
+import type { ObservedTab, ModelTab, Leftovers } from './types.ts';
+import type * as models from './model.ts';
+import type * as documents from './pages.ts';
+import type * as reports from './report.ts';
+
 /** Derive the expected badge contract: empty for no findings and a capped label above 99 findings. */
-export function badgeText(count) {
+export function badgeText(count: number) {
 	return count <= 0 ? '' : count > 99 ? '99+' : String(count);
 }
 
@@ -8,14 +14,14 @@ export function badgeText(count) {
  * belong to this sampler; model touches keep active churn out of settled checks.
  * Serialized scripts run inside the extension and keep its real storage keys.
  */
-export function create(ext, control, model, pages, report, hooks) {
+export function create(ext: Extension, control: { windowId: number }, model: ReturnType<typeof models.create>, pages: ReturnType<typeof documents.create>, report: ReturnType<typeof reports.create>, hooks: Hooks) {
 	const { tabs, touchedAt, privateTabIds } = model;
 	const { expectation } = pages;
 	const { startedAt, now, info, journal, fail } = report;
-	const pending = new Map(); // Invariant kind and tab ID -> unconfirmed sample.
+	const pending = new Map<string, { at: number; url?: string; detail: object; reported?: boolean }>(); // Invariant kind and tab ID -> unconfirmed sample.
 
 	/** Every open tab with its badge and the stored snapshots for it, read in one round trip. */
-	function readWorld() {
+	function readWorld(): Promise<ObservedTab[]> {
 		return ext(`async (controlWindowId) => {
 			const tabs = await browser.tabs.query({});
 			const out = [];
@@ -42,13 +48,13 @@ export function create(ext, control, model, pages, report, hooks) {
 	}
 
 	/** The newest top-frame snapshot that describes the tab's current URL. */
-	function currentSnapshot(tab) {
+	function currentSnapshot(tab: ObservedTab) {
 		return tab.snaps.find((s) => s.frameId === 0 && s.url === tab.url);
 	}
 
 	/** Check current-document markers and badge consistency only where the fixture defines an expectation. */
-	function evaluateTab(tab, model) {
-		const problemsFound = [];
+	function evaluateTab(tab: ObservedTab, model?: ModelTab) {
+		const problemsFound: Array<{ kind: string; invariant: string; detail: object }> = [];
 		const expect = expectation(tab.url, model?.extras ?? []);
 		if (!expect) return problemsFound;
 		const current = currentSnapshot(tab);
@@ -100,7 +106,7 @@ export function create(ext, control, model, pages, report, hooks) {
 	}
 
 	/** Record optional browser-provided memory observations, retaining sampling errors without inventing a measurement. */
-	async function sampleMemory(label) {
+	async function sampleMemory(label: string) {
 		const memory = await hooks.memory?.().catch((error) => ({ error: String(error) }));
 		if (memory === undefined) return undefined;
 		const residentMiB = Array.isArray(memory) ? memory.reduce((sum, p) => sum + (p.residentMiB ?? 0), 0) : undefined;
@@ -109,7 +115,7 @@ export function create(ext, control, model, pages, report, hooks) {
 	}
 
 	/** Storage and IndexedDB state that should be empty or only describe open tabs. */
-	function readLeftovers() {
+	function readLeftovers(): Promise<Leftovers> {
 		return ext(`async (privateIds) => {
 			const all = await readStorage();
 			const sessionKeys = Object.keys(all).filter((k) => /^rd:(session-index|session|content-session):/.test(k));
