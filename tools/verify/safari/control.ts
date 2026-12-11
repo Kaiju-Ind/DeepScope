@@ -1,17 +1,17 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebDriverError } from '../webdriver/protocol.ts';
 
-function safariOrigin(url) {
+function safariOrigin(url: URL | null) {
 	if (url?.protocol !== 'safari-web-extension:' || !url.host || url.port || url.username || url.password) return undefined;
 	// URL.origin is "null" for this scheme. URL.host retains Safari's installation authority.
 	return `${url.protocol}//${url.host}`;
 }
 
 /** Accept the extension authority supplied by the operator, with an optional trailing slash. */
-export function parseSafariBase(input) {
+export function parseSafariBase(input: string) {
 	const url = URL.parse(input);
 	const base = safariOrigin(url);
-	if (!base || !['', '/'].includes(url.pathname) || url.search || url.hash) {
+	if (!url || !base || !['', '/'].includes(url.pathname) || url.search || url.hash) {
 		throw new Error('Safari extension base URL must have the form safari-web-extension://<installation-id>.');
 	}
 	return base;
@@ -22,10 +22,10 @@ export function parseSafariBase(input) {
  * @param {string | undefined} input
  * @param {{ probeId: string } | { manualBase: string }} expected
  */
-export function safariControlBase(input, expected) {
+export function safariControlBase(input: string | undefined, expected: { probeId: string } | { manualBase: string }) {
 	const url = URL.parse(input ?? '');
 	const base = safariOrigin(url);
-	if (!base || url.pathname !== '/options.html') return undefined;
+	if (!url || !base || url.pathname !== '/options.html') return undefined;
 	if ('manualBase' in expected ? base === expected.manualBase : url.searchParams.get('verify-probe') === expected.probeId) return base;
 	return undefined;
 }
@@ -37,9 +37,9 @@ export function safariControlBase(input, expected) {
  * @param {(url: string | undefined) => T} identify
  * @param {{ exclude?: Set<string>, attempts?: number, interval?: number, wake?: (attempt: number) => Promise<void>, signal?: AbortSignal }} [options]
  */
-export async function findSafariPage(session, identify, {
+export async function findSafariPage<T>(session: { handles(): Promise<string[]>; switchTo(handle: string): Promise<unknown>; url(): Promise<string | undefined> }, identify: (url: string | undefined) => T, {
 	exclude = new Set(), attempts = 1, interval = 250, wake = undefined, signal = undefined,
-} = {}) {
+}: { exclude?: Set<string>; attempts?: number; interval?: number; wake?: (attempt: number) => Promise<void>; signal?: AbortSignal } = {}) {
 	for (let attempt = 0; attempt < attempts; attempt++) {
 		for (const handle of await session.handles()) {
 			if (exclude.has(handle)) continue;

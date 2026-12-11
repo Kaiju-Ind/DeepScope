@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { probeRegistryWorker, probeStorageLimit } from './diagnostics.mjs';
+import { probeRegistryWorker, probeStorageLimit } from './diagnostics.ts';
 
 afterEach(() => {
 	vi.unstubAllGlobals();

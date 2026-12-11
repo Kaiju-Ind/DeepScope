@@ -13,6 +13,8 @@ import { startFixtureServer } from './fixtures.ts';
 import { watchInterrupts } from './interrupts.ts';
 import { asyncScript, createHarness, runScenarios } from './scenarios.ts';
 import { startDriver } from './webdriver/driver.ts';
+import type { Tab, Result, Detail } from './types.ts';
+import * as failures from './errors.ts';
 import { Session } from './webdriver/session.ts';
 
 const { values: options } = parseArgs({
@@ -47,42 +49,42 @@ if (!existsSync(join(extensionDir, 'manifest.json'))) throw new Error(`No build 
 execFileSync('zip', ['-qr', xpi, '.'], { cwd: extensionDir });
 
 // Retain each acquired owner immediately so a later setup failure reaches cleanup.
-let fixtures;
-let driver;
-let session;
-let origin;
-let controlHandle;
-let mainHandle;
+let fixtures: Awaited<ReturnType<typeof startFixtureServer>> | undefined;
+let driver: Awaited<ReturnType<typeof startDriver>> | undefined;
+let session: Session | undefined;
+let origin: string;
+let controlHandle: string | undefined;
+let mainHandle: string;
 
 /** Run `body` (an async function source) inside the extension's control page. */
-async function ext(body, ...args) {
-	await session.switchTo(controlHandle);
-	const value = await session.execAsync(asyncScript(body), args);
+async function ext(body: string, ...args: unknown[]) {
+	await session!.switchTo(controlHandle!);
+	const value = await session!.execAsync(asyncScript(body), args);
 	if (!value.ok) throw new Error(`extension script failed: ${value.e}`);
 	return value.v;
 }
 
 /** Run privileged Firefox inspection and always restore content context, propagating an explicit script failure to the harness. */
-async function chrome(body, ...args) {
-	await session.cmd('POST', '/moz/context', { context: 'chrome' });
+async function chrome(body: string, ...args: unknown[]) {
+	await session!.cmd('POST', '/moz/context', { context: 'chrome' });
 	try {
-		const value = await session.execAsync(asyncScript(body), args);
+		const value = await session!.execAsync(asyncScript(body), args);
 		if (!value.ok) throw new Error(`chrome script failed: ${value.e}`);
 		return value.v;
 	} finally {
-		await session.cmd('POST', '/moz/context', { context: 'content' });
+		await session!.cmd('POST', '/moz/context', { context: 'content' });
 	}
 }
 
 /** Open an extension URL in a new tab of the most recent window. WebDriver refuses moz-extension navigation. */
-async function openExtensionTab(path) {
-	const before = await session.handles();
+async function openExtensionTab(path: string) {
+	const before = await session!.handles();
 	await chrome(`async (url) => {
 		const win = Services.wm.getMostRecentWindow('navigator:browser');
 		win.gBrowser.selectedTab = win.gBrowser.addTab(url, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
 	}`, `${EXT}/${path}`);
 	for (let i = 0; i < 50; i++) {
-		const handle = (await session.handles()).find((h) => !before.includes(h));
+		const handle = (await session!.handles()).find((h) => !before.includes(h));
 		if (handle) return handle;
 		await delay(100);
 	}
@@ -91,8 +93,8 @@ async function openExtensionTab(path) {
 
 /** Reopen the control page if Firefox closed it (add-on reload closes extension tabs). */
 async function ensureControl() {
-	const handles = await session.handles();
-	if (handles.includes(controlHandle)) return;
+	const handles = await session!.handles();
+	if (handles.includes(controlHandle!)) return;
 	await openControlWindow();
 }
 
@@ -101,9 +103,9 @@ async function ensureControl() {
  * switches to, so a control tab beside the target would steal activation.
  */
 async function openControlWindow() {
-	const handles = await session.handles();
-	await session.switchTo(handles.includes(mainHandle) ? mainHandle : handles[0]);
-	await session.switchTo(await session.newWindow('window'));
+	const handles = await session!.handles();
+	await session!.switchTo(handles.includes(mainHandle) ? mainHandle : handles[0]!);
+	await session!.switchTo(await session!.newWindow('window'));
 	controlHandle = await openExtensionTab('options.html');
 	await delay(1000);
 }
@@ -118,7 +120,7 @@ function backgroundState() {
 }
 
 /** Toggle DeepScope's sidebar in the `index`-th browser window (WebDriver cannot click the toolbar). */
-function toggleSidebar(index) {
+function toggleSidebar(index: number) {
 	return chrome(`async (index, id) => {
 		const wins = [...Services.wm.getEnumerator('navigator:browser')];
 		const win = wins[index % wins.length];
@@ -150,7 +152,7 @@ const harness = createHarness(ext);
 const { results, record } = harness;
 // `stress` runs for minutes, so it runs only when named.
 const selectedScenarios = options.only ? options.only.split(',') : undefined;
-const want = (name) => (selectedScenarios ? selectedScenarios.includes(name) : name !== 'stress');
+const want = (name: string) => (selectedScenarios ? selectedScenarios.includes(name) : name !== 'stress');
 const stressOptions = {
 	seed: options.seed,
 	minutes: options.minutes,
@@ -186,21 +188,21 @@ try {
 			},
 		},
 	}, { signal: interruption.signal });
-	await session.setTimeouts({ script: 180_000 });
-	mainHandle = await session.handle();
+	await session!.setTimeouts({ script: 180_000 });
+	mainHandle = await session!.handle();
 
 	// Tabs open before the add-on is installed. The content script is runtime
 	// injected, so nothing is in those pages until the background injects it.
-	await session.navigate(`${origin}/wp.html`);
-	const preHandle = await session.newWindow('tab');
-	await session.switchTo(preHandle);
+	await session!.navigate(`${origin}/wp.html`);
+	const preHandle = await session!.newWindow('tab');
+	await session!.switchTo(preHandle);
 	// Both pre-install tabs are controlled fixtures, so local scenarios do not
 	// depend on an external site's availability or certificate chain.
-	await session.navigate(`${origin}/spa.html`);
-	await session.switchTo(mainHandle);
+	await session!.navigate(`${origin}/spa.html`);
+	await session!.switchTo(mainHandle);
 
 	const installedAt = Date.now();
-	await session.cmd('POST', '/moz/addon/install', { addon: readFileSync(xpi).toString('base64'), temporary: true, allowPrivateBrowsing: true });
+	await session!.cmd('POST', '/moz/addon/install', { addon: readFileSync(xpi).toString('base64'), temporary: true, allowPrivateBrowsing: true });
 	await delay(1500);
 	await openControlWindow();
 
@@ -211,7 +213,7 @@ try {
 		autoScan: (await browser.storage.local.get('kaiju-deepscope.settings.auto-scan-enabled.v1')),
 	})`);
 	console.log('permissions', JSON.stringify(permissions));
-	const tabs = await ext(`async () => (await browser.tabs.query({})).map((t) => ({ id: t.id, url: t.url, active: t.active, windowId: t.windowId }))`);
+	const tabs: Tab[] = await ext(`async () => (await browser.tabs.query({})).map((t) => ({ id: t.id, url: t.url, active: t.active, windowId: t.windowId }))`);
 
 	await runScenarios(session, harness, {
 		origin,
@@ -235,7 +237,7 @@ try {
 			/** Exercise an in-place temporary add-on upgrade, then reopen the control surface that the upgrade may close. */
 			async reinstall() {
 				// Upgrade in place (what `web-ext run` reload and an AMO update do).
-				await session.cmd('POST', '/moz/addon/install', { addon: readFileSync(xpi).toString('base64'), temporary: true, allowPrivateBrowsing: true });
+				await session!.cmd('POST', '/moz/addon/install', { addon: readFileSync(xpi).toString('base64'), temporary: true, allowPrivateBrowsing: true });
 				await delay(2000);
 				// The upgrade closes extension tabs (and so the control window),
 				// sometimes after this point; reopen in a fresh window.
@@ -247,7 +249,7 @@ try {
 		},
 	});
 } catch (error) {
-	record('driver', false, { error: String(error.stack ?? error), ...(error.diagnostics ? { diagnostics: error.diagnostics } : {}) });
+	record('driver', false, failures.details(error));
 } finally {
 	if (session && controlHandle && process.env.VERIFY_VERBOSE) {
 		const errors = await harness.errorRecords().catch((error) => [String(error)]);
@@ -255,13 +257,13 @@ try {
 	}
 	// A failed DELETE or diagnostic must not prevent later native owners from closing.
 	for (const [name, dispose] of [
-		['session', session && (() => session.quit({ timeoutMs: FIREFOX_SESSION_CLOSE_TIMEOUT_MS }))],
-		['driver', driver && (() => driver.close())],
-		['fixtures', fixtures && (() => fixtures.close())],
-	]) {
+		['session', session && (() => session!.quit({ timeoutMs: FIREFOX_SESSION_CLOSE_TIMEOUT_MS }))],
+		['driver', driver && (() => driver!.close())],
+		['fixtures', fixtures && (() => fixtures!.close())],
+	] as const) {
 		if (!dispose) continue;
 		try { await dispose(); }
-		catch (error) { record(`${name}-cleanup`, false, { error: String(error.stack ?? error) }); }
+		catch (error) { record(`${name}-cleanup`, false, failures.details(error)); }
 	}
 	interruption.close();
 	process.exitCode = interruption.exitCode ?? (results.some((r) => r.pass === false) ? 1 : 0);
