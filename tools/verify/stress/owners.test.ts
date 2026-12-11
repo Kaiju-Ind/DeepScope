@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import * as models from './model.mjs';
 import * as pages from './pages.mjs';
-import * as schedule from './schedule.mjs';
+import * as schedule from './schedule.ts';
 
 const origin = 'http://127.0.0.1:9182';
 

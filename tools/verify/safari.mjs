@@ -9,11 +9,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { startFixtureServer } from './fixtures.mjs';
-import { watchInterrupts } from './interrupts.mjs';
+import { startFixtureServer } from './fixtures.ts';
+import { watchInterrupts } from './interrupts.ts';
 import { findSafariPage, parseSafariBase, safariControlBase } from './safari/control.mjs';
 import { probeRegistryWorker, probeStorageLimit } from './safari/diagnostics.mjs';
-import { asyncScript, createHarness, runScenarios } from './scenarios.mjs';
+import { asyncScript, createHarness, runScenarios } from './scenarios.ts';
 import { startDriver } from './webdriver/driver.ts';
 import { WebDriverError } from './webdriver/protocol.ts';
 import { Session } from './webdriver/session.ts';

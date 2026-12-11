@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { runScenarios } from '../scenarios.mjs';
+import { createHarness, runScenarios } from '../scenarios.ts';
 
 const clock = vi.hoisted(() => ({ now: 1_000_000 }));
 vi.mock('node:timers/promises', () => ({
@@ -33,8 +33,8 @@ describe('stress startup failure', () => {
 			return [tab];
 		});
 
-		await runScenarios(undefined, { ext, record }, {
-			origin, wpTab: tab, want: (name: string) => name === 'stress', hooks: {}, hostAccess: false,
+		await runScenarios(undefined, { ...createHarness(ext), record }, {
+			origin, installedAt: 0, idleMs: 30_000, stressRounds: 1, wpTab: tab, want: (name: string) => name === 'stress', hooks: {}, hostAccess: false,
 			stress: { seed: 42, minutes: 0.1, tabs: 1, windows: 1, real: false, idle: false },
 		});
 

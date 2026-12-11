@@ -9,9 +9,9 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
-import { startFixtureServer } from './fixtures.mjs';
-import { watchInterrupts } from './interrupts.mjs';
-import { asyncScript, createHarness, runScenarios } from './scenarios.mjs';
+import { startFixtureServer } from './fixtures.ts';
+import { watchInterrupts } from './interrupts.ts';
+import { asyncScript, createHarness, runScenarios } from './scenarios.ts';
 import { startDriver } from './webdriver/driver.ts';
 import { Session } from './webdriver/session.ts';
 

@@ -1,7 +1,7 @@
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
-import { startFixtureServer } from './fixtures.mjs';
+import { startFixtureServer } from './fixtures.ts';
 
 it('rejects an occupied listen port through the acquisition promise', async () => {
 	const held = createServer();

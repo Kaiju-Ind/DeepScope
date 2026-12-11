@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-import * as schedule from './schedule.mjs';
+import * as schedule from './schedule.ts';
 import * as models from './model.mjs';
 import * as documents from './pages.mjs';
 import * as reports from './report.mjs';

@@ -10,9 +10,9 @@
 export function watchInterrupts() {
 	const controller = new AbortController();
 	/** @type {number | undefined} Preserve conventional interrupted-process exit status. */
-	let exitCode;
+	let exitCode: number | undefined;
 	/** @param {'SIGINT' | 'SIGTERM'} signal User or supervisor cancellation. */
-	function interrupted(signal) {
+	function interrupted(signal: 'SIGINT' | 'SIGTERM') {
 		exitCode = signal === 'SIGINT' ? 130 : 143;
 		controller.abort(new Error(`Verification interrupted by ${signal}.`));
 	}
