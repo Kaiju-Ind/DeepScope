@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { findSafariPage, parseSafariBase, safariControlBase } from './control.mjs';
+import { findSafariPage, parseSafariBase, safariControlBase } from './control.ts';
 
 const base = 'safari-web-extension://A2200B';
 const probe = { probeId: 'fresh-install' };

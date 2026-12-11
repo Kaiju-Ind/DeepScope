@@ -1,6 +1,6 @@
 # Real-browser verification
 
-This private Node workspace package owns generated-output inspection and real-browser drivers. It has no runtime npm dependencies: the owners in `webdriver/` speak W3C WebDriver over native `fetch`. The native `check` task checks TypeScript and JavaScript sources marked with `@ts-check`, then runs Node syntax checks for every JavaScript file. Installed browser and driver executables remain separate prerequisites.
+This private Node workspace package owns generated-output inspection and real-browser drivers. It has no runtime npm dependencies: the owners in `webdriver/` speak W3C WebDriver over native `fetch`. The native `check` task type-checks every authored TypeScript driver and test with the workspace compiler. Node 26 executes the `.ts` entry points directly. Installed browser and driver executables remain separate prerequisites.
 
 ## Chrome
 
@@ -20,9 +20,9 @@ the browser as an unprivileged user and keeps Ubuntu's global restriction enable
 This is CI host preparation; the validator keeps Chromium's sandbox checks and
 reports a failed start when the host cannot support them.
 
-`chrome/cdp.mjs` owns the debugging connection. Opening the socket and each command have a 15-second deadline. A transport error, browser closure or explicit disposal rejects outstanding commands and releases their timers and event subscriptions. The `verify` Vitest project tests these failure paths without claiming that a generated extension loaded in a real browser.
+`chrome/cdp.ts` owns the debugging connection. Opening the socket and each command have a 15-second deadline. A transport error, browser closure or explicit disposal rejects outstanding commands and releases their timers and event subscriptions. The `verify` Vitest project tests these failure paths without claiming that a generated extension loaded in a real browser.
 
-`chrome/process.mjs` owns the browser process, temporary profile and DevTools
+`chrome/process.ts` owns the browser process, temporary profile and DevTools
 HTTP reads. Chromium selects its loopback port and writes the port and browser
 target to `DevToolsActivePort` in the temporary profile. The verifier matches
 that target against the HTTP version response. Startup has one 15-second
@@ -34,7 +34,7 @@ their process group so cleanup also signals the browser's children.
 
 Failed starts retain the exit status, signal and final 16,384 characters of
 stderr in the JSON report. Read that evidence before changing browser flags or
-timeouts. `chrome/pages.mjs` keeps the generated-page checks and appends a
+timeouts. `chrome/pages.ts` keeps the generated-page checks and appends a
 separate failure if process/profile cleanup fails. Real child-process and local
 HTTP tests cover these owners; they do not prove that Chromium started or that
 the extension's browser journeys passed.
@@ -44,11 +44,11 @@ A usable executable and a passing bundle do not prove that the host permits a br
 ## WebDriver ownership
 
 Firefox and Safari acquire their fixture server, driver and browser session
-inside one cleanup scope. `webdriver/driver.mjs` owns the native process and its
+inside one cleanup scope. `webdriver/driver.ts` owns the native process and its
 log descriptor. Readiness requires a valid `value.ready === true` response from
 a live child; it does not guarantee that creating a session will succeed.
-`webdriver/protocol.mjs` owns each complete JSON response, including body reads.
-`webdriver/session.mjs` validates the returned session ID and capabilities and
+`webdriver/protocol.ts` owns each complete JSON response, including body reads.
+`webdriver/session.ts` validates the returned session ID and capabilities and
 retains the accepted remote timeout policy.
 
 | Operation | Default budget |
@@ -74,7 +74,7 @@ package's additional transport policy. Firefox can take longer than five
 seconds to finish a normal headless shutdown. Its verifier uses the longer
 close deadline before reporting a timeout and proceeding to driver cleanup.
 
-`interrupts.mjs` turns SIGINT or SIGTERM into cancellation of ordinary work.
+`interrupts.ts` turns SIGINT or SIGTERM into cancellation of ordinary work.
 The callers retain the live driver long enough to attempt bounded remote
 cleanup independently of that canceled signal. Safari removes its known
 installed extension first; both callers delete a known session, close the
@@ -94,7 +94,7 @@ exiting. If a signal receives `EPERM`, cleanup uses the current shutdown
 deadline to verify that the group disappears. The original failure remains
 if the group is still present or permission remains unknown at the deadline.
 
-`fixtures.mjs` rejects listen failures, cancels delayed responses and joins
+`fixtures.ts` rejects listen failures, cancels delayed responses and joins
 server closure. Native process, HTTP and actual CLI fixtures exercise these
 failure paths through the discovered `verify` test project. They establish
 transport and cleanup behavior; a real browser run is still required for the
@@ -105,12 +105,12 @@ extension's user flows.
 ```sh
 mise run build firefox
 GECKODRIVER="$(mise exec npm:geckodriver@latest -- which geckodriver)" \
-  mise exec -- node tools/verify/firefox.mjs
+  mise exec -- node tools/verify/firefox.ts
 ```
 
 The driver starts geckodriver with `--allow-system-access`, installs
 `.output/firefox-mv3` as a temporary add-on with a fixed moz-extension UUID,
-serves local fixture pages (`fixtures.mjs`: a WordPress/jQuery page, a
+serves local fixture pages (`fixtures.ts`: a WordPress/jQuery page, a
 Docusaurus SPA page, a page that blocks its main thread 900 ms of every
 second), and opens `options.html` in a second window as a control page.
 WebDriver refuses to navigate to `moz-extension:` URLs, so extension tabs are
@@ -136,7 +136,7 @@ Options:
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--only a,b` | all | scenarios (`scenarios.mjs`): `preinstall`, `active-load`, `background-tab`, `spa`, `real-sites`, `busy-page`, `navigate-mid-scan`, `close-mid-scan`, `idle-wake`, `panel-page`, `reinstall`, `restricted`, `heavy`, `history`, `nav-loop`, `permission-revoked`; `stress` only when named |
+| `--only a,b` | all | scenarios (`scenarios.ts`): `preinstall`, `active-load`, `background-tab`, `spa`, `real-sites`, `busy-page`, `navigate-mid-scan`, `close-mid-scan`, `idle-wake`, `panel-page`, `reinstall`, `restricted`, `heavy`, `history`, `nav-loop`, `permission-revoked`; `stress` only when named |
 | `--headed` | off | show the browser window |
 | `--idle-timeout ms` | 30000 | `extensions.background.idle.timeout` |
 | `--stress-rounds n` | 12 | navigations in the `nav-loop` scenario |
@@ -184,64 +184,14 @@ again and reload to confirm the panel can recover.
 
 ## Stress
 
-```sh
-mise run verify firefox -- --only stress --seed 42 --minutes 10
-mise run verify firefox -- --only stress --quick --seed 1      # CI-sized, about 3 minutes in all
-mise run verify safari -- --stp --only stress --seed 42 --minutes 5
-```
-
-`stress/index.mjs` uses DeepScope like a careless heavy user. A seeded schedule
-(`--seed`; the run prints it) opens up to `--tabs` tabs (default 24; 10 with
-`--quick`) across `--windows` windows (4; 2), and for `--minutes` (5; 1.5)
-switches tabs in bursts faster than scans finish, focuses windows, moves and
-reorders tabs, closes tabs (preferring ones mid-scan) and windows, reopens
-closed tabs (Firefox session restore), navigates, `location.replace`s, goes
-back and forward, reloads in storms, `pushState`s, rewrites whole documents,
-duplicates and pins tabs, opens `panel.html?tab=` and the Firefox sidebar, and
-uses a private window (Firefox; the add-on is installed with private browsing
-allowed). Halfway through (and at 80% in runs over 8 minutes) it leaves the
-extension alone until the background unloads, then hammers it again.
-`--no-real` keeps it to the local fixtures; `--no-idle` skips the idle wait.
-
-The fixtures each carry one distinct generator (`STRESS_FIXTURES` in
-`fixtures.mjs`), so a result naming another page's generator is a result
-published for the wrong document. Results go to `--out` as `stress <invariant>`
-records plus a `stress summary` with the action log; each failure carries the
-seed, time, tab, the tab's last actions and its journal lines.
-
-| Invariant | Checked |
-| --- | --- |
-| `inv1-current-document-results` | every 5 s, and at the end by visiting each tab: the stored result for the tab's current URL has the fixture's `must` names and no other fixture's marker |
-| `inv2-badge` | every 5 s and in a final sweep: a non-blank badge equals the tab's current-URL result count |
-| `inv3-closed-tab-cleanup`, `inv3-work-after-close` | no `rd:session*` keys, scheduler work or running matcher jobs for closed tabs; no scan events for a tab 8 s after it closed |
-| `inv4-stuck-work`, `inv4-journal-errors` | the IndexedDB `work` store drains within 60 s; no error records; warnings and lost content scripts only right after the harness disturbed that tab |
-| `inv5-memory` | Firefox only: extension process memory 20-50 s after activity stops is below 3x (or +400 MiB over) the start and not still growing |
-| `inv6-private-not-persisted` | no stored key or value refers to a private tab |
-
-A violation seen while running counts only if the next sample still shows it
-and the harness has not touched the tab since. A disruptive action restarts
-confirmation even when the incorrect result stays the same. If the browser
-cannot create a normal window during startup, the scenario records a failed
-`stress startup` result with the action errors and returns control to the driver,
-which owns cleanup. It does not retry window creation indefinitely.
-
-The stress folder separates the parts a maintainer needs to trace when a run
-fails. `index.mjs` composes the run. `schedule.mjs` owns its options and single
-random stream; `pages.mjs` owns URLs and expected markers. `model.mjs` keeps tab
-and window identities, including closed/private tabs needed by later checks.
-`actions.mjs` changes browser state, while `observations.mjs` reads extension
-state. `checks.mjs` owns the final visits and cleanup/memory checks, then
-`report.mjs` emits the invariant records and summary. Browser sessions remain
-owned by the Firefox or Safari driver.
-
-The verify tests exercise seeded choices, model lifetime and the scenario
-dispatcher with controlled adapter responses. They do not replace the browser
-stress command above or establish browser API support.
+The [stress verification guide](stress/README.md) describes the seeded browser
+schedule, tab and window lifetimes, invariant checks and failure reports. The
+Firefox or Safari driver owns the browser session throughout that schedule.
 
 ## Shared scenarios
 
-`scenarios.mjs` holds the parts that work in any browser: the state reader,
-the problem filter, the waits, and the scenario matrix. Each driver installs
+`harness.ts` owns the shared state reader, problem filter and observation waits.
+`scenarios.ts` composes those operations into the browser scenario matrix. Each driver installs
 the build, opens a control page, and passes in hooks for what only its
 browser can do: background state, process memory, opening extension tabs,
 reinstalling, and restricted pages. The `idle-wake` scenario also counts

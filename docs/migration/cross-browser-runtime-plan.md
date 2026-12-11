@@ -391,7 +391,7 @@ license and NOTICE, or rewrite the copied text.
 
 ## Real-browser verification (2026-11-23)
 
-Driver: `tools/verify/firefox.mjs` (WebDriver, no dependencies; see
+Driver: `tools/verify/firefox.ts` (WebDriver, no dependencies; see
 `tools/verify/README.md`). Firefox 160 headless passed: tabs open before
 install, active and background loads, SPA navigation, navigation and tab close
 mid-scan, background unload after 30 s idle and wake, add-on upgrade with

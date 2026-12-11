@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit && for source in ./*.mjs ./*/*.mjs; do node --check \"$source\" || exit; done",
+    "check": "tsc --noEmit -p .",
     "test": "vitest run"
   },
   "devDependencies": {

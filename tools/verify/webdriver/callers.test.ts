@@ -31,7 +31,7 @@ async function caller(browser: 'firefox' | 'safari', mode: string, options: { re
 			await chmod(join(bin, 'zip'), 0o755);
 		}
 		const report = options.reportDirectory ? fixture.directory : join(fixture.directory, 'results.json');
-		child = spawn(process.execPath, [join(verifyDirectory, `${browser}.mjs`),
+		child = spawn(process.execPath, [join(verifyDirectory, `${browser}.ts`),
 			'--extension', extension, '--port', String(fixture.port), '--out', report,
 			browser === 'firefox' ? '--geckodriver' : '--driver', fixture.command, ...(options.args ?? [])], {
 			env: { ...process.env, TMPDIR: fixture.directory, PATH: `${bin}:${process.env.PATH}`, VERIFY_VERBOSE: options.verbose ? '1' : '' },
