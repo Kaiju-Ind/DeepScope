@@ -127,7 +127,7 @@ describe('utility authority', () => {
 		expect(guidance.PROJECT_GUIDANCE.test('.agents/guides/kaiju-utils/README.md')).toBe(false);
 		expect(guidance.SOURCES.test('packages/detection/package.json')).toBe(true);
 		expect(guidance.SOURCES.test('packages/detection/pipeline/index.ts')).toBe(true);
-		expect(guidance.SOURCES.test('tools/registry/intelligence-diff.mjs')).toBe(true);
+		expect(guidance.SOURCES.test('tools/registry/intelligence-diff.ts')).toBe(true);
 	});
 
 	it('holds for project-specific guidance, whose @utils imports are declared extension aliases', () => {

@@ -1,3 +1,4 @@
+import type { Sources, Technology, Rule } from './source.ts';
 /**
  * Run the registry's scriptContent and script URL rules against real npm bundles.
  *
@@ -7,7 +8,7 @@
  * bundler runtimes, and similar facts that are true of most bundles).
  *
  * Usage:
- *   node tools/registry/corpus-scan.mjs --corpus <dir> [--sources apps/extension/.wxt/registry-sources.mjs] [--json out.json]
+ *   node tools/registry/corpus-scan.ts --corpus <dir> [--sources apps/extension/.wxt/registry-sources.mjs] [--json out.json]
  *
  * <dir> holds one folder per package, named `<package>@<version>` or anything
  * else, with a `corpus.json` mapping folder name to expected technology ids:
@@ -35,19 +36,19 @@ if (!args.corpus) throw new Error('--corpus <dir> is required');
 /** Technologies that are legitimately present in many unrelated bundles. */
 const NEUTRAL = new Set(['amd', 'umd', 'commonjs', 'es-modules', 'webpack', 'rollup', 'esbuild', 'vite', 'babel', 'swc', 'typescript', 'terser', 'uglify', 'core-js', 'tslib']);
 
-const { technologies } = await import(pathToFileURL(resolve(args.sources)).href);
+const { technologies }: Sources = await import(pathToFileURL(resolve(args.sources)).href);
 const rules = technologies.flatMap((technology) => technology.rules
 	.filter((rule) => ['scriptContent', 'scriptSrc', 'resourceUrl'].includes(rule.kind) && rule.pattern)
-	.map((rule) => ({ technologyId: technology.id, rule, pattern: new RegExp(rule.pattern.source, rule.pattern.flags.replace('g', '')) })));
+	.map((rule) => ({ technologyId: technology.id, rule, pattern: new RegExp(rule.pattern!.source, rule.pattern!.flags.replace('g', '')) })));
 
 const corpusRoot = resolve(args.corpus);
-const expectations = JSON.parse(await readFile(join(corpusRoot, 'corpus.json'), 'utf8'));
+const expectations: Record<string, string[]> = JSON.parse(await readFile(join(corpusRoot, 'corpus.json'), 'utf8'));
 
 /** Select a bounded JavaScript corpus, preferring production-looking bundles and then larger files within the accepted size range. */
-async function bundleFiles(dir) {
-	const out = [];
+async function bundleFiles(dir: string) {
+	const out: Array<{ path: string; size: number }> = [];
 	/** Collect candidate JavaScript bundles recursively while excluding dependency directories and files outside the scan's size limits. */
-	async function walk(current) {
+	async function walk(current: string) {
 		for (const entry of await readdir(current, { withFileTypes: true })) {
 			const path = join(current, entry.name);
 			if (entry.isDirectory()) {
