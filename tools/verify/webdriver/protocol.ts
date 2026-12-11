@@ -5,15 +5,20 @@
  * @typedef {{ timeoutMs: number, signal?: AbortSignal }} RequestOptions
  */
 
+type RequestOptions = { timeoutMs: number; signal?: AbortSignal };
+
 /** Preserve the remote error code and message for browser-specific owner actions. */
 export class WebDriverError extends Error {
+	/** HTTP status and remote error details survive cleanup for the caller. */
+	readonly status: number;
+	readonly webdriver: Record<string, unknown>;
 	/**
 	 * @param {string} method HTTP method sent to the driver.
 	 * @param {string} path Protocol path without the loopback origin.
 	 * @param {number} status Actual HTTP failure status.
 	 * @param {Record<string, unknown>} value Remote protocol details.
 	 */
-	constructor(method, path, status, value) {
+	constructor(method: string, path: string, status: number, value: Record<string, unknown>) {
 		super(`${method} ${path}: ${value.error ?? status} ${value.message ?? ''}`.trim());
 		this.name = 'WebDriverError';
 		this.status = status;
@@ -35,7 +40,7 @@ export class WebDriverError extends Error {
  * @param {RequestOptions} options Lifetime and per-exchange deadline.
  * @returns {Promise<any>} Endpoint-specific value after envelope validation.
  */
-export async function request(base, method, path, body, { signal: lifetime, timeoutMs }) {
+export async function request(base: string, method: string, path: string, body: unknown, { signal: lifetime, timeoutMs }: RequestOptions): Promise<any> {
 	if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
 		throw new RangeError('WebDriver request timeout must be between 1 and 2147483647 milliseconds.');
 	}

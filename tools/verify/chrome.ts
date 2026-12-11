@@ -1,7 +1,8 @@
+import type { Manifest, Assertion } from './chrome/types.ts';
 import { access, readFile, readdir, stat } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
-import * as pages from './chrome/pages.mjs';
+import * as pages from './chrome/pages.ts';
 
 const DEFAULT_ARTIFACT_DIRECTORY = '.output/chrome-mv3';
 const REGISTRY_DIRECTORY = 'kaiju-deepscope-registry';
@@ -12,7 +13,7 @@ const CONTENT_VALIDATION_KEY = '__kaijuDeepScopeContentArtifactValidationV1';
 
 const options = parseArgs(process.argv.slice(2));
 if (options.help) {
-	console.log(`Usage: node tools/verify/chrome.mjs [options]\n\nOptions:\n  --artifact=<path>  Generated Chrome artifact directory.\n  --chrome=<path>    Chrome or Chromium executable.\n  --static-only      Skip the browser startup checks.\n  --help             Show this message.`);
+	console.log(`Usage: node tools/verify/chrome.ts [options]\n\nOptions:\n  --artifact=<path>  Generated Chrome artifact directory.\n  --chrome=<path>    Chrome or Chromium executable.\n  --static-only      Skip the browser startup checks.\n  --help             Show this message.`);
 	process.exit(0);
 }
 
@@ -23,11 +24,11 @@ console.log(JSON.stringify(report, null, 2));
 if (!report.ok) process.exitCode = 1;
 
 /** Validate the generated Chrome extension rather than the TypeScript source tree. */
-async function validateArtifact(input) {
-	const assertions = [];
+async function validateArtifact(input: { artifactDirectory: string; chrome?: string; staticOnly: boolean }) {
+	const assertions: Assertion[] = [];
 	try {
 		await assertDirectory(input.artifactDirectory);
-		const manifest = JSON.parse(await readFile(join(input.artifactDirectory, 'manifest.json'), 'utf8'));
+		const manifest: Manifest = JSON.parse(await readFile(join(input.artifactDirectory, 'manifest.json'), 'utf8'));
 		const files = await listFiles(input.artifactDirectory);
 
 		assertion(assertions, 'Chrome artifact manifest is MV3', manifest.manifest_version === 3, {
@@ -69,7 +70,7 @@ async function validateArtifact(input) {
 }
 
 /** Production packages contain only validated rule-free runtime Registry data and matcher shards. */
-async function validateRegistry(assertions, artifactDirectory, files) {
+async function validateRegistry(assertions: Assertion[], artifactDirectory: string, files: string[]) {
 	const registryPaths = files.filter((path) => path.startsWith(`${REGISTRY_DIRECTORY}/`) && path.endsWith('.json')).sort();
 	const registryFiles = registryPaths.map((path) => basename(path));
 	const unexpected = registryFiles.filter((name) => name !== RUNTIME_REGISTRY && !(name.startsWith(KIND_PREFIX) && name.endsWith('.json')));
@@ -82,7 +83,7 @@ async function validateRegistry(assertions, artifactDirectory, files) {
 	const products = [];
 	for (const path of registryPaths) {
 		const source = await readFile(join(artifactDirectory, path), 'utf8');
-		const value = JSON.parse(source);
+		const value: { schemaVersion?: number; technologies?: unknown[]; kind?: string; observationKind?: string } = JSON.parse(source);
 		products.push({ path, source, value });
 	}
 	const schemaVersions = [...new Set(products.map(({ value }) => value?.schemaVersion).filter(Number.isInteger))];
@@ -108,7 +109,7 @@ async function validateRegistry(assertions, artifactDirectory, files) {
 }
 
 /** Verify that the build ships WOFF2 assets with their font notices. */
-async function validateFonts(assertions, files) {
+async function validateFonts(assertions: Assertion[], files: string[]) {
 	const generated = files.filter((path) => /^assets\/[^/]+\.woff2$/u.test(path));
 	const unexpectedFonts = files.filter((path) => /\.(?:ttf|otf|woff)$/iu.test(path));
 	const missingNotices = ['licenses/space-grotesk.txt', 'licenses/space-mono.txt'].filter((path) => !files.includes(path));
@@ -118,7 +119,7 @@ async function validateFonts(assertions, files) {
 }
 
 /** Generated pages must keep root ownership and must not reintroduce preload warnings. */
-async function validateHtml(assertions, artifactDirectory, files, manifest) {
+async function validateHtml(assertions: Assertion[], artifactDirectory: string, files: string[], manifest: Manifest) {
 	const htmlFiles = files.filter((path) => path.endsWith('.html'));
 	const preload = [];
 	for (const path of htmlFiles) {
@@ -138,7 +139,7 @@ async function validateHtml(assertions, artifactDirectory, files, manifest) {
 }
 
 /** Keep the emitted validation probes available so release checks cannot silently regress to source-only validation. */
-async function validateProbeEmission(assertions, artifactDirectory, files) {
+async function validateProbeEmission(assertions: Assertion[], artifactDirectory: string, files: string[]) {
 	const javascript = files.filter((path) => path.endsWith('.js'));
 	let appProbeFiles = 0;
 	let contentProbeFiles = 0;
@@ -152,7 +153,7 @@ async function validateProbeEmission(assertions, artifactDirectory, files) {
 }
 
 /** Prefer an explicit executable or CHROME_BIN, then probe known platform paths without downloading a browser. */
-async function findChrome(explicit) {
+async function findChrome(explicit?: string) {
 	const candidates = [
 		explicit,
 		process.env.CHROME_BIN,
@@ -167,7 +168,7 @@ async function findChrome(explicit) {
 		'/usr/bin/google-chrome-for-testing',
 		'/usr/bin/google-chrome',
 		'/usr/bin/google-chrome-stable',
-	].filter(Boolean);
+	].filter((candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0);
 	for (const candidate of candidates) {
 		try {
 			await access(candidate, fsConstants.X_OK);
@@ -180,10 +181,10 @@ async function findChrome(explicit) {
 }
 
 /** List artifact files as sorted portable relative paths so output checks do not depend on traversal order. */
-async function listFiles(root) {
-	const files = [];
+async function listFiles(root: string) {
+	const files: string[] = [];
 	/** Collect regular files below this artifact root while retaining their relative paths for later assertions. */
-	async function walk(directory) {
+	async function walk(directory: string) {
 		for (const entry of await readdir(directory, { withFileTypes: true })) {
 			const path = join(directory, entry.name);
 			if (entry.isDirectory()) await walk(path);
@@ -195,19 +196,19 @@ async function listFiles(root) {
 }
 
 /** Reject a missing or non-directory artifact before attempting static or browser verification. */
-async function assertDirectory(path) {
+async function assertDirectory(path: string) {
 	const info = await stat(path);
 	if (!info.isDirectory()) throw new TypeError(`Chrome artifact is not a directory: ${path}`);
 }
 
 /** Retain a named boolean result with its evidence for the final machine-readable report. */
-function assertion(assertions, name, pass, evidence) {
+function assertion(assertions: Assertion[], name: string, pass: unknown, evidence: Record<string, unknown>) {
 	assertions.push({ name, pass: Boolean(pass), evidence });
 }
 
 /** Accept only the documented artifact, executable and mode flags; reject unknown options before launching work. */
-function parseArgs(args) {
-	const output = { artifact: undefined, chrome: undefined, staticOnly: false, help: false };
+function parseArgs(args: string[]) {
+	const output: { artifact?: string; chrome?: string; staticOnly: boolean; help: boolean } = { artifact: undefined, chrome: undefined, staticOnly: false, help: false };
 	for (const arg of args) {
 		if (arg === '--static-only') output.staticOnly = true;
 		else if (arg === '--help' || arg === '-h') output.help = true;

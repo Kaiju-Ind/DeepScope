@@ -8,6 +8,12 @@ const DEFAULT_TIMEOUT_MS = 15_000;
  * @property {() => void} close Cancel remaining commands and release the socket.
  */
 
+type Client = {
+	send(method: string, params?: object): Promise<unknown>;
+	on(method: string, listener: (params: unknown) => void): void;
+	close(): void;
+};
+
 /**
  * Connect to one Chrome target and own its command subscriptions.
  *
@@ -19,19 +25,19 @@ const DEFAULT_TIMEOUT_MS = 15_000;
  * @param {{ timeoutMs?: number }} [options] Deadline shared by connection startup and individual commands.
  * @returns {Promise<Client>} The caller owns connection disposal.
  */
-export function connect(url, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export function connect(url: string, { timeoutMs = DEFAULT_TIMEOUT_MS }: { timeoutMs?: number } = {}): Promise<Client> {
 	return new Promise((resolveClient, rejectConnection) => {
 		const socket = new WebSocket(url);
 		/** Commands retain their resolver and deadline until response or disposal. */
-		const pending = new Map();
+		const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: unknown) => void; timeout: ReturnType<typeof setTimeout> }>();
 		/** Event listeners belong to this connection and are released on closure. */
-		const listeners = new Map();
+		const listeners = new Map<string, Array<(params: unknown) => void>>();
 		let sequence = 0;
-		let terminalError;
+		let terminalError: Error | undefined;
 		const opening = setTimeout(() => close(new Error(`Chrome target did not connect within ${timeoutMs}ms: ${url}`)), timeoutMs);
 
 		/** Settle the connection once, release command timers and stop browser delivery. */
-		function close(error) {
+		function close(error: Error) {
 			if (terminalError) return;
 			terminalError = error;
 			clearTimeout(opening);

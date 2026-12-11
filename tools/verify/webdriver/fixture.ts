@@ -2,7 +2,7 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startDriver } from './driver.mjs';
+import { startDriver } from './driver.ts';
 
 /** Native protocol fixtures expose real socket, log and process lifetimes. */
 export class DriverFixture {
@@ -15,7 +15,7 @@ export class DriverFixture {
 	static async create(mode = 'normal'): Promise<DriverFixture> {
 		const directory = await mkdtemp(join(tmpdir(), 'deepscope-webdriver-fixture-'));
 		try {
-			const command = join(directory, 'driver.mjs');
+			const command = join(directory, 'driver.ts');
 			await writeFile(command, `#!${process.execPath}
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';

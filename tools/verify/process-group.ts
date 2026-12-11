@@ -10,7 +10,7 @@
  * @param {number} deadline The existing shutdown deadline from performance.now().
  * @returns {Promise<boolean>} Whether Darwin confirmed that no group remains.
  */
-export async function signalProcessGroup(pid, signal, deadline) {
+export async function signalProcessGroup(pid: number, signal: NodeJS.Signals, deadline: number) {
 	try {
 		process.kill(-pid, signal);
 		return false;
@@ -34,6 +34,6 @@ export async function signalProcessGroup(pid, signal, deadline) {
 }
 
 /** @param {unknown} error @param {string} code */
-function hasCode(error, code) {
+function hasCode(error: unknown, code: string) {
 	return error instanceof Error && 'code' in error && error.code === code;
 }
