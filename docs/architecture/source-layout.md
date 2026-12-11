@@ -137,19 +137,19 @@ under `tools/verify/stress/`; its scenario and verification contract are describ
 in the [verify guide](../../tools/verify/README.md). Remaining browser acceptance
 is tracked in the [active migration record](../migration/monorepo-plan.md).
 
-Chrome verification separates process/profile ownership in `chrome/process.mjs`,
-WebSocket request ownership in `chrome/cdp.mjs`, and generated-page results in
-`chrome/pages.mjs`. The process owner bounds HTTP headers and bodies, preserves
+Chrome verification separates process/profile ownership in `chrome/process.ts`,
+WebSocket request ownership in `chrome/cdp.ts`, and generated-page results in
+`chrome/pages.ts`. The process owner bounds HTTP headers and bodies, preserves
 caller cancellation, and removes the profile only after process closure. The
 page owner retains earlier checks when cleanup fails. Browser stderr and exit
 status remain part of failed-start evidence.
 
 Firefox and Safari use the native owners in `tools/verify/webdriver/`:
-`driver.mjs` owns the process, readiness and log; `protocol.mjs` owns a complete
-bounded HTTP exchange; `session.mjs` owns the validated remote identity and
+`driver.ts` owns the process, readiness and log; `protocol.ts` owns a complete
+bounded HTTP exchange; `session.ts` owns the validated remote identity and
 accepted timeout policy. Both CLI callers protect partial acquisition and
-attempt remote teardown before stopping the driver. `interrupts.mjs` cancels
-ordinary work without canceling that teardown. `fixtures.mjs` owns delayed
+attempt remote teardown before stopping the driver. `interrupts.ts` cancels
+ordinary work without canceling that teardown. `fixtures.ts` owns delayed
 responses and joined server closure. Final reporting follows cleanup, so a
 failed report path cannot skip disposal.
 

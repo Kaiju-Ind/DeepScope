@@ -1,6 +1,7 @@
 # DeepScope CI
 
-Two workflows live in `.github/workflows/`:
+Two entry workflows live in `.github/workflows/`. They share the callable
+`checks.yml`, `browser.yml` and `release-build.yml` workflows:
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
@@ -20,12 +21,12 @@ the app owns the command.
 
 | Command | Runs |
 | --- | --- |
-| `mise run check` | `pnpm run compile`: native checks for every `packages/*` and `tools/*` workspace, then TypeScript for `apps/extension`, `utils` and the root config files |
+| `mise run check` | `pnpm run compile`: four independent compiler owners run concurrently: packages/tools, extension, vendored utilities and root config |
 | `mise run test [vitest args]` | `pnpm run test:run` — Vitest discovers every test through the projects in the root `vitest.config.ts` (`apps/extension` contributes `extension (runtime)` and `extension (ui)`) |
 | `mise run build <chrome\|firefox\|safari>` | `wxt build -b <browser> --mv3` in `apps/extension`, into the root `.output/<browser>-mv3` |
 | `mise run zip <chrome\|firefox\|safari>` | `wxt zip -b <browser> --mv3`; Firefox also writes a sources zip |
 | `mise run lint:firefox [dir]` | Mozilla `web-ext lint` on an unpacked Firefox build |
-| `mise run lint:workflows` | `actionlint` with pinned ShellCheck, and `zizmor --offline` on `.github/` |
+| `mise run lint:workflows` | Jactionlint with pinned ShellCheck, and `zizmor --offline` concurrently on `.github/` |
 | `mise run prepare:chromium` | hosted Ubuntu only: verify the selected Chromium path and load its AppArmor user-namespace profile |
 | `mise run release:archives [browsers]` | zips each browser, then writes release-named archives and `SHA256SUMS` to `.output/release` |
 | `mise run release:check-version <tag>` | fails unless the tag equals the `apps/extension/package.json` version |
@@ -40,52 +41,41 @@ No task lists individual test, source or benchmark files. A new test under
 
 ## Verify workflow
 
+The source checks, two native Vitest shards, workflow lint and three browser
+jobs start independently. Every consumer completes its own frozen install
+before using the workspace. A cache writer never delays other jobs.
+
 ```mermaid
 flowchart TD
-  prepare["Prepare dependencies"] --> check["Type checks"]
-  prepare --> test["Tests"]
-  prepare --> build["Build Chrome, Firefox and Safari"]
-  build --> firefox["Firefox add-on lint"]
-  build --> chrome["Chrome artifact smoke"]
-  build --> safari["Safari Xcode project, when requested"]
+  source["Source checks and two test shards"] --> gate["Verify passed"]
+  policy["Workflow syntax and policy"] --> gate
+  chrome["Chrome build and runtime inspection"] --> gate
+  firefox["Firefox build and add-on lint"] --> gate
+  safari["Safari build"] --> xcode["Optional Xcode package"]
+  safari --> gate
+  xcode --> gate
 ```
 
-Workflow lint runs independently of these jobs.
+Each browser job builds, extracts and validates its own archive before uploading
+it as `extension-<browser>`, retained for seven days. Chrome starts the generated
+pages using `CHROME_BIN=/usr/bin/chromium` and reports startup and cleanup
+failures. Firefox runs Mozilla `web-ext lint` on the exact extracted archive.
+These consumers no longer download an artifact into a second dependency install.
+Release jobs build fresh archives from the tag.
 
-- **prepare** runs `pnpm install --frozen-lockfile` once and, on trusted refs
-  only, saves the download caches. Every other job restores them read-only and
-  installs again (an install from a warm store takes seconds).
-- **build** uploads each browser's zips as the `extension-<browser>` artifact
-  (7-day retention) for review. Release archives are never taken from these;
-  the release workflow rebuilds from the tag.
-- **lint-firefox** unpacks the Firefox build and runs `web-ext lint`. It fails
-  on lint *errors* (for example a missing `browser_specific_settings.gecko.id`),
-  which is what addons.mozilla.org rejects. The current WXT manifest includes
-  the add-on id; the lint result still depends on the generated archive.
-- **smoke-chrome** runs `pnpm run validate:chrome-artifact` against the CI
-  Chrome build. It requires exactly one downloaded Chrome archive and fails if
-  the script or a compatible browser is unavailable. The step sets
-  `CHROME_BIN=/usr/bin/chromium` and prints that executable's version before
-  validation. The hosted image owns Chromium installation; no second browser
-  download is needed. A static artifact check does not replace this browser
-  startup check. The job creates the extraction directory before unpacking the
-  downloaded archive. A failed launch reports its process status and bounded
-  stderr; cleanup failure remains a separate failed assertion.
-- **safari-xcode** is an optional packaging check that needs Apple's macOS
-  tools. It runs when a PR carries the `ci:safari` label or a manual run sets
-  the `safari-xcode` input. It prints the selected Xcode version and resolves
-  `safari-web-extension-packager` before downloading the build. Generation and
-  the unsigned Release build do not launch Safari or publish a release.
-- **workflows** lints the workflow files with actionlint 1.7.12, ShellCheck 0.11.0
-  and zizmor 1.32.0. The task resolves ShellCheck explicitly, so local and hosted
-  runs use the same version and a missing executable cannot silently skip it.
-  `.github/zizmor.yml` disables only the
-  `self-repository` audit: zizmor prefers `uses: $/...`, which actionlint
-  1.7.12 still rejects.
-  The latest released actionlint 1.7.12 also predates GitHub's `xcode-27`
-  label. `.github/actionlint.yaml` declares only that verified hosted label
-  through actionlint's documented label extension. Other unknown labels still
-  fail; the workflow does not select a self-hosted runner.
+On a native PR stack, source checks and tests run for every layer. Browser builds
+run at the tip, against the cumulative stack, and for unstacked PRs. Missing
+stack metadata selects full coverage. Pushes to `main` and manual runs also
+select all browsers. The `ci:safari` PR label or manual `safari-xcode` input adds
+unsigned Xcode packaging; an explicit label also builds Safari on a lower layer.
+That job needs only the Safari producer. It neither launches Safari nor publishes.
+
+Jactionlint 2.4.0 uses ShellCheck 0.11.0 while zizmor 1.32.0 runs independently.
+The task waits for both validators and preserves failure if either fails. The
+existing verified `xcode-27` runner contract remains unchanged. `Verify passed`
+waits for every selected result and prints each result before deciding success.
+Source or policy failure, a browser failure, or cancellation fails that gate.
+Conditional lower-layer browser skips and an unrequested Xcode check are expected.
 
 Every job has a timeout, every action is pinned to a full commit SHA with its
 version in a comment, and every checkout uses `persist-credentials: false`. The
@@ -112,8 +102,8 @@ retry another command name after a packaging failure.
 [Standard GitHub-hosted runners are free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 The old fixed macOS billing multiplier does not describe this public
 repository's standard runners. The previous workflow used
-Ubicloud's `ubicloud-standard-2`; to return to it, change `runs-on` in
-`verify.yml` (release jobs should stay GitHub-hosted so provenance does not
+Ubicloud's `ubicloud-standard-2`; to return to it, change the reviewed `runs-on` values in
+`checks.yml` and `browser.yml` (release jobs should stay GitHub-hosted so provenance does not
 name a third-party runner).
 
 The [Ubuntu image installs both branded Chrome and Chromium](https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/install-google-chrome.sh),
@@ -149,7 +139,9 @@ permissions or copy it into a privileged execution path.
 
 ### Concurrency
 
-Automatic runs cancel an outdated run for the same PR or branch. Manual runs
+Automatic runs cancel an outdated run for the same PR or branch. Independent
+checks use native `pnpm --parallel --no-bail`, and Vitest matrices set
+`fail-fast: false`, so a failing peer does not hide the other results. Manual runs
 are grouped by commit SHA and never cancel a build that already started.
 
 ## Dependency caching
@@ -158,17 +150,17 @@ Cache layers and their owners:
 
 | Layer | Owner | Written by | Read by |
 | --- | --- | --- | --- |
-| Node/pnpm binaries | `jdx/mise-action` | `prepare` on trusted refs | all verify jobs |
-| pnpm download store (`$RUNNER_TEMP/pnpm-store`) | `actions/cache` save/restore | `prepare` on trusted refs | all verify jobs |
+| Node/pnpm binaries | `jdx/mise-action` | source type-check job on trusted refs | verification consumers |
+| pnpm download store (`$RUNNER_TEMP/pnpm-store`) | `actions/cache` save/restore | successful source type-check job on trusted refs | verification consumers |
 | `node_modules`, WXT output, test results | not cached | — | — |
 | release archives | release workflow artifact | release `build` job | later release jobs |
 
 The pnpm key is `deepscope-pnpm-v2-<os>-<arch>-<node>-<pnpm>-<hash of mise.toml,
-mise.lock, pnpm-lock.yaml, pnpm-workspace.yaml and every workspace package.json>`. `prepare`
+mise.lock, pnpm-lock.yaml, pnpm-workspace.yaml and every workspace package.json>`. The source type-check job
 recomputes it after a successful install and saves only a miss whose inputs did
 not change. A cache failure never skips the frozen install.
 
-**Trusted writers** (`TRUSTED_CACHE_WRITER` in `verify.yml`): pushes to `main`
+**Trusted writers** (`TRUSTED_CACHE_WRITER` in `checks.yml`): pushes to `main`
 or a protected branch, same-repository non-fork PR merge refs, and manual runs
 on branches. Fork PRs read caches but never write them. GitHub scopes PR caches
 to the PR's merge ref, so a PR cannot write a cache that `main` or a tag reads.
@@ -181,6 +173,21 @@ command every time. Each build produces fresh WXT output from its checkout.
 `wxt.config.ts` derives the diagnostic build identity from the package version
 and source commit, and fonts come from pinned workspace dependencies.
 
+### Checkout preparation
+
+`prepare:workspace` declares package manifests, the lockfile, WXT configuration
+and the authored WXT/catalog inputs as sources. Its outputs are the pnpm
+installation metadata, generated WXT TypeScript configuration and registry source
+bundle. A missing declared output or changed source reruns preparation. Checks
+and tests do not cache their exit status and still execute when selected.
+
+Preparation, `build` and `zip` share Mise's checkout-local `deepscope-wxt` lock.
+Two independent browser producers run concurrently in separate CI checkouts.
+Within one checkout, writers wait for each other because WXT rewrites shared
+`.wxt` and output state. Each consumer depends on preparation, so installing
+packages cannot race its build. The local `release:archives` command intentionally
+builds browsers one at a time in that shared checkout; CI uses isolated producers.
+
 ### Native task-cache experiment (November 2026)
 
 Mise stored a 546-byte type-check result in one run and restored it in the
@@ -191,14 +198,12 @@ closure gives a stable key and a measured saving.
 
 ## Required checks and branch settings
 
-The checks a branch rule should require are **Type checks**, **Tests**,
-**Build (chrome)**, **Build (firefox)**, **Build (safari)**, **Firefox add-on lint**,
-**Chrome artifact smoke** and **Workflow lint**. The Chrome job executes its
-validator on every run; it no longer has a successful "script absent" path.
-Verify that the runner provides a compatible browser before requiring the
-new check in a ruleset. The previous single
-check names (`Type checks` / `Tests and Chrome build (manual)`) are replaced;
-an owner must update any ruleset that names the old ones.
+Require **Verify passed** in the branch rule. It aggregates source checks, both
+test shards, workflow lint, selected browser validation and requested Xcode
+packaging. The individual names identify their stage, owner and shard. Rules
+that name the former `Type checks`, `Tests`, `Build (...)`, `Firefox add-on lint`
+or `Chrome artifact smoke` jobs need an explicit settings update after the new
+gate has reported on the PR; repository source changes do not update rulesets.
 
 ## Dependency updates
 
@@ -222,3 +227,26 @@ successful hosted run with actual job timestamps, elapsed wall time and summed
 executed-job duration. These measure one source/tool/cache condition; they are
 not a general performance guarantee or billing-rounded usage. Compare the same
 conditions and retain failed runs before changing the job split or adding caches.
+
+The prior successful Verify run [47531921759](https://github.com/Kaiju-Ind/DeepScope/actions/runs/47531921759)
+took 184 seconds at `4647e9bb754f8523c678eddf4e12d099cc7cdab3`. Its preparation
+job took 44 seconds before the test job could start; that test job took 134
+seconds, including 35 seconds of setup and 91 seconds of tests. This revision
+removes the initial barrier and splits test files into two native shards. Those
+changes shorten the dependency path; they do not establish a measured duration
+for the new workflow. Compare its successful and failed hosted runs before
+changing runner size or adding cache transfers. Source checks, test shards and browser
+producers now stop after three minutes. The observed jobs all completed within
+that limit, including the former unsharded test job. Optional Xcode packaging
+retains thirty minutes. The aggregate and release-identity jobs
+use two minutes. Test shards each use two workers. Package checks use at most
+four concurrent workspace processes alongside the other three compiler owners.
+The root compile command selects the root explicitly before starting its four
+script families; pnpm otherwise excludes that script owner in parallel mode.
+Release identity, source and browser checks start together. Collection and every
+publication still require the validated release identity and successful producers.
+Each shard uploads its native discovered-file list and JSON test report. The
+required result job compares both discovery lists and requires their file list to
+equal the sorted executed files from both shards. Missing or duplicate execution,
+a missing report, or mismatched discovery fails verification. Release collection
+performs the same comparison before any artifact can be published.

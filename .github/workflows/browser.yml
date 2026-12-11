@@ -1,0 +1,67 @@
+name: Browser artifact
+on:
+  workflow_call:
+    inputs:
+      browser:
+        description: Browser artifact to build and validate
+        type: string
+        required: true
+      artifact:
+        description: Artifact name for this invocation
+        type: string
+        required: true
+      cache:
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  artifact:
+    name: 2 · ${{ inputs.browser }} · build and inspect the archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      BROWSER: ${{ inputs.browser }}
+      CHROME_BIN: /usr/bin/chromium
+    steps:
+      - name: Checkout the source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies before building
+        uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Use the source commit timestamp for reproducible archives
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - name: Build and zip this browser in its own checkout
+        run: mise run zip "$BROWSER"
+      - name: Extract the exact generated browser archive
+        shell: bash
+        run: |
+          shopt -s nullglob
+          archives=(.output/*-"$BROWSER".zip)
+          [ "${#archives[@]}" -eq 1 ] || { echo "::error::expected one $BROWSER archive, found ${#archives[@]}"; exit 1; }
+          unzip -q "${archives[0]}" -d "$RUNNER_TEMP/browser-artifact"
+      - name: Prepare the installed Chromium sandbox
+        if: inputs.browser == 'chrome'
+        run: mise run prepare:chromium
+      - name: Start the generated Chrome pages and inspect their runtime
+        if: inputs.browser == 'chrome'
+        run: |
+          "$CHROME_BIN" --version
+          node tools/verify/chrome.ts --artifact="$RUNNER_TEMP/browser-artifact"
+      - name: Validate the Firefox archive with Mozilla web-ext
+        if: inputs.browser == 'firefox'
+        run: mise run lint:firefox "$RUNNER_TEMP/browser-artifact"
+      - name: Upload this browser archive and its version manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: |
+            .output/*-${{ inputs.browser }}.zip
+            .output/*-sources.zip
+            .output/${{ inputs.browser }}-mv3/manifest.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

@@ -3,3 +3,5 @@ min_version = "2026.11.5"
 [tools]
 pnpm = "12.19.0"
 node = "26.13.0"
+[settings]
+task.output = "prefix"

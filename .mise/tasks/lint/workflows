@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
-#MISE description="Lint GitHub workflows with actionlint and audit them with zizmor"
-#MISE tools={actionlint="1.7.12", shellcheck="0.11.0", zizmor="1.32.0"}
+#MISE description="Check workflow syntax and action policy concurrently; report both failures"
+#MISE tools={jactionlint="2.4.0", shellcheck="0.11.0", zizmor="1.32.0"}
 set -euo pipefail
-# Require the pinned integration instead of depending on the host's PATH.
 shellcheck_bin=$(command -v shellcheck)
-actionlint -shellcheck "$shellcheck_bin"
-# Offline audit: no GitHub API calls, so it needs no token.
-exec zizmor --offline .github
+jactionlint --shellcheck "$shellcheck_bin" &
+syntax_pid=$!
+zizmor --offline .github &
+policy_pid=$!
+# Both child commands belong to this shell until they settle or it is canceled.
+trap 'kill "$syntax_pid" "$policy_pid" 2>/dev/null || true; wait; exit 143' TERM
+trap 'kill "$syntax_pid" "$policy_pid" 2>/dev/null || true; wait; exit 130' INT
+status=0
+wait "$syntax_pid" || status=1
+wait "$policy_pid" || status=1
+exit "$status"

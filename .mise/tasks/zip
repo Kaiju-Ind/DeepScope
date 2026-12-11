@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Build and zip the extension for one browser (Firefox also emits a sources zip)"
+#MISE depends=["prepare:workspace"]
+#MISE lock="{{config_root}}/deepscope-wxt"
 #USAGE arg "<browser>" help="Target browser" {
 #USAGE   choices "chrome" "firefox" "safari"
 #USAGE }
