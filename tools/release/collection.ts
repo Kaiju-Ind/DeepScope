@@ -11,13 +11,13 @@ const BROWSERS = new Set(['chrome', 'firefox', 'safari']);
 const ARCHIVE_NAME = /^deepscope-\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?-(?:chrome|firefox(?:-sources)?|safari)\.zip$/;
 
 /** Test path ancestry without treating a shared name prefix as a parent. */
-function contains(/** @type {string} */ parent, /** @type {string} */ child) {
+function contains(/** @type {string} */ parent: string, /** @type {string} */ child: string) {
 	const rest = relative(parent, child);
 	return rest === '' || (!isAbsolute(rest) && rest !== '..' && !rest.startsWith(`..${sep}`));
 }
 
 /** Resolve existing parent aliases before checking a destination that may not exist yet. */
-function canonical(/** @type {string} */ path) {
+function canonical(/** @type {string} */ path: string) {
 	let ancestor = resolve(path);
 	const missing = [];
 	while (!existsSync(ancestor)) {
@@ -31,7 +31,7 @@ function canonical(/** @type {string} */ path) {
  * Keep the checkout, WXT inputs and unpacked builds outside the collector's owner.
  * A parent alias is allowed only when its resolved destination passes these checks.
  */
-function destination(/** @type {string} */ path) {
+function destination(/** @type {string} */ path: string) {
 	if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) {
 		throw new Error(`refusing symlink output ${path}`);
 	}
@@ -51,7 +51,7 @@ function destination(/** @type {string} */ path) {
 }
 
 /** Hash the exact copied bytes recorded in the public checksum file. */
-function sha256(/** @type {string} */ path) {
+function sha256(/** @type {string} */ path: string) {
 	return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
@@ -59,7 +59,7 @@ function sha256(/** @type {string} */ path) {
  * Accept an absent/empty directory or an intact collection from an earlier run.
  * Unknown files, nested directories and links never become deletion candidates.
  */
-function replaceable(/** @type {string} */ directory) {
+function replaceable(/** @type {string} */ directory: string) {
 	const state = lstatSync(directory, { throwIfNoEntry: false });
 	if (!state) return false;
 	if (!state.isDirectory() || state.isSymbolicLink()) throw new Error(`output ${directory} must be a real directory`);
@@ -87,7 +87,7 @@ function replaceable(/** @type {string} */ directory) {
 }
 
 /** Read the version from the manifest inside the exact staged release ZIP. */
-function checkArchiveVersion(/** @type {string} */ archive, /** @type {string} */ manifest, /** @type {string} */ version) {
+function checkArchiveVersion(archive: string, manifest: string, version: string) {
 	let actual;
 	try {
 		const contents = execFileSync('unzip', ['-p', archive, manifest], {
@@ -112,7 +112,7 @@ function checkArchiveVersion(/** @type {string} */ archive, /** @type {string} *
  * @param {ReadonlyArray<{ source: string, name: string, manifest: string }>} archives
  * @param {string} version Release version expected in every staged ZIP.
  */
-function replace(out, archives, version) {
+function replace(out: string, archives: ReadonlyArray<{ source: string; name: string; manifest: string }>, version: string) {
 	replaceable(out);
 	mkdirSync(dirname(out), { recursive: true });
 	const staging = mkdtempSync(join(dirname(out), '.deepscope-release-'));
@@ -168,7 +168,7 @@ function replace(out, archives, version) {
 }
 
 /** Require one WXT archive per suffix so a stale build cannot win by directory order. */
-function single(/** @type {readonly string[]} */ entries, /** @type {string} */ suffix) {
+function single(/** @type {readonly string[]} */ entries: readonly string[], /** @type {string} */ suffix: string) {
 	const matches = entries.filter((name) => name.endsWith(suffix));
 	const match = matches[0];
 	if (matches.length !== 1 || !match) {
@@ -184,7 +184,7 @@ function single(/** @type {readonly string[]} */ entries, /** @type {string} */ 
  * @param {readonly string[]} args CLI arguments after `collect`.
  * @param {string} version Release version from the extension package manifest.
  */
-export function collect(args, version) {
+export function collect(args: readonly string[], version: string) {
 	const outIndex = args.indexOf('--out');
 	const requested = args[outIndex + 1];
 	if (outIndex < 0 || !requested) throw new Error('collect needs --out <dir>');
@@ -197,7 +197,7 @@ export function collect(args, version) {
 	const entries = readdirSync(INPUT);
 	/** Public names do not depend on the private workspace package's name. */
 	/** @type {Array<{ source: string, name: string, manifest: string }>} */
-	const archives = [];
+	const archives: Array<{ source: string; name: string; manifest: string }> = [];
 	for (const browser of browsers) {
 		const manifestPath = join(INPUT, `${browser}-mv3`, 'manifest.json');
 		const manifestVersion = JSON.parse(readFileSync(manifestPath, 'utf8')).version;

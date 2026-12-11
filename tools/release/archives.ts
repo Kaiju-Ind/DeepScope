@@ -27,7 +27,7 @@
  * drop an archive; exactly one match per browser is required.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { collect } from './collection.mjs';
+import { collect } from './collection.ts';
 
 /** The extension package is the release version's single authored source. */
 const APP_MANIFEST = 'apps/extension/package.json';
@@ -37,7 +37,7 @@ const APP_MANIFEST = 'apps/extension/package.json';
  * @param {string} message
  * @returns {never}
  */
-function fail(message) {
+function fail(message: string): never {
 	console.error(`release: ${message}`);
 	process.exit(1);
 }
@@ -46,7 +46,7 @@ function fail(message) {
  * Read the extension manifest's release version; archive names and built manifests must agree with it.
  * @returns {string}
  */
-function packageVersion() {
+function packageVersion(): string {
 	return JSON.parse(readFileSync(APP_MANIFEST, 'utf8')).version;
 }
 
@@ -54,7 +54,7 @@ function packageVersion() {
  * Accept plain versions, v-prefixed tags or full tag refs only when they match the extension version.
  * @param {string | undefined} tag
  */
-function checkVersion(tag) {
+function checkVersion(tag: string | undefined) {
 	if (!tag) fail('check-version needs a tag such as v0.2.0');
 	const tagVersion = tag.replace(/^refs\/tags\//, '').replace(/^v/, '');
 	const version = packageVersion();
@@ -67,7 +67,7 @@ function checkVersion(tag) {
  * @param {string | undefined} version
  * @param {string | undefined} file
  */
-function notes(version, file) {
+function notes(version: string | undefined, file: string | undefined) {
 	if (!version || !file) fail('notes needs <version> <file>');
 	if (!existsSync('CHANGELOG.md')) process.exit(3);
 	const lines = readFileSync('CHANGELOG.md', 'utf8').split('\n');
@@ -87,7 +87,7 @@ try {
 	if (command === 'check-version') checkVersion(rest[0]);
 	else if (command === 'collect') collect(rest, packageVersion());
 	else if (command === 'notes') notes(rest[0], rest[1]);
-	else fail('usage: archives.mjs check-version <tag> | collect --out <dir> <browser>... | notes <version> <file>');
+	else fail('usage: archives.ts check-version <tag> | collect --out <dir> <browser>... | notes <version> <file>');
 } catch (error) {
 	console.error(`release: ${error instanceof Error ? error.message : String(error)}`);
 	if (error instanceof AggregateError) {

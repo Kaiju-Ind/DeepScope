@@ -112,7 +112,7 @@ The following six actions are complete for the published release batch. Their
 local failures and subsequent exact-head hosted result remain distinct below.
 
 1. Keep the existing CLI and Mise tasks; give collection ownership to
-   `tools/release/collection.mjs`. Preserve public archive names and exact
+   `tools/release/collection.ts`. Preserve public archive names and exact
    browser/source selection. Check unknown files, changed checksums, links,
    source/input aliases and partial copy/publication failure before replacement.
 2. Match complete literal changelog versions with the pinned runtime's native
@@ -233,7 +233,7 @@ recovery-note assumption that it had been removed.
 
 The selected contract creates a new project. An Xcode project may contain
 manual edits, so its name or generated structure cannot prove replacement
-ownership. `tools/release/safari.mjs` requires an absent destination and an
+ownership. `tools/release/safari.ts` requires an absent destination and an
 existing parent, resolves parent aliases, and refuses overlap with the unpacked
 input. The thin existing Mise task preserves its default paths, bundle identifier,
 copying, Release configuration and unsigned-build arguments. It passes neither

@@ -7,32 +7,25 @@ import { isDeepStrictEqual } from 'node:util';
 const minimumMacOS = '13.0';
 const settingName = 'MACOSX_DEPLOYMENT_TARGET';
 
-/**
- * Only the Apple configuration fields read by this task are typed here.
- * @typedef {'xcproj' | 'pbxproj'} ProjectFormat
- * @typedef {Record<string, unknown>} BuildSettings
- * @typedef {{ name: string, 'product-type': string, 'build-settings': BuildSettings }} JsonTarget
- * @typedef {{ targets: JsonTarget[], 'build-settings': BuildSettings }} JsonProject
- * @typedef {{ buildConfigurationList: string }} ConfigurationOwner
- * @typedef {{
- *   PBXProject: ConfigurationOwner & { isa: 'PBXProject', targets: string[] },
- *   PBXNativeTarget: ConfigurationOwner & { isa: 'PBXNativeTarget', name: string, productType: string },
- *   XCConfigurationList: { isa: 'XCConfigurationList', buildConfigurations: string[] },
- *   XCBuildConfiguration: {
- *     isa: 'XCBuildConfiguration',
- *     buildSettings: BuildSettings,
- *     baseConfigurationReference?: string,
- *     baseConfigurationReferenceAnchor?: string,
- *   },
- * }} LegacyObjectByKind
- * @typedef {{ rootObject: string, objects: Record<string, LegacyObjectByKind[keyof LegacyObjectByKind]> }} LegacyProject
- */
+/** Only generated Apple configuration fields used by the packaging check are retained. */
+type ProjectFormat = 'xcproj' | 'pbxproj';
+type BuildSettings = Record<string, unknown>;
+type JsonTarget = { name: string; 'product-type': string; 'build-settings': BuildSettings };
+type JsonProject = { targets: JsonTarget[]; 'build-settings': BuildSettings };
+type ConfigurationOwner = { buildConfigurationList: string };
+type LegacyObjectByKind = {
+ PBXProject: ConfigurationOwner & { isa: 'PBXProject'; targets: string[] };
+ PBXNativeTarget: ConfigurationOwner & { isa: 'PBXNativeTarget'; name: string; productType: string };
+ XCConfigurationList: { isa: 'XCConfigurationList'; buildConfigurations: string[] };
+ XCBuildConfiguration: { isa: 'XCBuildConfiguration'; buildSettings: BuildSettings; baseConfigurationReference?: string; baseConfigurationReferenceAnchor?: string };
+};
+type LegacyProject = { rootObject: string; objects: Record<string, LegacyObjectByKind[keyof LegacyObjectByKind]> };
 
 /**
  * @param {string} source
  * @returns {unknown}
  */
-function decode(source) {
+function decode(source: string): unknown {
 	// The current .xcproj permits trailing commas and older .pbxproj is OpenStep.
 	// Apple parses both. The normalized JSON here is only for validation.
 	const plutil = process.platform === 'darwin' ? '/usr/bin/plutil' : 'plutil';
@@ -44,9 +37,9 @@ function decode(source) {
  * @param {ProjectFormat} format The generated format selects its configuration layout.
  * @returns {{ project: BuildSettings[], targets: BuildSettings[] }}
  */
-function projectSettings(project, format) {
+function projectSettings(project: unknown, format: ProjectFormat): { project: BuildSettings[]; targets: BuildSettings[] } {
 	if (format === 'xcproj') {
-		const document = /** @type {JsonProject} */ (project);
+		const document = (project as JsonProject);
 		const nativeTargets = [
 			['DeepScope', 'application'],
 			['DeepScope Extension', 'app-extension'],
@@ -58,24 +51,24 @@ function projectSettings(project, format) {
 		}
 		return {
 			project: [document['build-settings']],
-			targets: targets.map((target) => (/** @type {JsonTarget} */ (target))['build-settings']),
+			targets: targets.map((target) => (target!)['build-settings']),
 		};
 	}
 
-	const { objects, rootObject } = /** @type {LegacyProject} */ (project);
+	const { objects, rootObject } = (project as LegacyProject);
 	/**
 	 * @template {keyof LegacyObjectByKind} Kind
 	 * @param {string} id
 	 * @param {Kind} type
 	 * @returns {LegacyObjectByKind[Kind]}
 	 */
-	function object(id, type) {
+	function object<Kind extends keyof LegacyObjectByKind>(id: string, type: Kind): LegacyObjectByKind[Kind] {
 		const entry = objects[id];
 		if (entry?.isa !== type) throw new Error(`expected ${type} for ${id}`);
-		return /** @type {LegacyObjectByKind[Kind]} */ (entry);
+		return (entry as LegacyObjectByKind[Kind]);
 	}
 	/** @param {ConfigurationOwner} owner */
-	function settings(owner) {
+	function settings(owner: ConfigurationOwner) {
 		const list = object(owner.buildConfigurationList, 'XCConfigurationList');
 		if (!list.buildConfigurations.length) throw new Error('empty build configuration list');
 		return list.buildConfigurations.map((id) => {
@@ -101,11 +94,11 @@ function projectSettings(project, format) {
  * Set the generated macOS floor before the project is built or handed off for signing.
  * @param {string} projectDirectory
  */
-export function setSafariDeploymentTarget(projectDirectory) {
-	const formats = (/** @type {const} */ (['xcproj', 'pbxproj'])).filter((format) =>
+export function setSafariDeploymentTarget(projectDirectory: string) {
+	const formats = (['xcproj', 'pbxproj'] as const).filter((format) =>
 		lstatSync(join(projectDirectory, `project.${format}`), { throwIfNoEntry: false }) !== undefined);
 	if (formats.length !== 1) throw new Error('expected exactly one generated project.xcproj or project.pbxproj');
-	const format = /** @type {ProjectFormat} */ (formats[0]);
+	const format = formats[0]!;
 	const path = join(projectDirectory, `project.${format}`);
 	try {
 		if (!lstatSync(path).isFile()) throw new Error('project configuration is not a regular file');
