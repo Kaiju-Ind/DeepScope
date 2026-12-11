@@ -1,5 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { runScenarios } from './scenarios.mjs';
+import { createHarness, runScenarios } from './scenarios.ts';
+import type { Context } from './types.ts';
+
+/** Defaults keep each fixture focused on the scenario behavior it overrides. */
+const fixtureContext: Context = { origin: 'http://fixture', installedAt: 0, idleMs: 0, stressRounds: 0, stress: {}, want: () => false, hooks: {} };
 
 vi.mock('node:timers/promises', () => ({ setTimeout: async () => undefined }));
 
@@ -15,11 +19,11 @@ it('closes the page panel after its background query shifts focus to the control
 	const harness = {
 		tabState: async () => {
 			selected = 'control';
-			return { events: [] };
+			return { events: [], names: [] };
 		},
 		record,
 	};
-	const scenario = runScenarios(session, harness, {
+	const scenario = runScenarios(session, { ...createHarness(async () => undefined), ...harness }, { ...fixtureContext,
 		want: (name: string) => name === 'panel-page',
 		wpTab: { id: 42, windowId: 1 },
 		hooks: {
@@ -66,7 +70,7 @@ it.each([
       waitForResults: vi.fn().mockResolvedValue({ state: allowed }),
       record: vi.fn(),
     };
-    await runScenarios({}, harness, {
+    await runScenarios(undefined, { ...createHarness(async () => undefined), ...harness }, { ...fixtureContext,
       origin: 'http://fixture',
       want: (name: string) => name === 'permission-revoked',
       wpTab: { id: 42, windowId: 1 },
@@ -117,7 +121,7 @@ async function runTabFixture(
 		waitForResults: vi.fn().mockResolvedValueOnce(initial).mockResolvedValue(recovered),
 		record: vi.fn(),
 	};
-	await runScenarios({}, harness, {
+	await runScenarios(undefined, { ...createHarness(async () => undefined), ...harness }, { ...fixtureContext,
 		origin: fixtureOrigin,
 		want: (name: string) => scenarios.includes(name),
 		wpTab: { id: 42, windowId: 1 },
@@ -176,7 +180,7 @@ it.each([
 	const record = vi.fn();
 	const tabState = vi.fn().mockResolvedValue({ events: [] });
 
-	await runScenarios({}, { ext, record, tabState }, {
+	await runScenarios(undefined, { ...createHarness(async () => undefined), ...{ ext, record, tabState } }, { ...fixtureContext,
 		origin: fixtureOrigin,
 		wpTab: { id: 42, windowId: 1 },
 		want: (name: string) => name === 'close-mid-scan',

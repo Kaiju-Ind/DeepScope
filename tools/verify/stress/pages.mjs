@@ -1,4 +1,4 @@
-import { STRESS_FIXTURES, STRESS_MARKERS } from '../fixtures.mjs';
+import { STRESS_FIXTURES, STRESS_MARKERS } from '../fixtures.ts';
 
 /** Marker permitted only after the harness rewrites a document's contents. */
 export const INJECTED_MARKER = { generator: 'mkdocs-1.5.3', name: 'MkDocs' };

@@ -4,7 +4,7 @@ import * as models from './model.mjs';
 import * as observations from './observations.mjs';
 import * as pages from './pages.mjs';
 import * as reports from './report.mjs';
-import * as schedule from './schedule.mjs';
+import * as schedule from './schedule.ts';
 
 afterEach(() => vi.restoreAllMocks());
 

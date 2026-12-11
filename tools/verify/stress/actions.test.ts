@@ -4,7 +4,7 @@ import * as actions from './actions.mjs';
 import * as models from './model.mjs';
 import * as pages from './pages.mjs';
 import * as reports from './report.mjs';
-import * as schedule from './schedule.mjs';
+import * as schedule from './schedule.ts';
 
 // Advance only harness waits. The adapter below does not execute browser code;
 // this test protects deterministic command selection, not browser behavior.
