@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Build the unpacked extension for one browser into .output/<browser>-mv3"
+#MISE depends=["prepare:workspace"]
+#MISE lock="{{config_root}}/deepscope-wxt"
 #USAGE arg "<browser>" help="Target browser" {
 #USAGE   choices "chrome" "firefox" "safari"
 #USAGE }

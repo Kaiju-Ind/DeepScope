@@ -2,12 +2,13 @@
 #
 # Cache ownership:
 # - Mise caches its tool downloads. Only callers that pass `mise-cache-save:
-#   'true'` write that cache; the verify workflow's `prepare` job decides that
+#   'true'` write that cache; the source workflow's type-check job decides that
 #   from the trusted-ref rules documented in docs/ci.md.
 # - The pnpm download store is restored here (read-only). Writing it is left to
 #   the caller, which must re-derive the key after a successful install.
 # - `cache: 'false'` disables both restores; release builds use it so nothing a
 #   pull request could have written reaches a published artifact.
+# - Tag refs cannot restore caches even if a future caller passes `cache: 'true'`.
 name: Set up DeepScope
 description: Install Node and pnpm with Mise, then run a frozen pnpm install.
 inputs:
@@ -33,8 +34,8 @@ runs:
     - name: Install Node and pnpm with Mise
       uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
       with:
-        version: "2026.11.5"
-        cache: ${{ inputs.cache == 'true' }}
+        version: "2026.12.6"
+        cache: ${{ inputs.cache == 'true' && github.ref_type != 'tag' }}
         cache_save: ${{ inputs.mise-cache-save == 'true' }}
     # Later `pnpm run` steps must see the same store, so this is job-wide. The
     # value is a runner-owned constant with no event or user input in it.
@@ -53,7 +54,7 @@ runs:
           "$(mise exec -- node --version)" "$(mise exec -- pnpm --version)" "$CACHE_INPUTS" >> "$GITHUB_OUTPUT"
     - name: Restore pnpm download store
       id: restore
-      if: steps.key.outputs.key != ''
+      if: github.ref_type != 'tag' && steps.key.outputs.key != ''
       continue-on-error: true
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -62,4 +63,4 @@ runs:
     - name: Install locked dependencies
       if: inputs.install == 'true'
       shell: bash
-      run: mise exec -- pnpm install --frozen-lockfile
+      run: mise run prepare:workspace

@@ -60,7 +60,7 @@ Commands are thin Mise tasks under `.mise/tasks/`:
 | Command                                          | What it does                                                                     |
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |
 | `mise install`, `mise exec -- pnpm install --frozen-lockfile` | Install tools and dependencies                                       |
-| `mise run check`                                 | Check packages, tools, app and utils through their native owners (TypeScript 7 and Node syntax checks)        |
+| `mise run check`                                 | Check packages, tools, app and utils through their native owners (TypeScript 7)        |
 | `mise run test`                                  | Vitest 5, every project (`extension (runtime)`, `extension (ui)`, `dom`, `registry`, `detection`, `utils`, `guidance`, `verify`, `release`); add `--project <name>` |
 | `mise run build <chrome\|firefox\|safari>`        | Unpacked Manifest V3 build in `.output/<browser>-mv3`                             |
 | `mise run zip <browser>`                         | Store archive (Firefox also emits a sources zip)                                  |
@@ -85,8 +85,8 @@ page expectations, browser actions, observations, final checks and report have s
 Preserve the shared random stream, URL counter and persisted-state oracles when changing them; the
 [verify guide](tools/verify/README.md) explains the real-browser command and the limits of controlled tests.
 
-Chrome artifact verification has three lifetime owners under `tools/verify/chrome/`: `process.mjs` owns
-the browser process, profile and bounded HTTP reads; `cdp.mjs` owns WebSocket requests; `pages.mjs` owns
+Chrome artifact verification has three lifetime owners under `tools/verify/chrome/`: `process.ts` owns
+the browser process, profile and bounded HTTP reads; `cdp.ts` owns WebSocket requests; `pages.ts` owns
 the generated-page report and cleanup results. Await disposal and preserve caller cancellation. A failed
 browser start must retain bounded stderr and process status; it must not become a passing static-only check.
 The hosted smoke job calls `mise run prepare:chromium` to load an AppArmor user-namespace profile for
@@ -94,8 +94,8 @@ the image's exact Chromium executable. Check its ownership and every parent befo
 Keep Chromium's sandbox and Ubuntu's global restriction enabled; the [CI guide](docs/ci.md#runners)
 records the scope of the host configuration and the required runtime check.
 
-Firefox and Safari share `tools/verify/webdriver/`: `driver.mjs` owns the native
-process and log, `protocol.mjs` owns complete HTTP responses, and `session.mjs`
+Firefox and Safari share `tools/verify/webdriver/`: `driver.ts` owns the native
+process and log, `protocol.ts` owns complete HTTP responses, and `session.ts`
 owns the validated remote identity and command budgets. Cancel ordinary work
 without stopping the driver before bounded extension/session cleanup is attempted.
 Then join native process and fixture-server disposal and write the final report.

@@ -13,14 +13,18 @@
     "zip:safari": "pnpm --filter @deepscope/extension zip:safari",
     "test": "vitest",
     "test:run": "vitest run",
-    "compile": "pnpm --filter \"./packages/*\" --filter \"./tools/*\" --fail-if-no-match run check && tsc --noEmit -p apps/extension && tsc --noEmit -p utils && tsc --noEmit -p .",
+    "compile": "pnpm --filter . --parallel --no-bail run \"/^check:(packages|extension|utils|config)$/\"",
     "check:release": "pnpm compile && vitest run && pnpm --filter @deepscope/extension exec wxt build -b chrome",
     "release:zip": "pnpm zip:chrome",
     "bench": "pnpm --filter @deepscope/extension bench",
     "bench:rules": "pnpm --filter @deepscope/extension bench:rules",
     "bench:rules:wide": "pnpm --filter @deepscope/extension bench:rules:wide",
     "bench:rules:gate": "pnpm --filter @deepscope/extension bench:rules:gate",
-    "validate:chrome-artifact": "node tools/verify/chrome.ts"
+    "validate:chrome-artifact": "node tools/verify/chrome.ts",
+    "check:packages": "pnpm --filter \"./packages/*\" --filter \"./tools/*\" --fail-if-no-match --recursive --workspace-concurrency=4 --no-bail run check",
+    "check:extension": "tsc --noEmit -p apps/extension",
+    "check:utils": "tsc --noEmit -p utils",
+    "check:config": "tsc --noEmit -p ."
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

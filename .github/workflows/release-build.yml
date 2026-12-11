@@ -1,0 +1,126 @@
+name: Prepare release artifacts
+cache-mode: none
+on:
+  workflow_call:
+    inputs:
+      dry-run:
+        type: boolean
+        default: true
+    outputs:
+      version:
+        value: ${{ jobs.version.outputs.version }}
+      tag:
+        value: ${{ jobs.version.outputs.tag }}
+      dry-run:
+        value: ${{ jobs.version.outputs.dry-run }}
+permissions:
+  contents: read
+jobs:
+  version:
+    name: 1 · Release identity · tag and package version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      dry-run: ${{ steps.version.outputs.dry-run }}
+    steps:
+      - name: Checkout the release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require one package and tag version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          DRY_RUN_INPUT: ${{ inputs.dry-run }}
+        shell: bash
+        run: |
+          version=$(jq -er .version apps/extension/package.json)
+          tag="v$version"; dry_run="$DRY_RUN_INPUT"
+          if [ "$EVENT" = push ] || [ "$dry_run" != true ]; then
+            [ "$GITHUB_REF_TYPE" = tag ] || { echo "::error::publishing requires a tag"; exit 1; }
+            tag="$GITHUB_REF_NAME"; dry_run=false
+            [ "${tag#v}" = "$version" ] || { echo "::error::tag $tag does not match extension version $version"; exit 1; }
+          fi
+          { echo "version=$version"; echo "tag=$tag"; echo "dry-run=$dry_run"; } >> "$GITHUB_OUTPUT"
+  checks:
+    name: Release source and tests
+    uses: $/.github/workflows/checks.yml
+    with:
+      cache: false
+  browsers:
+    name: Release ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, safari]
+    uses: $/.github/workflows/browser.yml
+    with:
+      browser: ${{ matrix.browser }}
+      artifact: release-${{ matrix.browser }}
+      cache: false
+  collect:
+    name: 3 · Release collection · versions, checksums and notes
+    needs: [version, checks, browsers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Checkout the release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the native release toolchain without workspace dependencies
+        uses: $/.github/actions/setup
+        with:
+          cache: 'false'
+          install: 'false'
+      - name: Download the three independent browser producers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-{chrome,firefox,safari}
+          path: .output
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Download the native shard evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-results-*
+          path: ${{ runner.temp }}/test-results
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Require complete and disjoint test shards before publication
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/test-results"
+          jq -e -s '(.[0] | sort_by(.projectName, .file)) == (.[1] | sort_by(.projectName, .file))' "$evidence"/test-files-{1,2}.json
+          jq -s '[.[0][] | .file] | sort' "$evidence"/test-files-1.json > "$evidence/expected.json"
+          jq -s '[.[] | .testResults[] | .name] | sort' "$evidence"/test-results-{1,2}.json > "$evidence/actual.json"
+          diff -u "$evidence/expected.json" "$evidence/actual.json"
+      - name: Require every browser version and collect exact archive bytes
+        run: node tools/release/archives.ts collect --out .output/release chrome firefox safari
+      - name: Read release notes for this package version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          status=0
+          node tools/release/archives.ts notes "$VERSION" .output/release-notes.md || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "No CHANGELOG.md section for $VERSION; GitHub will generate notes."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+      - name: Summarize the exact collected digests
+        shell: bash
+        run: |
+          { echo '### Release archives'; echo '```'; cat .output/release/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the complete publication input
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            .output/release/
+            .output/release-notes.md
+          if-no-files-found: error
+          retention-days: 30

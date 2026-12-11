@@ -48,12 +48,28 @@ dispatched from a tag.
 
 | Job | Permissions | Does |
 | --- | --- | --- |
-| `build` | `contents: read` | checks the tag equals `apps/extension/package.json`; cold install (no caches); `mise run check`, `mise run test`, `mise run release:archives`, `mise run lint:firefox`; uploads the archives |
+| `build` | `contents: read` | calls `release-build.yml`: validates the tag/version, starts source checks, two test shards and three isolated browser producers, then collects all required archives and manifests |
 | `attest` | `id-token`, `attestations`, `artifact-metadata: write` | `actions/attest` over every file named in `SHA256SUMS` |
 | `github-release` | `contents: write` | `gh release create --draft --verify-tag` with every asset |
 | `ghcr` | `packages: write` (+ attestation scopes) | `oras push ghcr.io/kaiju-ind/deepscope:<version>`, then attests the pushed manifest digest with `push-to-registry` |
-| `publish` | `contents: write` | publishes the draft, then runs the advisory `gh release verify` check |
+| `publish` | `contents: write` | publishes the draft, then requires `gh release verify` to pass |
 | `chrome-web-store`, `firefox-addons`, `app-store-connect` | `contents: read` + environment secrets | optional store steps, off by default |
+
+The release identity, source and browser checks start together. Each producer
+installs cold before building; Chrome runtime inspection and Firefox lint use
+that producer's exact archive. The collector starts only after all producers,
+release identity, source checks and test shards pass. It admits all three browser manifests,
+collects the versioned archives and records their checksums.
+
+Attestation then permits the GitHub draft and OCI push to run concurrently.
+Publication waits for both, and enabled store jobs start concurrently after
+publication. The same collected bytes pass through every stage. Source checks,
+test shards, browser producers and collection have three-minute limits. Release
+identity has two minutes. Attestation, draft creation, OCI push and Chrome upload
+retain ten-minute limits; final publication has five, and Mozilla submission and
+Apple packaging retain thirty. These mutation and provider stages still need
+their own successful timing evidence before tightening those limits. Provider
+queue and review time is not a promised completion time.
 
 The workflow's default token has no permissions; each job asks only for what
 it uses. Assets are uploaded while the release is a draft because immutable
@@ -73,9 +89,9 @@ existing draft or package; it is not an automatic idempotent retry. Do not delet
 published artifacts or reuse a version with different bytes to hide the failure.
 Never move a consumed tag; publish a corrected version when the artifact changes.
 
-The current workflow reports a failed release-attestation check as a warning.
-That is an unverified result, even when the publication job is green. Read the
-actual diagnostic and check the expected attestation, access and repository
+Failed release-attestation verification fails the publication job. Publication
+has already occurred at that point, so preserve its exact assets and digest.
+Read the diagnostic and check the expected attestation, access and repository
 settings before calling the release verified.
 
 ## Verifying a download

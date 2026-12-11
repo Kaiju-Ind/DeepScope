@@ -3,10 +3,11 @@
 # The full procedure, verification commands and owner actions are in
 # docs/release/README.md.
 #
-# Order: build -> attest -> draft release with every asset -> ghcr push ->
-# publish. A failure before `publish` can leave a draft and a separately
+# Order: isolated builds and checks -> collect -> attest -> draft and OCI push
+# concurrently -> publish. A failure before `publish` can leave a draft and a separately
 # published OCI artifact. Preserve each target's bytes and digest before retrying.
 name: Release
+cache-mode: none
 
 on:
   push:
@@ -26,93 +27,12 @@ concurrency:
 
 jobs:
   build:
-    name: Build release archives
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    name: Prepare the tagged release concurrently
+    uses: $/.github/workflows/release-build.yml
     permissions:
       contents: read
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      tag: ${{ steps.version.outputs.tag }}
-      dry-run: ${{ steps.version.outputs.dry-run }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # No caches: a release must not consume anything a PR run could write.
-      - name: Install toolchain and dependencies (cold)
-        uses: ./.github/actions/setup
-        with:
-          cache: 'false'
-      - name: Resolve and check the version
-        id: version
-        shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-          DRY_RUN_INPUT: ${{ inputs.dry-run }}
-        run: |
-          version=$(jq -r .version apps/extension/package.json)
-          if [ "$EVENT" = push ]; then
-            mise run release:check-version "$GITHUB_REF_NAME"
-            tag="$GITHUB_REF_NAME"; dry_run=false
-          else
-            tag="v$version"; dry_run="$DRY_RUN_INPUT"
-            # A manual non-dry run publishes; it must point at the matching tag.
-            if [ "$dry_run" != true ]; then
-              [ "$GITHUB_REF_TYPE" = tag ] || { echo "::error::a non-dry run must be dispatched from a tag"; exit 1; }
-              mise run release:check-version "$GITHUB_REF_NAME"
-              tag="$GITHUB_REF_NAME"
-            fi
-          fi
-          {
-            echo "version=$version"
-            echo "tag=$tag"
-            echo "dry-run=$dry_run"
-          } >> "$GITHUB_OUTPUT"
-      # Reproducible-build input for the AMO source review. The build id in
-      # wxt.config.ts already comes from the commit (GITHUB_SHA); this pins tools
-      # that honour SOURCE_DATE_EPOCH. Registry output has no build timestamp.
-      - name: Pin the build timestamp to the commit
-        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
-      - name: Check types
-        run: mise run check
-      - name: Run tests
-        run: mise run test
-      - name: Build archives and SHA256SUMS
-        run: mise run release:archives
-      - name: Lint the Firefox build
-        run: mise run lint:firefox
-      - name: Release notes
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          status=0
-          node tools/release/archives.ts notes "$VERSION" .output/release-notes.md || status=$?
-          if [ "$status" -eq 3 ]; then
-            echo "No CHANGELOG.md section for $VERSION; GitHub will generate notes."
-          elif [ "$status" -ne 0 ]; then
-            exit "$status"
-          fi
-      - name: Summarize
-        shell: bash
-        run: |
-          {
-            echo "### Release archives"
-            echo '```'
-            cat .output/release/SHA256SUMS
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload release archives
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release
-          path: |
-            .output/release/
-            .output/release-notes.md
-          if-no-files-found: error
-          retention-days: 30
+    with:
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
 
   # Attestations are public Sigstore records, so dry runs skip them.
   attest:
@@ -170,7 +90,7 @@ jobs:
 
   ghcr:
     name: Push to GitHub Packages
-    needs: [build, github-release]
+    needs: [build, attest]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -187,7 +107,7 @@ jobs:
       - name: Install Mise
         uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          version: "2026.11.5"
+          version: "2026.12.6"
           install: false
           cache: false
       - name: Download release archives
@@ -223,14 +143,9 @@ jobs:
     steps:
       - name: Publish the draft
         run: gh release edit "$TAG" --draft=false
-      # This existing advisory does not turn failed verification into evidence.
-      # Inspect the actual diagnostic; settings are only one possible cause.
       - name: Verify release attestation
         shell: bash
-        run: |
-          if ! gh release verify "$TAG"; then
-            echo "::warning::release attestation is unverified; inspect the diagnostic above and docs/release/README.md"
-          fi
+        run: gh release verify "$TAG"
 
   # Store uploads. Each is off until the owner sets the repository variable
   # and stores the secrets in the named environment (add required reviewers to
@@ -252,7 +167,7 @@ jobs:
       - name: Install Mise
         uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          version: "2026.11.5"
+          version: "2026.12.6"
           cache: false
       - name: Download release archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -286,7 +201,7 @@ jobs:
       - name: Install Mise
         uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          version: "2026.11.5"
+          version: "2026.12.6"
           cache: false
       - name: Download release archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -323,7 +238,7 @@ jobs:
       - name: Install Mise
         uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          version: "2026.11.5"
+          version: "2026.12.6"
           install: false
           cache: false
       - name: Check Apple build tools

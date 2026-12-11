@@ -175,8 +175,8 @@ adopting them would also require migrating browser-specific commands and caller
 lifetimes. It would not itself put fixture acquisition or report writing under
 cleanup ownership. No runtime dependency or browser scenario marker changes.
 
-1. Replace `tools/verify/webdriver.mjs` with `webdriver/driver.mjs`,
-   `protocol.mjs` and `session.mjs`. The native driver owns startup, process
+1. Replace `tools/verify/webdriver.mjs` with `webdriver/driver.ts`,
+   `protocol.ts` and `session.ts`. The native driver owns startup, process
    events, its log descriptor and joined termination. The protocol owner bounds
    complete response bodies and validates envelopes; the session owns a valid
    identity, accepted timeout policy and bounded DELETE.

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Install the frozen workspace and prepare WXT generated inputs before consumers"
+#MISE sources=["mise.toml", "pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", "apps/*/package.json", "packages/*/package.json", "tools/*/package.json", "utils/*/package.json", "utils/kaiju/*/package.json", "patches/**", "tsconfig*.json", "apps/extension/wxt.config.ts", "apps/extension/modules/**/*.ts", "apps/extension/src/**/*", "packages/**/*.ts", "utils/**/*.ts", "!**/node_modules/**"]
+#MISE outputs=["node_modules/.modules.yaml", "apps/extension/.wxt/tsconfig.json", "apps/extension/.wxt/registry-sources.mjs", "apps/extension/.wxt/kaiju-deepscope-registry/*.json", "apps/extension/.wxt/kaiju-deepscope-public/kaiju-deepscope-registry/*.json"]
+#MISE lock="{{config_root}}/deepscope-wxt"
+# Dependency stores contain cyclic workspace links. Mise 2026.12.6 prunes
+# the excluded subtree before walking; source and output checks remain active.
+set -euo pipefail
+pnpm install --frozen-lockfile
+# A current pnpm install can omit lifecycle scripts. WXT owns these outputs,
+# so rebuild them whenever Mise reports changed sources or damaged artifacts.
+exec pnpm --dir apps/extension exec wxt prepare

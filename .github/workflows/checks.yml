@@ -1,0 +1,92 @@
+name: Source checks
+on:
+  workflow_call:
+    inputs:
+      cache:
+        description: Allow trusted verification download caches
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  check:
+    name: 1 · TypeScript · all workspace owners
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      # Same-repository, non-fork pushes and PR merge refs may write caches.
+      # Fork PRs read caches but never write them; see docs/ci.md.
+      TRUSTED_CACHE_WRITER: >-
+        ${{ github.event.repository.fork == false && (
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_protected == true)) ||
+          (github.event_name == 'pull_request' && startsWith(github.ref, 'refs/pull/') && endsWith(github.ref, '/merge') &&
+           github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.repo.fork == false) ||
+          (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/'))
+        ) }}
+    steps:
+      - name: Checkout the source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies before checking
+        id: setup
+        uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+          mise-cache-save: ${{ inputs.cache && env.TRUSTED_CACHE_WRITER == 'true' }}
+      - name: Check independent TypeScript owners concurrently
+        run: mise run check
+      - name: Recheck pnpm download identity
+        id: after
+        if: inputs.cache && env.TRUSTED_CACHE_WRITER == 'true' && steps.setup.outputs.pnpm-cache-key != '' && steps.setup.outputs.pnpm-cache-hit != 'true'
+        shell: bash
+        env:
+          CACHE_PLATFORM: ${{ runner.os }}-${{ runner.arch }}
+          CACHE_INPUTS: ${{ hashFiles('mise.toml', 'mise.lock', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'apps/*/package.json', 'packages/*/package.json', 'tools/*/package.json', 'utils/*/package.json', 'utils/kaiju/*/package.json') }}
+        run: |
+          printf 'key=deepscope-pnpm-v2-%s-%s-%s-%s\n' "$CACHE_PLATFORM" \
+            "$(mise exec -- node --version)" "$(mise exec -- pnpm --version)" "$CACHE_INPUTS" >> "$GITHUB_OUTPUT"
+      # Save only a miss whose inputs did not change while installing.
+      - name: Save pnpm download store
+        if: success() && steps.after.outputs.key != '' && steps.after.outputs.key == steps.setup.outputs.pnpm-cache-key
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/pnpm-store
+          key: ${{ steps.after.outputs.key }}
+
+
+  test:
+    name: 1 · Vitest · shard ${{ matrix.shard }}/2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout the source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies before testing
+        uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Run this native Vitest shard across discovered projects
+        env:
+          SHARD: ${{ matrix.shard }}/2
+          SHARD_NUMBER: ${{ matrix.shard }}
+        run: |
+          pnpm exec vitest list --filesOnly --json > "$RUNNER_TEMP/test-files-$SHARD_NUMBER.json"
+          mise run test --shard "$SHARD" --maxWorkers 2 --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/test-results-$SHARD_NUMBER.json"
+      - name: Preserve this shard's discovered and executed files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/test-files-${{ matrix.shard }}.json
+            ${{ runner.temp }}/test-results-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 7
